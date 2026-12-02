@@ -16,10 +16,12 @@
   <script src="./zdjecia.js" defer></script>
   <script src="./obszar.js" defer></script>
   <script src="./mapa.js" defer></script>
+  <script src="./osobiste.js" defer></script>
   <script src="./wyzwania.js" defer></script>
   <script src="./dziennik.js" defer></script>
   <script src="./galeria.js" defer></script>
   <script src="./nawigacja.js" defer></script>
+  <script src="./mapy-specjalne.js" defer></script>
 </head>
 <body>
   <header class="top">
@@ -34,6 +36,7 @@
         <button type="button" data-section="diary-view" aria-controls="diary-view" data-en="Journal">Dziennik</button>
         <button type="button" data-section="achievements-view" aria-controls="achievements-view" data-en="Achievements">Osiągnięcia</button>
         <button type="button" data-section="gallery-view" aria-controls="gallery-view" data-en="Gallery">Galeria</button>
+        <button type="button" data-section="special-maps-view" aria-controls="special-maps-view" data-en="Special maps">Mapy specjalne</button>
       </nav>
     </div>
   </header>
@@ -89,7 +92,6 @@
         <button type="button" data-preset="countries" aria-pressed="true"><span aria-hidden="true" class="category-icon">◎</span><span class="preset-label">Państwa</span><strong id="country-count">0</strong></button>
         <button type="button" data-preset="regions" aria-pressed="false" hidden><span aria-hidden="true" class="category-icon">◇</span><span class="preset-label">Rejony</span><strong id="region-count">0</strong></button>
         <button type="button" data-preset="subregions" aria-pressed="false" hidden><span aria-hidden="true" class="category-icon">⬡</span><span class="preset-label">Podregiony</span><strong id="subregion-count">0</strong></button>
-        <button type="button" data-preset="major" aria-pressed="false" hidden><span aria-hidden="true" class="category-icon">▣</span><span class="preset-label">Duże miasta</span><strong id="major-count">–</strong></button>
         <button type="button" data-preset="capital-cities" aria-pressed="false"><span aria-hidden="true" class="category-icon">♔</span><span class="preset-label">Stolice</span><strong id="capital-city-count">0</strong></button>
         <button type="button" data-preset="cities" aria-pressed="false" hidden><span aria-hidden="true" class="category-icon">⌑</span><span class="preset-label">Miasta</span><strong id="city-count">0</strong></button>
         <button type="button" data-preset="settlements" aria-pressed="false" hidden><span aria-hidden="true" class="category-icon">⌖</span><span class="preset-label">Wsie</span><strong id="settlement-count">0</strong></button>
@@ -160,7 +162,7 @@
       <footer class="map-footer" aria-label="Pasek mapy" data-en-label="Map toolbar">
         <div class="tool-buttons">
           <button id="toggle-sidebar" type="button" aria-expanded="true" aria-controls="map-sidebar"><span id="sidebar-icon" aria-hidden="true">«</span><span data-en="Sidebar">Panel boczny</span></button>
-          <button id="open-visibility-settings" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span><span data-en="Options">Opcje</span></button>
+          <button id="open-visibility-settings" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
           <button id="toggle-legend" type="button" aria-expanded="false" aria-controls="legend-panel"><span aria-hidden="true">▤</span><span data-en="Legend">Legenda</span></button>
           <button id="toggle-shortcuts" type="button" aria-expanded="false" aria-controls="shortcuts-panel"><span aria-hidden="true">⌨</span><span data-en="Shortcuts">Skróty</span></button>
           <button type="button" data-main-settings><span aria-hidden="true">⚙</span><span data-en="Settings">Ustawienia</span></button>
@@ -331,11 +333,11 @@
           <div class="tool-buttons">
             <button id="challenge-back" type="button"><span aria-hidden="true">‹</span><span data-en="All challenges">Wszystkie wyzwania</span></button>
             <button id="challenge-toggle-sidebar" type="button" aria-controls="challenge-sidebar" aria-expanded="true"><span id="challenge-sidebar-icon" aria-hidden="true">«</span><span data-en="Sidebar">Panel boczny</span></button>
-            <button id="park-options-button" type="button" aria-haspopup="dialog" aria-controls="visibility-settings" hidden><span aria-hidden="true">⚙</span><span data-en="Options">Opcje</span></button>
-            <button id="island-options-button" type="button" aria-haspopup="dialog" aria-controls="island-options" hidden><span aria-hidden="true">⚙</span><span data-en="Options">Opcje</span></button>
-            <button id="hewelion-options-button" type="button" aria-haspopup="dialog" aria-controls="hewelion-options" hidden><span aria-hidden="true">⚙</span><span data-en="Options">Opcje</span></button>
-            <button id="castle-options-button" type="button" aria-haspopup="dialog" aria-controls="castle-options" hidden><span aria-hidden="true">⚙</span><span data-en="Settings">Ustawienia</span></button>
-            <button id="seas-options-button" type="button" aria-haspopup="dialog" aria-controls="seas-options" hidden><span aria-hidden="true">⚙</span><span data-en="Options">Opcje</span></button>
+            <button id="park-options-button" type="button" aria-haspopup="dialog" aria-controls="visibility-settings" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="island-options-button" type="button" aria-haspopup="dialog" aria-controls="island-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="hewelion-options-button" type="button" aria-haspopup="dialog" aria-controls="hewelion-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="castle-options-button" type="button" aria-haspopup="dialog" aria-controls="castle-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="seas-options-button" type="button" aria-haspopup="dialog" aria-controls="seas-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
             <button id="challenge-rules-button" type="button" aria-haspopup="dialog" aria-controls="bliza-rules" hidden><span aria-hidden="true">▤</span><span data-en="Rules">Zasady</span></button>
             <button id="castle-legend-button" type="button" aria-controls="castle-legend" aria-expanded="false" hidden><span aria-hidden="true">◫</span><span data-en="Legend">Legenda</span></button>
             <button type="button" data-main-settings><span aria-hidden="true">⚙</span><span data-en="Settings">Ustawienia</span></button>
@@ -370,7 +372,7 @@
       <label class="island-option"><input id="seas-simple" type="checkbox" checked> <span data-en="Simplified outlines">Uproszczone obrysy</span></label>
       <p id="seas-options-status" role="status"></p>
       <form class="settings-actions" method="dialog">
-        <button type="button" class="main-settings-link" data-main-settings data-en="Settings">Ustawienia</button>
+        <button type="button" class="main-settings-link" data-main-settings data-en="More">Więcej</button>
         <button type="submit" class="save-settings" data-en="Close">Zamknij</button>
       </form>
     </dialog>
@@ -380,7 +382,7 @@
       <div id="castle-options-categories"></div>
       <p id="castle-options-status" role="status"></p>
       <form class="settings-actions" method="dialog">
-        <button type="button" class="main-settings-link" data-main-settings data-en="Settings">Ustawienia</button>
+        <button type="button" class="main-settings-link" data-main-settings data-en="More">Więcej</button>
         <button type="submit" class="save-settings" data-en="Close">Zamknij</button>
       </form>
     </dialog>
@@ -390,16 +392,16 @@
       <label class="island-option"><input type="checkbox" data-visibility-setting="seas"> <span data-en="Sea colour">Kolor morza</span></label>
       <p id="hewelion-options-status" role="status"></p>
       <form class="settings-actions" method="dialog">
-        <button type="button" class="main-settings-link" data-main-settings data-en="Settings">Ustawienia</button>
+        <button type="button" class="main-settings-link" data-main-settings data-en="More">Więcej</button>
         <button type="submit" class="save-settings" data-en="Close">Zamknij</button>
       </form>
     </dialog>
     <dialog id="island-options" class="card bliza-rules" aria-labelledby="island-options-title">
-      <h2 id="island-options-title" data-en="Options">Opcje</h2>
+      <h2 id="island-options-title" data-en="Customize">Dostosuj</h2>
       <label class="island-option"><input id="enable-cyprus" type="checkbox" checked> <span data-en="Cyprus">Cypr</span></label>
       <p id="island-options-status" role="status"></p>
       <form class="settings-actions" method="dialog">
-        <button type="button" class="main-settings-link" data-main-settings data-en="Settings">Ustawienia</button>
+        <button type="button" class="main-settings-link" data-main-settings data-en="More">Więcej</button>
         <button type="submit" class="save-settings" data-en="Close">Zamknij</button>
       </form>
     </dialog>
@@ -429,7 +431,7 @@
       </div>
       <p id="diary-user" class="diary-user" hidden></p>
       <p id="diary-status" role="status"></p>
-      <details class="diary-filters">
+      <details id="diary-filters" class="diary-filters">
         <summary data-en="Filters">Filtry</summary>
         <div id="diary-filter-options" class="gallery-filter-groups" role="group" aria-label="Typy wpisów" data-en-label="Entry types"></div>
       </details>
@@ -446,7 +448,7 @@
           <div class="diary-form-actions">
             <button id="diary-save" type="submit" data-en="Save trip">Zapisz wycieczkę</button>
             <button id="diary-cancel" type="button" data-en="Cancel">Anuluj</button>
-            <button id="diary-ungroup" type="button" data-en="Ungroup trip" hidden>Rozłącz wycieczkę</button>
+            <button id="diary-ungroup" type="button" data-en="Remove" hidden>Usuń</button>
           </div>
         </fieldset>
       </form>
@@ -463,6 +465,42 @@
       <p id="achievement-status" role="status"></p>
       <div id="achievement-cards" class="achievement-groups"></div>
     </section>
+  </main>
+  <main id="special-maps-view" class="shell special-maps-view" aria-labelledby="special-maps-title" hidden>
+    <section id="special-maps-picker" class="card challenge-picker special-maps-picker">
+      <h2 id="special-maps-title" data-en="Choose a special map">Wybierz mapę specjalną</h2>
+      <p class="settings-section-description" data-en="You can import maps in Settings.">Mapy możesz importować w ustawieniach.</p>
+      <p id="special-maps-status" role="status"></p>
+      <div id="special-map-cards" class="challenge-cards"></div>
+    </section>
+    <div id="special-map-workspace" class="special-map-workspace" hidden>
+      <aside id="special-map-sidebar" class="card special-map-sidebar" aria-label="Pinezki mapy specjalnej" data-en-label="Special map pins">
+        <div id="special-map-views" class="special-map-switch"></div>
+        <label for="special-map-search" data-en="Find a pin">Znajdź pinezkę</label>
+        <input id="special-map-search" type="search" maxlength="150" autocomplete="off">
+        <ul id="special-map-pins"></ul>
+        <section id="special-map-selection"></section>
+        <p id="special-map-save-status" role="status"></p>
+      </aside>
+      <section class="card special-map-card" aria-labelledby="special-map-name">
+        <header class="map-heading">
+          <h2 id="special-map-name" tabindex="-1"></h2><p id="special-map-description"></p>
+          <div class="special-map-heading-options"><label class="special-map-detail-option"><input id="special-map-details" type="checkbox"><span data-en="Detailed map">Szczegółowa mapa</span></label></div>
+        </header>
+        <div id="special-map-canvas" aria-label="Interaktywna mapa specjalna" data-en-label="Interactive special map"></div>
+        <footer class="map-footer special-map-toolbar" aria-label="Pasek mapy specjalnej" data-en-label="Special map toolbar">
+          <div class="tool-buttons">
+            <button id="special-map-back" type="button"><span aria-hidden="true">‹</span><span data-en="All special maps">Wszystkie mapy specjalne</span></button>
+            <button id="special-map-toggle-sidebar" type="button" aria-expanded="true" aria-controls="special-map-sidebar"><span id="special-map-sidebar-icon" aria-hidden="true">«</span><span data-en="Sidebar">Panel boczny</span></button>
+            <button id="special-map-toggle-legend" type="button" aria-expanded="false" aria-controls="special-map-legend"><span aria-hidden="true">▤</span><span data-en="Legend">Legenda</span></button>
+            <button id="special-map-toggle-sources" type="button" aria-expanded="false" aria-controls="special-map-sources" hidden><span aria-hidden="true">▤</span><span data-en="Sources">Źródła</span></button>
+            <button id="special-map-settings" type="button"><span aria-hidden="true">⚙</span><span data-en="Settings">Ustawienia</span></button>
+          </div>
+        </footer>
+        <section id="special-map-legend" class="special-map-legend" hidden></section>
+        <section id="special-map-sources" class="special-map-legend" aria-label="Źródła" data-en-label="Sources" hidden></section>
+      </section>
+    </div>
   </main>
   <main id="settings-view" class="shell main-settings-view" aria-labelledby="main-settings-title" hidden>
     <section class="card main-settings-panel">
@@ -499,7 +537,7 @@
     <div class="option-row"><label><input id="map-simple-outlines" type="checkbox"><span data-en="Simplified land outlines">Uproszczone obrysy lądów</span></label></div>
     <p id="visibility-message" role="status"></p>
     <div class="settings-actions">
-      <button type="button" class="main-settings-link" data-main-settings data-en="Settings">Ustawienia</button>
+      <button type="button" class="main-settings-link" data-main-settings data-en="More">Więcej</button>
       <button id="close-visibility-settings" class="save-settings" type="button" data-en="Close">Zamknij</button>
     </div>
   </dialog>
@@ -524,7 +562,7 @@
   </dialog>
   <div id="achievement-notifications" class="achievement-notifications" role="status" aria-live="polite" aria-relevant="additions" aria-atomic="false"></div>
   <section id="gallery-view" class="shell gallery-page" hidden aria-labelledby="gallery-title">
-    <div class="gallery-heading"><div><h2 id="gallery-title" data-en="Gallery">Galeria</h2><p id="gallery-count"></p></div><button id="gallery-undo" type="button" hidden data-en="Undo last deletion">Cofnij ostatnie usunięcie</button></div>
+    <div class="gallery-heading"><div><h2 id="gallery-title" data-en="Gallery">Galeria</h2><p id="gallery-count"></p></div></div>
     <details id="gallery-tag-filters" class="gallery-tag-filters"><summary data-en="Filters">Filtry</summary><div id="gallery-tag-options" class="gallery-filter-groups"></div><button id="gallery-all-tags" type="button" data-en="All photos">Wszystkie zdjęcia</button></details>
     <p id="gallery-status" role="status"></p>
     <div id="gallery-grid" class="gallery-grid"></div>

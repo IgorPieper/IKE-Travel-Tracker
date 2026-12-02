@@ -41,7 +41,6 @@ empire's name to every modern country it once controlled.
 | Cyprus | Acts 13:4 |
 | Egypt | Exodus 4:19 |
 | Ethiopia, Sudan | Cush/Ethiopia, Acts 8:27; Esther 1:1 |
-| France | Gauls, 1 Maccabees 8:2 |
 | Greece | Acts 20:2 |
 | India, Pakistan | India/Hodu, Esther 1:1 |
 | Iran | Persia and Media, Daniel 8:20 |
@@ -66,3 +65,14 @@ resolve disputed ancient geography or include every possible interpretation.
 Texts: [Acts 2](https://www.biblegateway.com/passage/?search=Acts+2&version=NIV),
 [Esther 1](https://www.biblegateway.com/passage/?search=Esther+1&version=NIV),
 [Romans 15](https://www.biblegateway.com/passage/?search=Romans+15&version=NIV).
+
+## Raft
+
+The achievement uses the 46 UN member states whose primary territory consists
+of islands or parts of islands. Dependent territories and associated states are
+excluded; Australia is treated as a continent. The exact country codes are stored
+in `config/osiagniecia.csv`, and the full list can be expanded on the achievement.
+Milestones: 5, 10, 20, 30, 40, then all 46.
+Only visited countries count; planned visits and duplicate visits do not.
+
+Classification reference: [List of island countries](https://en.wikipedia.org/wiki/List_of_island_countries).

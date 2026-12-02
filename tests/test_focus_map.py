@@ -4,6 +4,27 @@ from src.focus_map import focus_area, search_area, contains, bounds
 
 
 class FocusMapTests(unittest.TestCase):
+    def test_denmark_includes_greenland_and_russia_uses_a_compact_frame(self):
+        denmark=focus_area('panstwo','1159320547')
+        self.assertTrue(contains(denmark['feature']['geometry'],-42,72))
+        self.assertLess(denmark['camera_bounds'][0],-40)
+        russia=focus_area('panstwo','1159321201')
+        self.assertLess(russia['camera_bounds'][2]-russia['camera_bounds'][0],190)
+        self.assertGreater(russia['camera_bounds'][2],180)
+        import json
+        from src import atlas
+        ids={row[5]:row[0] for row in json.loads(atlas.static_bytes('mapa.json'))['panstwo']}
+        for country in ('US','CA','IN','FR'):
+            self.assertNotIn(ids[country],{f['properties']['country_id'] for f in russia['context']['features']})
+
+    def test_scottish_island_focus_uses_more_complete_land_boundaries(self):
+        from shapely.geometry import shape
+        area=focus_area('rejon','ne:GBR-2744')
+        geometry=shape(area['feature']['geometry'])
+        self.assertGreater(len(geometry.geoms),8)
+        self.assertTrue(contains(area['feature']['geometry'],-2.96,58.98))
+        self.assertFalse(contains(area['feature']['geometry'],-2.6,58.8))
+
     def test_latvia_focus_uses_subregions_while_poland_keeps_regions(self):
         import json
         from src import atlas

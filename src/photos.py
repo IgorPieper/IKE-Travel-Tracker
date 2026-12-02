@@ -141,6 +141,7 @@ def gallery(rows):
     migrate_legacy_properties()
     metadata, uses = read_metadata(), photo_uses(rows)
     automatic_tags = trip_photo_tags(rows)
+    hidden_tags = hidden_trip_tags()
     result = []
     for path in photo_dir().glob('*.jpg'):
         if not PHOTO_ID.fullmatch(path.stem):
@@ -155,13 +156,13 @@ def gallery(rows):
         info = metadata.get(path.stem, {})
         occurrences = uses.get(path.stem, [])
         manual_tags = custom_tags(info.get('tags', ''))
-        tags = automatic_tags.get(path.stem, []) + [
+        tags = [tag for tag in automatic_tags.get(path.stem, []) if tag['id'] not in hidden_tags] + [
             {'id': 'manual:' + name.casefold(), 'name': name, 'kind': 'manual'} for name in manual_tags]
         result.append({'id': path.stem, 'title': properties['title'], 'taken': properties['taken'],
                        'description': info.get('description', next((use['caption'] for use in occurrences if use['caption']), '')),
                        'bytes': stat.st_size, 'width': width, 'height': height,
                        'uses': occurrences, 'modified': stat.st_mtime_ns,
-                       'tags': tags, 'manualTags': manual_tags})
+                       'tags': tags, 'manualTags': manual_tags, 'tripIds': [tag['id'] for tag in automatic_tags.get(path.stem, [])]})
     result.sort(key=lambda item: (item['modified'], item['id']), reverse=True)
     deleted = sorted((photo_dir() / '.trash').glob('*.json'), key=lambda p: p.stat().st_mtime_ns, reverse=True)
     restorable = next((path.stem for path in deleted if (path.with_suffix('.jpg')).is_file()), None)
@@ -355,3 +356,57 @@ def archive_photos(rows, destination):
                 values = (name, row.get('kategoria', ''), row.get('id', ''), row.get('nazwa', ''), photo.get('caption', ''))
                 writer.writerow(["'" + v if v.lstrip().startswith(('=', '+', '-', '@')) else v for v in values])
         archive.writestr('photos.csv', manifest.getvalue().encode('utf-8-sig'), compress_type=zipfile.ZIP_DEFLATED)
+
+
+def hidden_trip_tags():
+    path = photo_dir() / 'hidden-trip-tags.json'
+    try:
+        value = json.loads(path.read_text(encoding='utf-8'))
+        return {key for key in value if isinstance(key, str) and key.startswith('trip:')} if isinstance(value, list) else set()
+    except (OSError, ValueError):
+        return set()
+
+
+def gallery_tag_catalog(rows):
+    photos = {path.stem for path in photo_dir().glob('*.jpg') if PHOTO_ID.fullmatch(path.stem)}
+    metadata = read_metadata();catalog = {};hidden = hidden_trip_tags()
+    automatic = trip_photo_tags(rows)
+    for identifier in photos:
+        tags = [tag for tag in automatic.get(identifier, []) if tag['id'] not in hidden]
+        tags += [{'id':'manual:'+name.casefold(), 'name':name, 'kind':'manual'}
+                 for name in custom_tags(metadata.get(identifier, {}).get('tags', ''))]
+        for tag in tags:
+            record = catalog.setdefault(tag['id'], {**tag,'count':0})
+            record['count'] += 1
+    return sorted(catalog.values(), key=lambda tag:tag['name'].casefold()), len(photos)
+
+
+def remove_gallery_tag(rows, tag_id):
+    from .custom_maps import atomic_write
+    if not isinstance(tag_id, str) or not any(tag['id'] == tag_id for tag in gallery_tag_catalog(rows)[0]):
+        raise ValueError('Unknown gallery tag')
+    if tag_id.startswith('trip:'):
+        hidden = hidden_trip_tags();hidden.add(tag_id)
+        atomic_write(photo_dir() / 'hidden-trip-tags.json', json.dumps(sorted(hidden)).encode())
+    else:
+        metadata = read_metadata()
+        for item in metadata.values():
+            item['tags'] = json.dumps([name for name in custom_tags(item.get('tags', ''))
+                                       if 'manual:'+name.casefold() != tag_id], ensure_ascii=False)
+        write_metadata(metadata)
+
+
+def remove_all_photos(rows):
+    from .atlas import USER_DATA, write_visits
+    folder = photo_dir();trash = folder / '.trash'
+    if not folder.resolve().is_relative_to(USER_DATA.resolve()) or not trash.resolve().is_relative_to(folder.resolve()):
+        raise ValueError('Invalid photo folder')
+    targets = [path for directory in (folder, trash) for path in directory.glob('*')
+               if PHOTO_ID.fullmatch(path.stem) and path.suffix in (('.jpg',) if directory == folder else ('.jpg','.json'))]
+    targets += [path for path in (folder/'opisy.csv', folder/'hidden-trip-tags.json') if path.exists()]
+    count = sum(path.suffix == '.jpg' for path in targets)
+    write_visits([{**row,'zdjecia':''} if row.get('zdjecia') else row for row in rows])
+    for path in targets:
+        path.unlink(missing_ok=True)
+    photo_thumbnail.cache_clear()
+    return count

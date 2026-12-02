@@ -3,6 +3,7 @@ const navigationLabels = {
   "map-view": ["Mapa", "Map"], "challenges-view": ["Wyzwania", "Challenges"],
   "diary-view": ["Dziennik", "Journal"], "achievements-view": ["Osiągnięcia", "Achievements"],
   "gallery-view": ["Galeria", "Gallery"],
+  "special-maps-view": ["Mapy specjalne", "Special maps"],
 };
 const atlasNavigation = (() => {
   const nav = document.querySelector(".atlas-nav");
@@ -31,7 +32,7 @@ const atlasNavigation = (() => {
     more.textContent = tr("Więcej", "More") + " ▾";
     const candidates = [], extras = [];
     for (const button of buttons) {
-      const preference = button.dataset.section === "map-view" ? "top" : layout["nav_" + button.dataset.section] || (button.dataset.section === "gallery-view" ? "more" : "top");
+      const preference = button.dataset.section === "map-view" ? "top" : layout["nav_" + button.dataset.section] || (["gallery-view", "special-maps-view"].includes(button.dataset.section) ? "more" : "top");
       button.hidden = preference === "hidden";
       if (preference === "hidden") { primary.append(button); continue; }
       if (preference === "more") extras.push(button);
@@ -96,7 +97,7 @@ function renderNavigationSettings(section) {
     for (const [value, pl, en] of [["top", "Górny pasek", "Top bar"], ["more", "Więcej", "More"], ["hidden", "Ukryty", "Hidden"]]) {
       select.add(new Option(tr(pl, en), value));
     }
-    select.value = layout["nav_" + id] || (id === "gallery-view" ? "more" : "top");
+    select.value = layout["nav_" + id] || (["gallery-view", "special-maps-view"].includes(id) ? "more" : "top");
     select.disabled = !ready;
     select.addEventListener("change", () => {
       saveLayout("nav_" + id, select.value);

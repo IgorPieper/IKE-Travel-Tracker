@@ -24,18 +24,19 @@ class SavedPresetSettingsTests(unittest.TestCase):
             atlas.write_settings(ranges, visibility, layout)
             self.assertEqual(atlas.read_settings()[2]['achievement_notifications'], 'off')
 
-    def test_capitals_default_on_and_major_cities_default_off(self):
+    def test_capitals_default_on_and_removed_major_preset_is_ignored(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(atlas, 'SETTINGS', Path(folder)/'settings.csv'):
             ranges, visibility, layout = atlas.read_settings()
-            self.assertFalse(visibility['major'])
+            self.assertNotIn('major', visibility)
+            self.assertNotIn('major', ranges)
             self.assertTrue(visibility['capital-cities'])
-            self.assertEqual(list(ranges).index('capital-cities'), list(ranges).index('major') + 1)
+            self.assertLess(list(ranges).index('capital-cities'), list(ranges).index('cities'))
             # Explicit choices are preserved when updating an existing installation.
             visibility['major'] = True
             visibility['capital-cities'] = False
             atlas.write_settings(ranges, visibility, layout)
             _, saved, _ = atlas.read_settings()
-            self.assertTrue(saved['major'])
+            self.assertNotIn('major', saved)
             self.assertFalse(saved['capital-cities'])
 
     def test_new_presets_default_off_and_keep_explicit_saved_choices(self):

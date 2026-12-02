@@ -6,12 +6,14 @@ function galleryMatchesTags(photo, selectedTags) {
 
 (() => {
   const view = byId("gallery-view"), grid = byId("gallery-grid"), status = byId("gallery-status");
-  const dialog = byId("gallery-detail"), form = byId("gallery-edit-form"), undo = byId("gallery-undo");
+  const dialog = byId("gallery-detail"), form = byId("gallery-edit-form");
   let data = { photos: [], deleted: null }, selected, busy = false, sequence = 0;
   let manualTags = [];
   let tagQueue = Promise.resolve(), tagRevision = 0;
   let linkedTripFilter = null;
   const selectedTags = new Set();
+  let sortDirection='desc';
+  setupCollectionSorting(byId('gallery-tag-filters'),direction=>{sortDirection=direction;render();});
   const labels = { wycieczka: ["Wycieczka", "Trip"], pinezka: ["Pinezka", "Pin"],
     kontynent: ["Kontynent", "Continent"], panstwo: ["Państwo", "Country"], rejon: ["Rejon", "Region"], miasto: ["Miejscowość", "Locality"] };
   const title = (photo) => photo.title || photo.uses[0]?.name || tr("Zdjęcie", "Photo");
@@ -154,11 +156,12 @@ function galleryMatchesTags(photo, selectedTags) {
   function render() {
     grid.replaceChildren();
     renderTagFilters();
-    const visiblePhotos = data.photos.filter((photo) => galleryMatchesTags(photo, selectedTags));
+    const visiblePhotos = data.photos.filter((photo) => (linkedTripFilter && photo.tripIds?.includes(linkedTripFilter)) || galleryMatchesTags(photo, selectedTags)).sort((a,b)=>{
+      const first=a.taken || '',last=b.taken || '';
+      return !first ? (last ? 1 : (sortDirection==='asc'?a.modified-b.modified:b.modified-a.modified)) : !last ? -1 : (sortDirection==='asc'?first.localeCompare(last):last.localeCompare(first));
+    });
     byId("gallery-count").textContent = tr("Zdjęcia: ", "Photos: ") + (selectedTags.size
       ? tr(`${visiblePhotos.length} z ${data.photos.length}`, `${visiblePhotos.length} of ${data.photos.length}`) : String(data.photos.length));
-    undo.hidden = !data.deleted;
-    undo.disabled = busy;
     if (!visiblePhotos.length) {
       const empty = document.createElement("p");
       empty.className = "gallery-empty";
@@ -273,7 +276,7 @@ function galleryMatchesTags(photo, selectedTags) {
       document.dispatchEvent(new Event("atlas-visits-change"));
       document.dispatchEvent(new Event("atlas-pins-change"));
       visitUpdates?.postMessage("photos");
-      status.textContent = change.action === "delete" ? tr("Zdjęcie usunięte. Możesz cofnąć usunięcie.", "Photo deleted. You can undo the deletion.")
+      status.textContent = change.action === "delete" ? ""
         : change.action === "restore" ? tr("Zdjęcie przywrócone.", "Photo restored.") : tr("Zapisano.", "Saved.");
     } catch {
       const message = tr("Nie udało się zapisać zmiany. Spróbuj ponownie.", "Could not save the change. Please try again.");
@@ -309,7 +312,6 @@ function galleryMatchesTags(photo, selectedTags) {
     if (event.key === "Enter") { event.preventDefault(); addTag(); }
   });
   byId("gallery-all-tags").addEventListener("click", () => { linkedTripFilter = null; selectedTags.clear(); render(); });
-  undo.addEventListener("click", () => { if (data.deleted) mutate({ id: data.deleted, action: "restore" }); });
   document.querySelector('[data-section="gallery-view"]').addEventListener("click", load);
   document.addEventListener("atlas-open-gallery", async ({ detail }) => {
     selectedTags.clear();
@@ -320,7 +322,7 @@ function galleryMatchesTags(photo, selectedTags) {
     await load();
     view.scrollIntoView({ block: "start" });
   });
-  for (const event of ["atlas-journal-change", "atlas-visits-change", "atlas-pins-change"]) document.addEventListener(event, load);
+  for (const event of ["atlas-journal-change", "atlas-visits-change", "atlas-pins-change", "atlas-gallery-change"]) document.addEventListener(event, load);
   document.addEventListener("atlas-language-change", () => { if (!view.hidden) render(); });
   visitUpdates?.addEventListener("message", load);
 })();

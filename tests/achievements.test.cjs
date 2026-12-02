@@ -15,7 +15,7 @@ class Element {
     this.events = {};
     this.style = { setProperty: (key, value) => { this.style[key] = value; } };
     this.classes = new Set();
-    this.classList = { toggle: (name, value) => value ? this.classes.add(name) : this.classes.delete(name) };
+    this.classList = { add: name => this.classes.add(name), toggle: (name, value) => value ? this.classes.add(name) : this.classes.delete(name) };
   }
   get childElementCount() { return this.children.length; }
   append(...children) {
@@ -39,6 +39,7 @@ function setup() {
   const context = vm.createContext({
     document: { createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment') },
     byId: id => elements[id], tr: (pl, en) => en,
+    picker: {querySelector:()=>({textContent:'Polish National Parks'})},
     setTimeout: (callback, delay) => { timers.set(++timerId, { callback, delay }); return timerId; },
     clearTimeout: id => timers.delete(id),
     achievementDefinitions: [
@@ -64,7 +65,7 @@ test('long achievement lists are collapsed, toggle their labels and remain open 
   c.achievementDefinitions.push({id:'biblical-countries',rule:'biblical-countries',title:['Ziemia','Land'],levels:[{
     target:2,goal:['Odwiedź 2 kraje: Egipt i Izrael.','Visit 2 countries: Egypt and Israel.'],description:['Morze','Sea']} ]});
   c.metrics['biblical-countries']={count:1};
-  const card=()=>elements['achievement-cards'].children[0].children[1].children.find(e=>e.dataset.achievement==='biblical-countries');
+  const card=()=>elements['achievement-cards'].children[0].children[2].children[1].children.find(e=>e.dataset.achievement==='biblical-countries');
   const disclosure=()=>card().children.find(e=>e.className==='achievement-place-list');
   c.renderAchievements();
   assert.equal(card().children[1].textContent,'Visit 2 countries.');
@@ -87,13 +88,13 @@ test('partial tiers stay in progress; completed group appears only with a full c
   let groups = elements['achievement-cards'].children;
   assert.equal(groups.length, 1);
   assert.equal(groups[0].dataset.achievementGroup, 'in-progress');
-  assert.equal(groups[0].children[1].children.length, 2); // Secret is still hidden.
+  assert.equal(groups[0].children[2].children[1].children.length, 2); // Secret is still hidden.
   c.metrics.castle.count = 1;
   c.renderAchievements();
   groups = elements['achievement-cards'].children;
   assert.deepEqual(groups.map(group => group.dataset.achievementGroup), ['in-progress', 'completed']);
-  assert.equal(groups[0].children[1].children[0].dataset.achievement, 'countries');
-  assert.equal(groups[1].children[1].children[0].dataset.achievement, 'castle');
+  assert.equal(groups[0].children[2].children[1].children[0].dataset.achievement, 'countries');
+  assert.equal(groups[1].children[2].children[1].children[0].dataset.achievement, 'castle');
   groups[1].open = false;
   groups[1].events.toggle();
   c.renderAchievements();
@@ -134,7 +135,7 @@ test('unknown metrics never replay old unlocks; secret achievements notify on un
   c.metrics.secret.count = 1;
   c.renderAchievements();
   assert.equal(elements['achievement-notifications'].children.length, 1);
-  assert.equal(elements['achievement-cards'].children[1].children[1].children[0].dataset.achievement, 'secret');
+  assert.equal(elements['achievement-cards'].children[1].children[4].children[1].children[0].dataset.achievement, 'secret');
   elements['achievement-notifications'].children[0].children[2].events.click();
   assert.equal(elements['achievement-notifications'].children.length, 0);
 });
@@ -148,7 +149,7 @@ test('notification preference suppresses toasts without hiding unlocks or replay
   c.metrics.secret.count=1;
   c.renderAchievements();
   assert.equal(elements['achievement-notifications'].children.length,0);
-  assert.ok(elements['achievement-cards'].children[1].children[1].children.some(card=>card.dataset.achievement==='secret'));
+  assert.ok(elements['achievement-cards'].children[1].children[4].children[1].children.some(card=>card.dataset.achievement==='secret'));
   c.notificationsEnabled=true;
   c.renderAchievements();
   assert.equal(elements['achievement-notifications'].children.length,0);
@@ -159,4 +160,50 @@ test('notification preference suppresses toasts without hiding unlocks or replay
   c.showAchievementToasts();
   assert.equal(elements['achievement-notifications'].children.length,0);
   assert.equal(c.achievementToastQueue.length,0);
+});
+
+test('challenge achievements have collapsible subgroups below regular cards in both statuses',()=>{
+  const {context:c,elements}=setup();
+  c.achievementDefinitions.push({id:'parks',rule:'parks',title:['Parki','Parks'],levels:[{target:23,goal:['Cel','Goal'],description:['Opis','Story']}]});
+  c.metrics.parks={count:1};c.renderAchievements();
+  let progress=elements['achievement-cards'].children[0];
+  let subgroup=progress.children[3];
+  assert.equal(subgroup.dataset.achievementGroup,'challenges-in-progress');
+  assert.equal(subgroup.children[1].children[0].dataset.achievement,'parks');
+  assert.equal(progress.children[2].children[1].children.some(card=>card.dataset.achievement==='parks'),false);
+  subgroup.open=false;subgroup.events.toggle();c.renderAchievements();
+  assert.equal(elements['achievement-cards'].children[0].children[3].open,false);
+  c.metrics.parks.count=23;c.renderAchievements();
+  const complete=elements['achievement-cards'].children[1];
+  assert.equal(complete.dataset.achievementGroup,'completed');
+  assert.equal(complete.children[3].dataset.achievementGroup,'challenges-completed');
+  assert.equal(complete.children[3].children[1].children[0].dataset.achievement,'parks');
+});
+
+test('parent statuses contain named subcategories and secret unlocks appear only under completed Hidden',()=>{
+  const {context:c,elements}=setup();
+  c.renderAchievements();
+  let progress=elements['achievement-cards'].children[0];
+  assert.deepEqual(progress.children.slice(2).map(group=>group.dataset.achievementGroup),['main-in-progress','challenges-in-progress']);
+  assert.equal(progress.children[0].children[0].tagName,'h3');
+  assert.equal(progress.children[2].children[0].children[0].tagName,'h4');
+  assert.equal(elements['achievement-cards'].children.length,1);
+  c.metrics.secret.count=1;c.renderAchievements();
+  const completed=elements['achievement-cards'].children[1];
+  assert.deepEqual(completed.children.slice(2).map(group=>group.dataset.achievementGroup),['main-completed','challenges-completed','hidden-completed']);
+  assert.equal(completed.children[4].children[1].children[0].dataset.achievement,'secret');
+  assert.equal(completed.children[2].dataset.cardCount,'0');
+  assert.equal(completed.dataset.cardCount,'1');
+  completed.children[4].open=false;completed.children[4].events.toggle();c.renderAchievements();
+  assert.equal(elements['achievement-cards'].children[1].children[4].open,false);
+});
+
+test('the two-city secret stays invisible at one city and appears in Hidden only after both',()=>{
+ const {context:c,elements}=setup();
+ c.achievementDefinitions.push({id:'hiroshima-nagasaki',rule:'hiroshima-nagasaki',secret:true,title:['Bombowy Człowiek','Bombastic Man'],levels:[{target:2,goal:['Cel','Goal'],description:['Opis','Story']}]});
+ const find=node=>node.dataset?.achievement==='hiroshima-nagasaki' || node.children.some(find);
+ c.metrics['hiroshima-nagasaki']={count:1};c.renderAchievements();assert.equal(find(elements['achievement-cards']),false);
+ c.metrics['hiroshima-nagasaki'].count=2;c.renderAchievements();
+ const hidden=elements['achievement-cards'].children[1].children[4];assert.equal(hidden.dataset.achievementGroup,'hidden-completed');assert.equal(find(hidden),true);
+ c.metrics['hiroshima-nagasaki'].count=1;c.renderAchievements();assert.equal(find(elements['achievement-cards']),false);
 });

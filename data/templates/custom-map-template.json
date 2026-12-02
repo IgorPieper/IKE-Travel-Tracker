@@ -1,0 +1,128 @@
+{
+  "language": {
+    "code": "en",
+    "name": "English"
+  },
+  "format": "ike-travel-tracker-map",
+  "version": 1,
+  "id": "my-gdansk-map",
+  "name": "My Gdańsk map",
+  "description": "Replace these sample pins with your own places and requirements.",
+  "author": "Your name",
+  "icon": {
+    "emoji": "🗺️",
+    "color": "#643cb5"
+  },
+  "views": [
+    {
+      "id": "city",
+      "name": "Gdańsk",
+      "area": {
+        "type": "city",
+        "name": "Gdańsk",
+        "bounds": [
+          18.48,
+          54.25,
+          18.86,
+          54.48
+        ]
+      },
+      "details": true
+    },
+    {
+      "id": "poland",
+      "name": "Poland",
+      "area": {
+        "type": "country",
+        "name": "Poland",
+        "bounds": [
+          14.0,
+          49.0,
+          24.2,
+          55.0
+        ]
+      },
+      "details": false
+    },
+    {
+      "id": "world",
+      "name": "World",
+      "area": {
+        "type": "world",
+        "name": "World",
+        "bounds": [
+          -180,
+          -85,
+          180,
+          85
+        ]
+      },
+      "details": false
+    }
+  ],
+  "markers": [
+    {
+      "id": "main",
+      "name": "Main places",
+      "color": "#dc3545",
+      "symbol": "circle"
+    },
+    {
+      "id": "bonus",
+      "name": "Bonus places",
+      "color": "#3478c4",
+      "symbol": "star"
+    }
+  ],
+  "pins": [
+    {
+      "id": "neptune",
+      "name": "Neptune Fountain",
+      "position": [
+        18.6532,
+        54.3486
+      ],
+      "marker": "main",
+      "views": [
+        "city",
+        "poland",
+        "world"
+      ],
+      "description": "Example: find the fountain and discover its details.",
+      "requiredChecks": 1,
+      "requirements": [
+        {
+          "id": "fountain",
+          "label": "Find the fountain"
+        },
+        {
+          "id": "trident",
+          "label": "Spot Neptune's trident"
+        }
+      ]
+    },
+    {
+      "id": "crane",
+      "name": "Gdańsk Crane",
+      "position": [
+        18.6574,
+        54.3508
+      ],
+      "marker": "bonus",
+      "views": [
+        "city",
+        "poland",
+        "world"
+      ],
+      "description": "A sample pin without a checklist.",
+      "requirements": [],
+      "requiredChecks": 0
+    }
+  ],
+  "sources": [
+    {
+      "name": "Replace with your source name",
+      "url": "https://example.org/"
+    }
+  ]
+}

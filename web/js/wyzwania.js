@@ -47,6 +47,16 @@
   const stateCodes = new Set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" "));
   const goalContinents = ["europe", "asia", "africa", "north-america", "south-america", "oceania"];
   const secretCities = {
+    hiroshima: {
+      ids: ['overture:43a4f7fe-16af-4d3c-bd6d-c90fe51e95fb'],
+      names: ['hiroszima','hiroshima','hiroshima-shi','広島市','広島'],
+      country: 'JP', bounds: [132.2,34.2,132.8,34.7],
+    },
+    nagasaki: {
+      ids: ['overture:f43e2756-dd1f-4876-a112-92316030d898'],
+      names: ['nagasaki','nagasaki-shi','長崎市','長崎'],
+      country: 'JP', bounds: [129.6,32.5,130.1,33.1],
+    },
     chornobyl: {
       ids: ["1159147523", "overture:054206ab-e448-444a-8ea2-a3427a0828c1"],
       names: ["czarnobyl", "chernobyl", "chornobyl", "чорнобиль", "чернобыль"],
@@ -215,7 +225,8 @@
   function formatLighthouseCount(count) {
     const forms = { one: "latarnię", few: "latarnie", many: "latarni", other: "latarni" };
     const label = forms[polishPlural.select(count)];
-    return tr(`Odwiedzono ${count} ${label}`, `${count} ${count === 1 ? "lighthouse" : "lighthouses"} visited`);
+    const englishNoun = count === 1 ? tr('latarnia', 'lighthouse') : tr('latarnie', 'lighthouses');
+    return tr(`Odwiedzono ${count} ${label}`, `${count} ${englishNoun} visited`);
   }
 
   function islandProgress({ entries }) {
@@ -365,6 +376,7 @@
       });
       result[id] = { count: Number(visited) };
     }
+    result['hiroshima-nagasaki'] = {count: (result.hiroshima?.count || 0) + (result.nagasaki?.count || 0)};
     const datasets = { metrics: result, visitedCodes, regionsVisited, continentsVisited };
     if (!visitedChallengeData) return datasets;
     const parks = loadedCatalogues.get("parks");
@@ -442,7 +454,7 @@
       const goal = document.createElement("p");
       goal.className = "achievement-toast-goal";
       const requirementText = tr(...tier.goal);
-      const compactGoal = ["kashubia", "biblical-countries"].includes(definition.id) && requirementText.includes(": ")
+      const compactGoal = ["kashubia", "biblical-countries", "raft"].includes(definition.id) && requirementText.includes(": ")
         ? requirementText.slice(0, requirementText.indexOf(": ")) + "." : requirementText;
       goal.textContent = (definition.levels.length > 1 ? tr(...tier.label) + " · " : "") + compactGoal;
       copy.append(label, title, goal);
@@ -481,7 +493,7 @@
   }
 
   function appendAchievementList(card, id, requirement) {
-    if (!["kashubia", "biblical-countries"].includes(id)) return;
+    if (!["kashubia", "biblical-countries", "raft"].includes(id)) return;
     const separator = requirement.textContent.indexOf(": ");
     if (separator < 0) return;
     const text = requirement.textContent.slice(separator + 2);
@@ -492,7 +504,7 @@
     const toggle = document.createElement("summary");
     const updateLabel = () => {
       toggle.textContent = id === "kashubia"
-        ? (details.open ? tr("Ukryj powiaty", "Hide counties") : tr("Pokaż powiaty", "Show counties"))
+        ? (details.open ? tr("Ukryj miejsca", "Hide places") : tr("Pokaż miejsca", "Show places"))
         : (details.open ? tr("Ukryj kraje", "Hide countries") : tr("Pokaż kraje", "Show countries"));
     };
     updateLabel();
@@ -507,22 +519,28 @@
     card.append(details);
   }
 
-  function achievementGroup(id, pl, en, cards) {
+  function achievementGroup(id, pl, en, cards, subgroups = []) {
     const group = document.createElement("details");
     group.className = "achievement-group";
     group.dataset.achievementGroup = id;
     group.open = !collapsedAchievementGroups.has(id);
     const summary = document.createElement("summary");
-    const heading = document.createElement("h3");
+    const heading = document.createElement(subgroups.length ? "h3" : "h4");
     heading.textContent = tr(pl, en);
     const count = document.createElement("span");
     count.className = "achievement-group-count";
-    count.textContent = cards.childElementCount;
+    const total=cards.childElementCount+subgroups.reduce((sum,group)=>sum+Number(group.dataset.cardCount),0);
+    count.textContent = total;group.dataset.cardCount=String(total);
     summary.append(heading, count);
     const grid = document.createElement("div");
     grid.className = "achievement-cards";
     grid.append(cards);
-    group.append(summary, grid);
+    if(!grid.childElementCount && !subgroups.length){
+      const empty=document.createElement('p');empty.className='achievement-category-empty';
+      empty.textContent=tr('Brak osiągnięć w tej podkategorii.','No achievements in this subcategory.');grid.append(empty);
+    }
+    grid.hidden=!grid.childElementCount;
+    group.append(summary, grid, ...subgroups);
     group.addEventListener("toggle", () => {
       if (group.open) collapsedAchievementGroups.delete(id);
       else collapsedAchievementGroups.add(id);
@@ -536,6 +554,7 @@
     if (achievementsView.hidden) return;
     const inProgress = document.createDocumentFragment();
     const completed = document.createDocumentFragment();
+    const challengeInProgress=document.createDocumentFragment(),challengeCompleted=document.createDocumentFragment(),hiddenCompleted=document.createDocumentFragment();
     let unlocked = 0;
     for (const definition of achievementDefinitions) {
       const { id, rule, icon, title, secret, levels } = definition;
@@ -549,13 +568,22 @@
       const card = document.createElement("article");
       card.className = "achievement-card";
       card.dataset.achievement = id;
+      const linkedChallenge = ['parks','bliza','islands','hewelion','castles','seas'].includes(rule) ? rule
+        : (rule.startsWith('castles-') || rule.startsWith('zamek:') || id==='all-castles' || id==='eagles-nests' ? 'castles' : null);
+      if(linkedChallenge){
+        card.classList.add('is-challenge-achievement');
+        const source=document.createElement('p');source.className='achievement-challenge';
+        const label=picker.querySelector(`[data-challenge="${linkedChallenge}"] .challenge-choice-name`)?.textContent;
+        source.textContent=tr('Wyzwanie: ','Challenge: ')+(label || linkedChallenge);card.append(source);
+      }
+
       card.classList.toggle("is-complete", complete);
       const header = document.createElement("header");
       const badge = document.createElement("span");
       badge.className = "challenge-choice-icon";
       badge.setAttribute("aria-hidden", "true");
       badge.textContent = icon;
-      const heading = document.createElement("h4");
+      const heading = document.createElement("h5");
       heading.id = "achievement-" + id;
       heading.textContent = tr(...title);
       header.append(badge, heading);
@@ -591,10 +619,21 @@
           + (metric.detail ? " · " + metric.detail : "");
       }
       card.append(bar, caption);
-      (complete ? completed : inProgress).append(card);
+      (secret ? hiddenCompleted : linkedChallenge ? (complete ? challengeCompleted : challengeInProgress) : (complete ? completed : inProgress)).append(card);
     }
-    const groups = [achievementGroup("in-progress", "W toku", "In progress", inProgress)];
-    if (completed.childElementCount) groups.push(achievementGroup("completed", "Ukończone", "Completed", completed));
+    const subgroup=(id,pl,en,cards)=> {
+      const section=achievementGroup(id,pl,en,cards);section.className+=' achievement-subgroup';return section;
+    };
+    const completedCount=completed.childElementCount+challengeCompleted.childElementCount+hiddenCompleted.childElementCount;
+    const groups = [achievementGroup("in-progress", "W toku", "In progress", document.createDocumentFragment(),[
+      subgroup('main-in-progress','Główne','Main',inProgress),
+      subgroup('challenges-in-progress','Wyzwania','Challenges',challengeInProgress),
+    ])];
+    if (completedCount) groups.push(achievementGroup("completed", "Ukończone", "Completed", document.createDocumentFragment(),[
+      subgroup('main-completed','Główne','Main',completed),
+      subgroup('challenges-completed','Wyzwania','Challenges',challengeCompleted),
+      subgroup('hidden-completed','Ukryte','Hidden',hiddenCompleted),
+    ]));
     byId("achievement-cards").replaceChildren(...groups);
     byId("achievement-summary").textContent = tr(`Odblokowano: ${unlocked}`, `Unlocked: ${unlocked}`);
   }
@@ -721,13 +760,16 @@
   function blizaGoalLabel(state) {
     if (state.level === "gold") return tr("Ukończone", "Complete");
     const goals = { bronze: ["brązowej", "bronze"], silver: ["srebrnej", "silver"], gold: ["złotej", "gold"] };
-    const [polishGoal, englishGoal] = goals[state.next];
+    const [polishGoal] = goals[state.next];
+    const englishGoal = tr(...goals[state.next]);
     const remaining = state.target - state.count;
     const foreign = state.next === "gold";
     const polishForms = foreign ? ["zagraniczna latarnia", "zagraniczne latarnie", "zagranicznych latarni"]
       : ["polska latarnia", "polskie latarnie", "polskich latarni"];
     const form = remaining === 1 ? 0 : remaining >= 2 && remaining <= 4 ? 1 : 2;
-    const englishPlace = (foreign ? "foreign" : "Polish") + (remaining === 1 ? " lighthouse" : " lighthouses");
+    const englishPlace = foreign
+      ? remaining === 1 ? tr('zagraniczna latarnia', 'foreign lighthouse') : tr('zagraniczne latarnie', 'foreign lighthouses')
+      : remaining === 1 ? tr('polska latarnia', 'Polish lighthouse') : tr('polskie latarnie', 'Polish lighthouses');
     return tr(`Do ${polishGoal} odznaki jeszcze ${remaining} ${polishForms[form]}`,
       `${remaining} more ${englishPlace} for the ${englishGoal} badge`);
   }
@@ -1012,7 +1054,7 @@
     map.setPaintProperty("challenge-lions", "circle-color",
       ["case", lionsFound, "#8057b6", ["==", ["get", "lastKnown"], true], "#74717a", "#bd711d"]);
     map.setPaintProperty("challenge-lions", "circle-stroke-width", ["case", selectedFeature, 3, 1.5]);
-    map.setPaintProperty("challenge-cyprus", "fill-color", progress.cypr.has("cyprus") ? "#dfb579" : "#eee2d7");
+    map.setPaintProperty("challenge-cyprus", "fill-color", progress.cypr.has("cyprus") ? "#b695e5" : "#ffffff");
     map.setPaintProperty("challenge-parks", "fill-color", ["case", done, isSeas() ? "#b695e5" : "#edc65a", isIslands() || isSeas() ? "#cae5f6" : "#dcebd9"]);
     map.setPaintProperty("challenge-park-borders", "line-color", ["case",
       ["all", done, selectedFeature], "#785008", done, "#a27316",
@@ -1199,8 +1241,9 @@
     map.setMaxBounds(world ? null : bounds);
     const country = ["==", ["get", "kind"], "country"];
     const interactiveCyprus = isIslands() && cyprusOption.checked;
+    cyprusOption.parentElement.title=tr("Pozwala zaznaczyć Cypr jako odwiedzony kliknięciem na mapie. Nie wlicza się do wyzwania.", "Allows marking Cyprus as visited by clicking the map. Does not count toward the challenge.");
     const countryIds = isIslands()
-      ? [...greeceAndNeighbours, ...(interactiveCyprus ? [] : cyprusCountryIds)]
+      ? [...greeceAndNeighbours, ...cyprusCountryIds]
       : [polandCountryId];
     map.setFilter("challenge-countries", world ? country :
       ["all", country, ["in", ["get", "country_id"], ["literal", countryIds]]]);
@@ -1212,7 +1255,7 @@
       map.getSource("challenge-gdansk-boundary").setData(activeCatalogue.data.boundary || loadingEmpty);
       map.getSource("challenge-gdansk-details").setData(activeCatalogue.data.offline_map || loadingEmpty);
     }
-    map.setLayoutProperty("challenge-cyprus", "visibility", interactiveCyprus ? "visible" : "none");
+    map.setLayoutProperty("challenge-cyprus", "visibility", isIslands() ? "visible" : "none");
     map.setPaintProperty("challenge-parks", "fill-opacity", isPark() ? 0.55 : 0.95);
     updateChallengeItems();
     for (const [layer, visible] of Object.entries({
@@ -1323,7 +1366,7 @@
           { id: "challenge-cyprus", type: "fill", ...base, layout: { visibility: "none" },
             filter: ["all", ["==", ["get", "kind"], "country"],
               ["in", ["get", "country_id"], ["literal", cyprusCountryIds]]],
-            paint: { "fill-color": "#eee2d7", "fill-antialias": false } },
+            paint: { "fill-color": "#ffffff", "fill-antialias": false } },
           waterLayer("challenge-rivers", "river", "line", base.source),
           waterLayer("challenge-lakes", "lake", "fill", base.source),
           waterLayer("challenge-polish-rivers", "river", "line", parkWaterSource),

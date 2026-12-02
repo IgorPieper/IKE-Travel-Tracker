@@ -31,7 +31,7 @@ test('date checkbox shows a tilde without changing the date value',()=>{
 
 test('uncertain dates keep journal order and trip-range relevance',()=>{
   const diary=fs.readFileSync(path.join(__dirname,'../web/js/dziennik.js'),'utf8');
-  const c=vm.createContext({draft:null,start:{value:''},end:{value:''}});
+  const c=vm.createContext({draft:null,sortDirection:'desc',start:{value:''},end:{value:''}});
   vm.runInContext(diary.slice(diary.indexOf('  function cardDate('),diary.indexOf('  function claimedVisits(')),c);
   const rows=[['older',{data:'2001-01-01'}],['newer',{data:'2026-01-01',data_niepewna:'1'}]];
   assert.equal(c.orderCards([...rows])[0][0],'newer');

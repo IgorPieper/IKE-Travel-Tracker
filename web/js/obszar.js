@@ -92,7 +92,7 @@ function syncAreaFocusUi() {
     [tr("Państwa", "Countries"), areaFocus.area?.counts?.countries],
     [tr("Rejony", "Regions"), areaFocus.area?.counts?.regions],
     [tr("Podregiony", "Subregions"), areaFocus.area?.counts?.subregions],
-  ].filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count.toLocaleString(tr("pl-PL", "en-GB"))}`).join(" · ");
+  ].filter(([, count]) => count > 0).map(([label, count]) => `${label}: ${count.toLocaleString(document.documentElement.lang)}`).join(" · ");
   const detailOption = document.getElementById("area-focus-detail-option");
   detailOption.hidden = !areaFocusActive();
   const allowed = onlineEnabled("online_details");
@@ -204,7 +204,7 @@ function fitFocusedArea(preserveCamera = false) {
   if (!area) return;
   const [west, south, east, north] = area.camera_bounds || area.bounds;
   if (cityMap) {
-    cityMap.setRenderWorldCopies?.(area.category === "kontynent" && area.id === "oceania");
+    cityMap.setRenderWorldCopies?.(east > 180 || west < -180);
     const previous = preserveCamera ? { center: cityMap.getCenter().toArray(), zoom: cityMap.getZoom() } : null;
     // Measure the full-area view without constraints left by the previous selection.
     cityMap.setMaxBounds(null);
@@ -224,13 +224,6 @@ function fitFocusedArea(preserveCamera = false) {
     mapZoomRange.min = Math.log2(zoom);
     Object.assign(view, { x, y, zoom });
   }
-}
-
-function resetHigherFocusDetail() {
-  if (!areaFocus.area || areaFocus.area.category === "miasto" || !areaFocus.details) return;
-  areaFocus.details = false;
-  syncAreaFocusUi();
-  if (basemapReady) syncAreaFocusLayers();
 }
 
 function syncFocusDetailMap() {
@@ -328,7 +321,7 @@ function syncAreaFocusLayers() {
     cityMap.on("mousemove", "capital-district-hover", (event) => {
       const feature = event.features?.[0];
       if (feature && focusDistrictsVisible() && focusContains(event.lngLat.toArray()))
-        showMapTooltip(document.documentElement.lang === "en" && feature.properties.name_en || feature.properties.name, event.point.x, event.point.y);
+        showMapTooltip(document.documentElement.lang !== "pl" && feature.properties.name_en || feature.properties.name, event.point.x, event.point.y);
     });
     cityMap.on("mouseleave", "capital-district-hover", () => { tooltip.hidden = true; });
   }

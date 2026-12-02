@@ -1,5 +1,9 @@
 # Local player data
 /data/user/*
+# Imported language packs are private device data, never application sources.
+/data/user/languages/
+# Imported special maps and their separate progress stay on this device.
+/data/user/special-maps/
 !/data/user/.gitkeep
 /odwiedzone.csv
 /ustawienia.csv

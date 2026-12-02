@@ -13,7 +13,6 @@ const defaultPresets = {
   countries: { label: "Państwa", english: "Countries", category: "panstwo", min: 0, zoom: 0, max: 4 },
   regions: { label: "Rejony", english: "Regions", category: "miasto", min: 1, zoom: 4, max: 12 },
   subregions: { label: "Podregiony", english: "Subregions", category: "rejon", min: 0, zoom: 7, max: 19 },
-  major: { label: "Duże miasta", english: "Major cities", category: "miasto", min: 4, zoom: 7, max: 12 },
   "capital-cities": { label: "Stolice", english: "Capitals", category: "miasto", min: 0, zoom: 7, max: 16 },
   cities: { label: "Miasta", english: "Cities", category: "miasto", min: 6, zoom: 10.75, max: 15 },
   settlements: { label: "Wsie", english: "Villages", category: "miasto", min: 9, zoom: 11.25, max: 16 },
@@ -29,7 +28,6 @@ const compactCountries = new Set("VA MC SM LI AD MT SG BH MV NR TV MH PW KN GD V
 const presetLabel = (preset) => tr(preset.label, preset.english);
 const visibilityKeys = [...Object.keys(defaultPresets), ...Object.keys(layerLabels)];
 let visibility = Object.fromEntries(visibilityKeys.map((key) => [key, true]));
-visibility.major = false;
 visibility.subregions = false;
 visibility.settlements = false;
 visibility.regions = false;
@@ -53,10 +51,10 @@ const clampZoom = (zoom, preset) => Math.min(preset.max, Math.max(preset.min, zo
 const presetZoom = (preset) => clampZoom(preset.zoom, preset);
 const regions = new Intl.DisplayNames(["pl"], { type: "region", fallback: "none" });
 const englishRegions = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
-const englishRegion = (code) => /^[A-Z]{2}$/.test(code) ? englishRegions.of(code) : undefined;
+const englishRegion = (code) => /^[A-Z]{2}$/.test(code) ? (code === "RU" ? "russia" : englishRegions.of(code)) : undefined;
 const normalize = (s) => s.toLocaleLowerCase("pl").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ł", "l");
 const key = (place) => place.category + ":" + place.id;
-const basePlaceName = (place) => tr(place.name,
+const basePlaceName = (place) => place.category === "panstwo" && place.code === "RU" ? tr("rosja", "russia") : tr(place.name,
   (place.category === "panstwo" ? englishRegion(place.code) : place.original) || place.name);
 const displayPlaceName = (place) => {
   const name = basePlaceName(place);
@@ -460,7 +458,7 @@ function cityFromFeature(feature) {
   const name = (props["@name"] || props.name)?.trim();
   if (!id || !name) return null;
   const code = props.country;
-  const region = props.label || (/^[A-Z]{2}$/.test(code) ? regions.of(code) || code : "");
+  const region = props.label || (/^[A-Z]{2}$/.test(code) ? (code === "RU" ? "rosja" : regions.of(code)) || code : "");
   const alias = capitalAliases.get(normalize(name + " " + region));
   return { id: id.includes(":") || props.legacy_id === id ? id : "overture:" + id, name, region,
     country: code, major: props.major === true, category: "miasto",
@@ -733,6 +731,7 @@ function syncPresetLayers() {
   };
   cityMap.setPaintProperty("map-background", "background-color", visibility.seas ? mapColors.lake : "#fff");
   for (const [id, show] of Object.entries(shown)) setLayerVisible(id, show);
+  if(typeof syncPersonalBorders==='function')syncPersonalBorders();
   if (cityMap.getLayer(subregionLayer)) cityMap.setFilter(subregionLayer, ["all",
     ["==", ["get", "level"], "subregion"],
     ...(focusShowsSubregions() && areaFocus.area.category === "rejon" ? [["==", ["get", "parent_id"], areaFocus.area.id]] : [])]);
@@ -1357,6 +1356,7 @@ async function openCityMap() {
       paint: { "line-color": "#c33e4f", "line-width": 1.4 } });
     syncCapitalOutlines();
     basemapReady = true;
+    if(typeof syncPersonalBorders==='function')syncPersonalBorders();
     syncWorldOutlines();
     syncPresetLayers();
     paintVisits();
@@ -1398,7 +1398,7 @@ async function openCityMap() {
   });
   cityMap.on("move", updateMapScale);
   cityMap.on("move", positionCustomPins);
-  cityMap.on("zoomstart", resetHigherFocusDetail);
+
   cityMap.on("moveend", () => {
     const { lng, lat } = cityMap.getCenter().wrap();
     [view.x, view.y] = project(lng, lat);
@@ -1539,7 +1539,7 @@ function updateMapScale() {
   if (!Number.isFinite(distance) || distance <= 0) return;
   const magnitude = 10 ** Math.floor(Math.log10(distance));
   const mark = magnitude * (distance >= 5 * magnitude ? 5 : distance >= 2 * magnitude ? 2 : 1);
-  const formatter = scaleNumbers[document.documentElement.lang] || scaleNumbers.pl;
+  const formatter = scaleNumbers[document.documentElement.lang] || scaleNumbers.en;
   const scaleText = mark >= 1000 ? formatter.format(mark / 1000) + " km" : formatter.format(mark) + " m";
   if (byId("scale-distance").textContent !== scaleText) byId("scale-distance").textContent = scaleText;
   byId("scale-bar").style.width = Math.round(pixels * mark / distance) + "px";
@@ -1631,6 +1631,7 @@ function draw() {
     ctx.stroke(place.path);
   }
   drawAreaFocusOverlay();
+  if(typeof drawPersonalFallback==='function')drawPersonalFallback(ctx,s);
   ctx.restore();
   positionCustomPins();
 
@@ -1691,7 +1692,7 @@ function zoomAt(factor, x, y) {
   const previousZoom = view.zoom;
   const before = world(x, y);
   view.zoom = 2 ** clampZoom(Math.log2(view.zoom * factor), mapZoomRange);
-  if (view.zoom !== previousZoom) resetHigherFocusDetail();
+
   const after = world(x, y);
   view.x += before[0] - after[0];
   view.y += before[1] - after[1];
@@ -1870,8 +1871,6 @@ function updateSidebar(focusKey) {
   byId("country-count").textContent = places.panstwo.filter((p) => marked.has(key(p))).length;
   const visits = savedRows.filter((row) => row.tryb !== "plan");
   const cityVisits = visits.filter((row) => row.kategoria === "miasto");
-  byId("major-count").textContent = polishCities.size && majorCities.size
-    ? cityVisits.filter((row) => isMajorCity(row.id)).length : "–";
   byId("capital-city-count").textContent = new Set(cityVisits.filter((row) => isCapitalCity(row.id)).map((row) => row.id)).size;
   byId("city-count").textContent = cityVisits.filter((row) => !row.id.startsWith("simc:")).length;
   byId("settlement-count").textContent = cityVisits.length;
@@ -2183,6 +2182,7 @@ function fillPlaceFields(row, planning = false) {
   placeVisitDates.replaceChildren();
   addPlaceVisit.disabled = false;
   for (const visit of row?.kolejne_wizyty || []) appendVisitDate(visit);
+  if(typeof mountPersonalEditor==='function')mountPersonalEditor('place',editedPlace.place);
   updatePlaceLabels();
 }
 
@@ -2201,9 +2201,11 @@ async function openPlace(place, { planning = false, focus = false, fromJournal =
   }
   const requestId = ++editorRequest;
   if (!await closePlaceDetails() || !await closePinEditor() || requestId !== editorRequest) return;
+  if(typeof ensurePersonalPlaces==='function')await ensurePersonalPlaces().catch(()=>{});
+  if(requestId!==editorRequest)return;
   setMapSidebarOpen(true);
   const row = savedPlaces.get(key(place));
-  const editor = { place, busy: false };
+  const editor = { place, busy: false, smartTagsPending: !row };
   editedPlace = editor;
   fillPlaceFields(row, planning);
   editor.initialSnapshot = JSON.stringify(readPlaceChange(false));
@@ -2350,6 +2352,8 @@ function updatePinTitle() {
 async function openPinEditor(pin, saved) {
   const requestId = ++editorRequest;
   if (!await closePlaceDetails() || (editedPin?.pin.id !== pin.id && !await closePinEditor()) || requestId !== editorRequest) return;
+  if(typeof ensurePersonalPlaces==='function')await ensurePersonalPlaces().catch(()=>{});
+  if(requestId!==editorRequest)return;
   setMapSidebarOpen(true);
   if (editedPin?.pin.id !== pin.id) {
     editedPin = { pin, saved, busy: false };
@@ -2371,6 +2375,7 @@ async function openPinEditor(pin, saved) {
     pinRemove.hidden = !saved;
     setPinEditorBusy(false);
     updatePinTitle();
+    if(typeof mountPersonalEditor==='function')mountPersonalEditor('pin',{category:'pinezka',id:pin.id});
     editedPin.initialSnapshot = JSON.stringify(readPinChange(false));
     updateEditorSaveLabels();
   }
@@ -2427,9 +2432,10 @@ function saveCustomPin(change, editor = editedPin) {
     try {
       const rows = await request("/api/pinezki", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: editor.pin.id, pozycja: editor.pin.position, ...change }),
+        body: JSON.stringify({ id: editor.pin.id, pozycja: editor.pin.position, ...Object.fromEntries(Object.entries(change).filter(([name])=>name!=="personal")) }),
       });
       renderCustomPins(rows);
+      if(change.personal)await savePersonalPlace({category:'pinezka',id:editor.pin.id},change.personal);
       visitUpdates?.postMessage("pins");
       if (editedPin !== editor) return true;
       if (change.usun) closePinEditor(true, true);
@@ -2473,6 +2479,7 @@ function readPinChange(validate = true) {
     nazwa: name, opis_dlugi: pinLong.value, kolor: pinColor.value, data: pinDate.value, data_niepewna: pinDateUncertain.checked,
     data_konca: pinDeparture.value, data_konca_niepewna: pinDepartureUncertain.checked,
     kolejne_wizyty: readVisitDates(pinVisitDates), zdjecia: editedPin?.photos || [],
+    personal:typeof personalValues==='function'?personalValues('pin'):undefined,
   };
 }
 byId("pin-form").addEventListener("submit", async (event) => {
@@ -2491,7 +2498,8 @@ function commitPlace(editor, change) {
   const restoreSaveFocus = editedPlace === editor && document.activeElement === placeSave;
   if (editedPlace === editor) setPlaceEditorBusy(true);
   return visitQueue = visitQueue.then(async () => {
-    const saved = await saveVisit(editor.place, change);
+    const saved = await saveVisit(editor.place, {...change, smart_new: Boolean(editor.smartTagsPending && change.data)});
+    if (saved && change.data) editor.smartTagsPending = false;
     editor.busy = false;
     if (editedPlace !== editor) return saved;
     setPlaceEditorBusy(false);
@@ -2526,7 +2534,25 @@ function quicklyRemovePlace(place) {
   commitPlace(editor, { odwiedzone: false });
 }
 
-placePlanned.addEventListener("change", updatePlaceLabels);
+function savePlacePlanning() {
+  updatePlaceLabels();
+  const editor=editedPlace, planning=placePlanned.checked;
+  if(!editor)return;
+  visitQueue=visitQueue.then(async()=> {
+    if(!await saveVisit(editor.place,{odwiedzone:true,planowane:planning}) && editedPlace===editor){
+      placePlanned.checked=savedPlaces.get(key(editor.place))?.tryb==='plan';updatePlaceLabels();
+    }
+  });
+}
+placePlanned.addEventListener("change", savePlacePlanning);
+placeDate.addEventListener('change', () => {
+  if (layout.smart_planned !== 'off' && placeDate.value && placeDate.value > layout.current_date) {
+    const changed=!placePlanned.checked;
+    placePlanned.checked = true;
+    if(changed)savePlacePlanning();else updatePlaceLabels();
+    updateEditorSaveLabels();
+  }
+});
 addPlaceVisit.addEventListener("click", () => appendVisitDate().focus());
 placeRating.addEventListener("input", () => placeRating.setCustomValidity(""));
 function readPlaceChange(validate = true) {
@@ -2545,6 +2571,7 @@ function readPlaceChange(validate = true) {
     odwiedzone: true, planowane: placePlanned.checked, data: placeDate.value, data_niepewna: placeDateUncertain.checked,
     data_konca: placeDeparture.value, data_konca_niepewna: placeDepartureUncertain.checked,
     ocena: rating, notatka: placeNote.value, zdjecia: editedPlace?.photos || [],
+    personal:typeof personalValues==='function'?personalValues('place'):undefined,
     kolejne_wizyty: placePlanned.checked ? undefined : readVisitDates(placeVisitDates),
   };
 }
@@ -2591,15 +2618,17 @@ placeRemove.addEventListener("click", () => {
 });
 
 async function saveVisit(place, change) {
+  const {personal,...visitChange}=change;
   status.textContent = "";
   try {
     const rows = await request("/api/odwiedzone", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kategoria: place.category, id: place.id, nazwa: place.name, panstwo: place.country,
-        pozycja: change.odwiedzone ? place.getPosition?.() || undefined : undefined, ...change }),
+        pozycja: change.odwiedzone ? place.getPosition?.() || undefined : undefined, ...visitChange }),
     });
     readMarked(rows);
+    if(personal)await savePersonalPlace(place,personal);
     visitUpdates?.postMessage("updated");
     showHover(null);
     updateSidebar();
@@ -2829,7 +2858,7 @@ retryMap.addEventListener("click", () => {
 
 function applyZoomRanges(settings) {
   for (const [id, range] of Object.entries(settings.ranges)) {
-    Object.assign(presets[id], { min: range.min, max: range.max });
+    if (presets[id]) Object.assign(presets[id], { min: range.min, max: range.max });
   }
   updateControls();
   scheduleDraw();
@@ -2869,6 +2898,15 @@ byId("brand-home").addEventListener("click", (event) => {
 const sidebar = byId("map-sidebar");
 const narrowLayout = matchMedia("(max-width: 640px)");
 const languageSelect = byId("atlas-language");
+const languageImportState = { busy: false, message: '' };
+function syncLanguageOptions() {
+  const value = layout.language;
+  languageSelect.replaceChildren(new Option('Polski', 'pl'), new Option('English', 'en'));
+  for (const pack of [...languagePacks.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+    languageSelect.add(new Option(pack.name, pack.code));
+  }
+  languageSelect.value = value;
+}
 let layout = { language: "en", sidebar: "auto", online_details: "on", achievement_notifications: "on", editor_auto_close: "on" };
 const renderDistanceInputs = new Map();
 for (const kind of ["regions", "subregions", "cities", "villages"]) {
@@ -3059,6 +3097,7 @@ function setMapSidebarOpen(open) {
 }
 
 function syncLanguage() {
+  syncLanguageOptions();
   translatePage(layout.language);
   syncMarkingsButton();
   renderDataDates();
@@ -3110,11 +3149,13 @@ syncSidebar();
 async function start() {
   updateControls();
   try {
-    const [data, rows, settings, continents, continentShapes, pins, readings] = await Promise.all([
+    const [data, rows, settings, continents, continentShapes, pins, readings, languages] = await Promise.all([
       request("/mapa.json"), request("/api/odwiedzone"), request("/api/ustawienia"), request("/kontynenty.json"),
       request("/kontynenty-lekkie.json"), request("/api/pinezki"),
       request("/odczyt-nazw.json").catch(() => ({ byCountry: {}, byName: {} })),
+      request('/api/jezyki'),
     ]);
+    registerLanguages(languages);
     placeReadings = readings;
     applyZoomRanges(settings);
     places.panstwo = data.panstwo.map(([id, name, path, x, y, code]) =>
@@ -3128,7 +3169,7 @@ async function start() {
       return place;
     });
     places.miasto = data.miasto.map(([id, name, x, y, rank, code, country, original, capital]) => {
-      const region = /^[A-Z]{2}$/.test(code) ? regions.of(code) || country : country;
+      const region = /^[A-Z]{2}$/.test(code) ? (code === "RU" ? "rosja" : regions.of(code)) || country : country;
       return { id, name, original, x, y, rank, region, capital, country: code, category: "miasto",
         getPosition: () => cityPosition(x, y),
         searchText: normalize([name, original, region, englishRegion(code)].filter(Boolean).join(" ")) };
@@ -3371,6 +3412,7 @@ const settingsPages = {
   user: ["Użytkownik", "User"],
   general: ["Ustawienia główne", "General settings"],
   transfer: ["Import i eksport", "Import and export"],
+  data: ["Dane", "Data"],
   information: ["Informacje", "Information"],
 };
 function openSettingsPage(page = "general") {
@@ -3546,19 +3588,6 @@ function renderProgressTransfer(section) {
     importButton.disabled = !ready || transferState.busy || !transferState.file;
   }
   transferState.sync = sync;
-  async function downloadFile(url, fallback) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error();
-    const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = objectUrl;
-    link.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] || fallback;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-  }
   photosButton.addEventListener("click", async () => {
     if (transferState.busy) return;
     transferState.busy = true; sync();
@@ -3600,7 +3629,7 @@ function renderProgressTransfer(section) {
     status.textContent = tr("Tworzenie pamiętnika…", "Creating your journal…");
     try {
       await visitQueue;
-      const params = new URLSearchParams({ format: transferState.journalFormat, language: document.documentElement.lang,
+      const params = new URLSearchParams({ format: transferState.journalFormat, language: exportLanguage(),
         title: transferState.journalTitle.trim(), include_planned: transferState.journalPlanned ? "1" : "0" });
       await downloadFile("/api/eksport-dziennika?" + params, "travel-journal." + transferState.journalFormat);
       status.textContent = tr("Dziennik gotowy do pobrania.", "Your journal is ready to download.");
@@ -3654,7 +3683,7 @@ function renderProgressTransfer(section) {
   sync();
 }
 
-function renderSettingsUser(section) {
+function renderSettingsUser(section, dateCard) {
   const body = document.createElement("div");
   body.className = "settings-user-form";
   const label = document.createElement("label");
@@ -3687,7 +3716,176 @@ function renderSettingsUser(section) {
   });
   input.addEventListener("change", persist);
   body.append(label, input, hint);
+  const dateSection=document.createElement('div');dateSection.className='settings-current-date';
+  const dateInput=document.createElement('input');dateInput.type='date';dateInput.id='settings-current-date';dateInput.min='0001-01-01';dateInput.max='9999-12-31';
+  const pauseLabel=document.createElement('label');pauseLabel.className='settings-date-pause';
+  const pause=document.createElement('input');pause.type='checkbox';
+  const pauseText=document.createElement('span');pauseText.textContent=tr('Zatrzymaj automatyczną aktualizację daty','Pause automatic date updates');pauseLabel.append(pause,pauseText);
+  function syncDate(){dateInput.value=layout.current_date || '';pause.checked=layout.date_auto_update==='off';dateInput.disabled=!ready || !pause.checked;pause.disabled=!ready;}
+  function persistDate(change){
+    dateInput.disabled=true;pause.disabled=true;
+    layoutQueue=layoutQueue.then(async()=> {
+      try {
+        const result=await request('/api/ustawienia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({layout:change})});
+        layout.current_date=result.layout.current_date;layout.date_auto_update=result.layout.date_auto_update;
+        if(typeof refreshPersonalPlaces==='function')refreshPersonalPlaces().catch(()=>{});
+        byId('main-settings-status').textContent='';
+      } catch {byId('main-settings-status').textContent=tr('Nie udało się zapisać daty.','Could not save the date.');}
+      finally {if(dateSection.isConnected)syncDate();}
+    });
+  }
+  pause.addEventListener('change',()=>persistDate({date_auto_update:pause.checked?'off':'on'}));
+  dateInput.addEventListener('change',()=> {if(dateInput.value && dateInput.checkValidity())persistDate({current_date:dateInput.value});else syncDate();});
+  dateInput.setAttribute('aria-label',tr('Aktualna data','Current date'));
+  dateSection.append(dateInput,pauseLabel);
+  const dateBody=document.createElement('div');dateBody.className='settings-user-form settings-user-date';dateBody.append(dateSection);dateCard.append(dateBody);syncDate();
   section.append(body);
+}
+
+async function downloadFile(url, fallback) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error();
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || fallback;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+}
+
+function openImportManager({title, items, remove}) {
+  const dialog = document.createElement('dialog');dialog.className = 'card import-manager';
+  const heading = document.createElement('h2');heading.id = 'import-manager-title';
+  dialog.setAttribute('aria-labelledby',heading.id);
+  const list = document.createElement('div');list.className = 'import-manager-list';
+  const status = document.createElement('p');status.setAttribute('role','status');status.className = 'settings-section-description';
+  const close = document.createElement('button');close.type = 'button';close.className = 'import-manager-close';
+  let busy = false;
+  function draw() {
+    heading.textContent = title();close.textContent = tr('Zamknij', 'Close');list.replaceChildren();
+    const current = items();
+    if (!current.length) { const empty = document.createElement('p');empty.textContent = tr('Brak dodanych elementów.', 'No imported items.');list.append(empty); }
+    for (const item of current) {
+      const row = document.createElement('div');row.className = 'settings-language-row';
+      const name = document.createElement('span');name.textContent = item.name;
+      const button = document.createElement('button');button.type = 'button';button.textContent = tr('Usuń', 'Remove');
+      button.setAttribute('aria-label',tr('Usuń: ', 'Remove: ') + item.name);button.disabled = busy;
+      button.addEventListener('click', async () => {
+        if (busy) return;busy = true;status.textContent = '';draw();
+        try { if (await remove(item) !== false) status.textContent = tr('Usunięto.', 'Removed.'); }
+        catch { status.textContent = tr('Nie udało się usunąć elementu.', 'Could not remove the item.'); }
+        finally { busy = false;draw(); }
+      });
+      row.append(name,button);list.append(row);
+    }
+  }
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => dialog.remove(),{once:true});
+  dialog.append(heading,list,status,close);document.body.append(dialog);draw();dialog.showModal();
+}
+
+const importedLanguages = () => [...languagePacks.values()].filter(pack => !['pl','en'].includes(pack.code))
+  .sort((a,b) => a.name.localeCompare(b.name));
+async function removeImportedLanguage(pack) {
+  if (languageImportState.busy) throw new Error();
+  languageImportState.busy = true;
+  try {
+    await layoutQueue;
+    const response = await request('/api/usun-jezyk', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:pack.code})});
+    languagePacks.clear();registerLanguages(response.languages);layout.language = response.language;
+    languageImportState.message = {name:pack.name, removed:true};
+  } finally { languageImportState.busy = false; }
+  syncLanguage();
+}
+
+function renderLanguageImport(section) {
+  const body = document.createElement('section');
+  body.className = 'transfer-card settings-language-import';
+  const heading = document.createElement('h4');
+  heading.textContent = tr('Własne języki', 'Custom languages');
+  const hint = document.createElement('p');
+  hint.className = 'transfer-hint settings-section-description';
+  hint.textContent = tr('W szablonie zmień code i name oraz przetłumacz wartości. Importuj gotowy JSON. Brakujące teksty pozostają po angielsku. Zapis tylko na tym urządzeniu.',
+    'Set code and name in the template and translate its values. Import the JSON file. Missing text stays in English. Saved only on this device.');
+  const file = document.createElement('input');
+  file.type = 'file'; file.accept = '.json,application/json';
+  file.setAttribute('aria-label', tr('Wybierz plik języka', 'Choose language file'));
+  file.disabled = languageImportState.busy || !ready;
+  const actions = document.createElement('div');
+  actions.className = 'settings-language-actions';
+  const button = document.createElement('button');
+  button.type = 'button';button.className = 'transfer-primary';button.textContent = tr('Importuj język', 'Import language');button.disabled = true;
+  const template = document.createElement('button');
+  template.type = 'button';
+  template.textContent = tr('Pobierz szablon', 'Download template');
+  const message = document.createElement('p');
+  message.setAttribute('role', 'status');message.className = 'settings-section-description';
+  message.textContent = typeof languageImportState.message === 'string' ? languageImportState.message
+    : languageImportState.message.name + ' — ' + (languageImportState.message.removed
+      ? tr('Język usunięty.', 'Language removed.') : tr('Język zaimportowany.', 'Language imported.'));
+  template.addEventListener('click', async () => {
+    template.disabled = true;
+    try {
+      await downloadFile('/language-template.json', 'language-template.json');
+    } catch {
+      message.textContent = tr('Nie udało się pobrać szablonu.', 'Could not download the template.');
+    } finally { template.disabled = false; }
+  });
+  file.addEventListener('change', () => { button.disabled = !file.files.length || languageImportState.busy || !ready; });
+  button.addEventListener('click', async () => {
+    const selected = file.files[0];
+    if (!selected || languageImportState.busy) return;
+    languageImportState.busy = true;button.disabled = file.disabled = true;message.textContent = '';
+    try {
+      if (!selected.name.toLowerCase().endsWith('.json') || selected.size > 2 * 1024 * 1024) throw new Error();
+      const pack = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await selected.arrayBuffer()));
+      Intl.getCanonicalLocales(pack.code);
+      const saved = await request('/api/jezyki', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pack)});
+      registerLanguages([saved]);
+      languageImportState.message = {name:saved.name};
+      languageImportState.busy = false;
+      saveLayout('language', saved.code);
+      await layoutQueue;
+      syncLanguage();
+    } catch {
+      languageImportState.message = tr('Nieprawidłowy plik języka. Użyj szablonu JSON (maks. 2 MB).',
+        'Invalid language file. Use the JSON template (max. 2 MB).');
+      message.textContent = languageImportState.message;
+    } finally {
+      languageImportState.busy = false;file.disabled = false;button.disabled = !file.files.length;
+    }
+  });
+  const languages = document.createElement('div');
+  languages.className = 'settings-language-list';
+  const customLanguages = importedLanguages();
+  if (customLanguages.length > 1) {
+    const manage = document.createElement('button');manage.type = 'button';
+    manage.textContent = tr('Zarządzaj własnymi językami', 'Manage custom languages');
+    manage.addEventListener('click', () => openImportManager({
+      title:()=>tr('Własne języki', 'Custom languages'),items:importedLanguages,remove:removeImportedLanguage,
+    }));languages.append(manage);
+  }
+  for (const pack of customLanguages.length === 1 ? customLanguages : []) {
+    const row = document.createElement('div');row.className = 'settings-language-row';
+    const name = document.createElement('span');name.textContent = pack.name;
+    const remove = document.createElement('button');remove.type = 'button';
+    remove.textContent = tr('Usuń', 'Remove');
+    remove.setAttribute('aria-label', tr('Usuń język: ', 'Remove language: ') + pack.name);
+    remove.disabled = languageImportState.busy || !ready;
+    remove.addEventListener('click', async () => {
+      if (languageImportState.busy) return;remove.disabled = true;
+      try {
+        await removeImportedLanguage(pack);
+      } catch {
+        message.textContent = tr('Nie udało się usunąć języka.', 'Could not remove the language.');
+      } finally { languageImportState.busy = false;remove.disabled = false; }
+    });
+    row.append(name, remove);languages.append(row);
+  }
+  actions.append(button, template);body.append(heading, hint, file, actions, languages, message);section.append(body);
 }
 
 function renderSettingsInformation(section) {
@@ -3709,6 +3907,10 @@ function renderSettingsInformation(section) {
     const link = document.createElement("a");link.textContent = label;link.href = url;link.target = "_blank";link.rel = "noopener";links.append(link);
   }
   body.append(heading, copyright, terms, thirdParty, links);
+  const islandAttribution=document.createElement('p');
+  islandAttribution.textContent=tr('Obrysy szkockich wysp: Office for National Statistics, przez geoBoundaries. Zawiera informacje sektora publicznego na licencji Open Government Licence v3.0.', 'Scottish island boundaries: Office for National Statistics, via geoBoundaries. Contains public sector information licensed under the Open Government Licence v3.0.');
+  const islandLicence=document.createElement('a');islandLicence.href='https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/';islandLicence.textContent='Open Government Licence v3.0';islandLicence.target='_blank';islandLicence.rel='noopener';
+  body.append(islandAttribution,islandLicence);
   const cloneContent = (selector, reveal = false) => {
     const source = document.querySelector(selector);
     if (!source) return;
@@ -3720,8 +3922,7 @@ function renderSettingsInformation(section) {
     body.append(copy);
   };
   for (const [label, selector] of [[tr("Biblioteki i źródła danych", "Libraries and data sources"), "#libraries-panel .library-links"],
-    [tr("Wyzwania", "Challenges"), "#challenge-sources .library-links"],
-    [tr("Daty danych", "Data dates"), "#data-dates-panel .data-dates"]]) {
+    [tr("Wyzwania", "Challenges"), "#challenge-sources .library-links"]]) {
     const title = document.createElement("h4");title.textContent = label;body.append(title);
     cloneContent(selector, selector.includes("challenge-sources"));
   }
@@ -3729,8 +3930,147 @@ function renderSettingsInformation(section) {
   for (const [name, href] of [["ReportLab", "https://www.reportlab.com/"], ["python-docx", "https://python-docx.readthedocs.io/"], ["Pillow", "https://python-pillow.org/"]]) {
     const link = document.createElement("a");link.textContent = name;link.href = href;link.target = "_blank";link.rel = "noopener";software.append(link);
   }
-  body.insertBefore(software, body.children[body.children.length-2]);
+  body.append(software);
   section.append(body);
+}
+
+function renderAdditionalDataRemoval(section) {
+  const actions=document.createElement('div');actions.className='additional-data-actions';section.append(actions);
+  const message=document.createElement('p');message.setAttribute('role','status');actions.append(message);
+  Promise.all([request('/api/jezyki'),request('/api/mapy-specjalne')]).then(([languages,maps])=> {
+    if (!actions.isConnected) return;
+    function add(pl,en,questionPL,questionEN,operation) {
+      const button=document.createElement('button');button.type='button';button.className='reset-progress';
+      button.textContent=tr(pl,en);button.disabled=!ready;
+      button.addEventListener('click',async()=> {
+        if (button.disabled || !confirm(tr(questionPL,questionEN))) return;
+        const controls=[...actions.querySelectorAll('button')];controls.forEach(control=>control.disabled=true);message.textContent='';
+        try { await operation();renderMainSettings(); }
+        catch { message.textContent=tr('Nie udało się usunąć danych. Spróbuj ponownie.','Could not remove the data. Try again.');controls.forEach(control=>control.disabled=false); }
+      });
+      actions.insertBefore(button,message);
+    }
+    if (languages.some(pack=>!['pl','en'].includes(pack.code))) {
+      add('Usuń wszystkie dodatkowe języki','Remove all custom languages',
+        'Usunąć wszystkie dodatkowe języki? Wbudowane języki polski i angielski pozostaną.',
+        'Remove all custom languages? Built-in Polish and English will be kept.',async()=> {
+          if (languageImportState.busy) throw new Error('Language import is busy');
+          languageImportState.busy=true;
+          try {
+            await layoutQueue;
+            const result=await request('/api/usun-wszystkie-jezyki',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true})});
+            languagePacks.clear();registerLanguages(result.languages);layout.language=result.language;
+          } finally { languageImportState.busy=false; }
+          syncLanguage();
+        });
+    }
+    if (maps.length) {
+      add('Usuń wszystkie mapy specjalne','Remove all special maps',
+        'Usunąć wszystkie mapy specjalne wraz z ich znacznikami, checklistami i językami?',
+        'Remove all special maps with their markers, checklist answers and languages?',()=>removeAllSpecialMaps());
+    }
+  }).catch(()=> { if(actions.isConnected)message.textContent=tr('Nie udało się wczytać dodatkowych danych.','Could not load additional data.'); });
+}
+
+function renderDataManagement(journalSection,gallerySection,progressSection) {
+  const journalList=document.createElement('div'),galleryList=document.createElement('div');
+  journalList.className=galleryList.className='settings-data-tag-list';journalSection.append(journalList);gallerySection.append(galleryList);
+  const photoButton=document.createElement('button');photoButton.type='button';photoButton.className='reset-progress';
+  photoButton.textContent=tr('Usuń wszystkie zdjęcia','Remove all photos');photoButton.hidden=true;progressSection.insertBefore(photoButton,progressSection.querySelector('.additional-data-actions'));
+  const status=document.createElement('p');status.setAttribute('role','status');progressSection.append(status);
+  let data,busy=false;
+  function draw(){
+    if(!journalList.isConnected)return;
+    for(const [list,tags,action] of [[journalList,data.journalTags,'remove-journal-tag'],[galleryList,data.galleryTags,'remove-gallery-tag']]) {
+      list.replaceChildren();
+      if(!tags.length){const empty=document.createElement('p');empty.className='settings-section-description';empty.textContent=tr('Brak tagów.','No tags.');list.append(empty);}
+      for(const tag of tags){
+        const row=document.createElement('div');row.className='settings-data-tag-row';
+        const chip=document.createElement('span');chip.className='gallery-tag'+(tag.kind==='trip'?' is-trip':'');chip.textContent=tag.name || tr('Wycieczka','Trip');
+        if(tag.color)chip.style.borderColor=tag.color;
+        const count=document.createElement('small');count.textContent=String(tag.count);chip.append(count);
+        const button=document.createElement('button');button.type='button';button.textContent=tr('Usuń','Remove');button.disabled=busy || !ready;
+        button.setAttribute('aria-label',tr('Usuń tag: ','Remove tag: ')+(tag.name || tr('Wycieczka','Trip')));
+        button.addEventListener('click',()=>mutate({action,id:tag.id},action==='remove-journal-tag'
+          ? tr(`Usunąć tag „${tag.name}” ze wszystkich wpisów dziennika?`,`Remove “${tag.name}” from every journal entry?`)
+          : tr(`Usunąć tag „${tag.name}” ze wszystkich zdjęć?`,`Remove “${tag.name}” from every photo?`)));
+        row.append(chip,button);list.append(row);
+      }
+    }
+    photoButton.hidden=!data.photoCount;photoButton.disabled=busy || !ready;
+  }
+  async function mutate(change,question){
+    if(busy || !confirm(question))return;busy=true;status.textContent='';draw();
+    try{
+      await visitQueue;
+      data=await request('/api/dane',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...change,confirm:true})});
+      if(change.action==='remove-photos'){
+        const [rows,pins]=await Promise.all([request('/api/odwiedzone'),request('/api/pinezki')]);readMarked(rows);renderCustomPins(pins);
+        document.dispatchEvent(new Event('atlas-visits-change'));document.dispatchEvent(new Event('atlas-pins-change'));
+      }
+      document.dispatchEvent(new Event('atlas-journal-change'));document.dispatchEvent(new Event('atlas-gallery-change'));visitUpdates?.postMessage('photos');
+    }catch{status.textContent=tr('Nie udało się usunąć danych. Spróbuj ponownie.','Could not remove the data. Try again.');}
+    finally{busy=false;draw();}
+  }
+  photoButton.addEventListener('click',()=>mutate({action:'remove-photos'},tr('Usunąć trwale wszystkie dodane zdjęcia, również z kosza? Wpisy i wycieczki pozostaną.','Permanently remove all added photos, including deleted photos? Entries and trips will be kept.')));
+  request('/api/dane').then(result=>{data=result;draw();}).catch(()=>{if(status.isConnected)status.textContent=tr('Nie udało się wczytać danych.','Could not load data.');});
+}
+
+function setupCollectionSorting(filters,onChange) {
+  const wrapper=document.createElement('div');wrapper.className='collection-tools';filters.before(wrapper);wrapper.append(filters);
+  const sorting=document.createElement('details');sorting.className='collection-sorting';
+  const summary=document.createElement('summary');summary.textContent=tr('Sortuj','Sort');summary.dataset.en='Sort';sorting.append(summary);
+  const panel=document.createElement('div');panel.className='collection-sort-panel';
+  const label=document.createElement('label'),text=document.createElement('span');text.textContent=tr('Kolejność dat','Date order');text.dataset.en='Date order';
+  const input=document.createElement('select');
+  for(const [value,pl,en] of [['desc','Od najnowszych','Newest first'],['asc','Od najstarszych','Oldest first']]){const option=new Option(tr(pl,en),value);option.dataset.en=en;input.add(option);}
+  label.append(text,input);panel.append(label);sorting.append(panel);wrapper.append(sorting);
+  input.addEventListener('change',()=>onChange(input.value));
+  for(const [current,other] of [[filters,sorting],[sorting,filters]])current.addEventListener('toggle',()=>{if(current.open)other.open=false;});
+}
+
+function settingsToggle(section,key,pl,en,onChange=()=>{}) {
+  const row=document.createElement('label'),text=document.createElement('span'),input=document.createElement('input');
+  text.textContent=tr(pl,en);input.type='checkbox';input.checked=layout[key]!=='off';input.disabled=!ready;
+  input.addEventListener('change',()=> {saveLayout(key,input.checked?'on':'off');onChange();});
+  row.append(text,input);section.append(row);return input;
+}
+function renderSmartSettings(section) {
+  settingsToggle(section,'smart_planned','Przyszła data przyjazdu automatycznie zaznacza Planowane','Automatically mark future arrivals as Planned');
+  const rulesCard=document.createElement('section');rulesCard.className='settings-smart-tags';section.append(rulesCard);
+  section=rulesCard;
+  const heading=document.createElement('h4');heading.textContent=tr('Automatyczne tagi','Automatic tags');section.append(heading);
+  const hint=document.createElement('p');hint.className='settings-section-description';hint.textContent=tr('Dodawaj tagi według daty przyjazdu. Dotyczy tylko nowych miejsc.','Add tags by arrival date. Applies only to new places.');section.append(hint);
+  let rules;try {rules=JSON.parse(layout.smart_tag_rules || '[]');}catch {rules=[];}
+  let catalog=[];
+  const list=document.createElement('div');list.className='smart-rules';section.append(list);
+  const suggestions=document.createElement('datalist');suggestions.id='smart-tag-suggestions';section.append(suggestions);
+  request('/api/dane').then(data=> {if(!section.isConnected)return;catalog=data.journalTags || [];for(const tag of catalog)suggestions.append(new Option(tag.name));}).catch(()=>{});
+  const persist=()=>saveLayout('smart_tag_rules',JSON.stringify(rules.filter(rule=>rule.date && rule.tag.name.trim()).map(rule=>({...rule,tag:{...rule.tag,name:rule.tag.name.trim()}}))));
+  function draw(){
+    list.replaceChildren();
+    for(const rule of rules){
+      const row=document.createElement('div');row.className='smart-rule';
+      function field(pl,en,input){const label=document.createElement('label'),text=document.createElement('span');text.textContent=tr(pl,en);label.append(text,input);row.append(label);}
+      const when=document.createElement('select');when.add(new Option(tr('Przed','Before'),'before'));when.add(new Option(tr('Po','After'),'after'));when.value=rule.when;field('Warunek','Condition',when);
+      const date=document.createElement('input');date.type='date';date.min='0001-01-01';date.max='9999-12-31';date.value=rule.date;field('Data','Date',date);
+      const name=document.createElement('input');name.type='text';name.maxLength=60;name.value=rule.tag.name;name.setAttribute('list',suggestions.id);name.placeholder=tr('Nazwa tagu','Tag name');field('Tag','Tag',name);
+      when.addEventListener('change',()=>{rule.when=when.value;persist();});
+      const saveRule=()=> {
+        if(!date.checkValidity())return;
+        rule.date=date.value;
+        const value=name.value.trim();
+        if(value!==rule.tag.name)rule.tag=catalog.find(tag=>tag.name.toLocaleLowerCase()===value.toLocaleLowerCase()) || {id:crypto.randomUUID(),name:value,color:''};
+        rule.tag={id:rule.tag.id,name:rule.tag.name,color:rule.tag.color};persist();
+      };
+      date.addEventListener('input',saveRule);date.addEventListener('change',saveRule);
+      name.addEventListener('change',saveRule);
+      const remove=document.createElement('button');remove.type='button';remove.className='reset-progress';remove.textContent=tr('Usuń','Remove');remove.addEventListener('click',()=>{rules=rules.filter(item=>item!==rule);persist();draw();});row.append(remove);
+      for(const input of row.querySelectorAll('input,select,button'))input.disabled=!ready;
+      list.append(row);
+    }
+  }
+  const add=document.createElement('button');add.type='button';add.className='settings-standard-action';add.textContent=tr('Dodaj regułę','Add rule');add.disabled=!ready;add.addEventListener('click',()=> {rules.push({when:'before',date:'',tag:{id:crypto.randomUUID(),name:'',color:''}});draw();list.lastElementChild.querySelector('input').focus();});section.append(add);draw();
 }
 
 function renderMainSettings() {
@@ -3765,6 +4105,9 @@ function renderMainSettings() {
     developer: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/>',
     notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     journal: '<path d="M4 4h6a3 3 0 0 1 3 3v14a3 3 0 0 0-3-3H4V4Zm9 3a3 3 0 0 1 3-3h5v14h-5a3 3 0 0 0-3 3"/>',
+    'journal-tags': '<path d="M3 3h7l11 11-7 7L3 10V3Z"/><circle cx="7" cy="7" r="1"/>',
+    'gallery-tags': '<path d="M3 3h7l11 11-7 7L3 10V3Z"/><circle cx="7" cy="7" r="1"/>',
+    'data-dates': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/>',
     information: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   };
@@ -3772,7 +4115,7 @@ function renderMainSettings() {
     const element = document.createElement("span");
     element.className = "settings-icon";
     element.setAttribute("aria-hidden", "true");
-    element.innerHTML = '<svg viewBox="0 0 24 24">' + icons[id] + '</svg>';
+    element.innerHTML = '<svg viewBox="0 0 24 24">' + (icons[id] || icons[({language:'general','user-date':'data-dates','journal-user':'journal',birthplace:'user'})[id]] || icons.information) + '</svg>';
     return element;
   }
   function category(id, pl, en, descriptionPl, descriptionEn) {
@@ -3820,19 +4163,53 @@ function renderMainSettings() {
     section.append(row);
   }
   if (settingsPage === "transfer") {
-    renderProgressTransfer(category("transfer", ...settingsPages.transfer, "", ""));
+    const transfer = category("transfer", ...settingsPages.transfer, "", "");
+    renderProgressTransfer(transfer);
+    const transferGrid = transfer.querySelector('.progress-transfer');
+    renderLanguageImport(transferGrid);
+    renderSpecialMapImport(transferGrid);
     syncMainSettings();return;
+  }
+  if (settingsPage === "data") {
+    const journalTags=category('journal-tags','Tagi dziennika','Journal tags','','');
+    const galleryTags=category('gallery-tags','Tagi galerii','Gallery tags','','');
+    const progress = category("progress", "Dane i postęp", "Data and progress", "Reset wymaga potwierdzenia.", "Reset requires confirmation.");
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "reset-progress";
+    reset.textContent = tr("Zresetuj cały postęp", "Reset all progress");
+    reset.disabled = !ready;
+    reset.setAttribute("aria-haspopup", "dialog");
+    reset.addEventListener("click", openProgressReset);
+    progress.append(reset);
+    renderAdditionalDataRemoval(progress);
+    renderDataManagement(journalTags,galleryTags,progress);
+    renderDataDates();
+    const dates=category('data-dates','Daty danych','Data dates','','');
+    const copy=byId('data-dates-panel').querySelector('.data-dates').cloneNode(true);
+    for(const node of [copy,...copy.querySelectorAll('[id]')])node.removeAttribute('id');
+    dates.append(copy);syncMainSettings();return;
   }
   if (settingsPage === "information") {
     renderDataDates();renderSettingsInformation(category("information", ...settingsPages.information, "", ""));
     syncMainSettings();return;
   }
   if (settingsPage === "user") {
-    const user = category("user", ...settingsPages.user, "", "");
-    renderSettingsUser(user);
+    const user = category("language", "Język", "Language", "", "");
     mirror(user, languageSelect, () => tr("Język", "Language"));
+    const languageHint = document.createElement('p');
+    languageHint.className = 'settings-section-description settings-language-hint';
+    languageHint.textContent = tr('Własny język dodasz w zakładce Import i eksport.',
+      'Add custom languages in Import and export.');
+    user.append(languageHint);
+    const dateCard=category('user-date','Aktualna data','Current date','','');
+    if(typeof renderBirthplaceSettings==='function')renderBirthplaceSettings(category('birthplace','Miejsce urodzenia','Birthplace','',''));
+    renderSettingsUser(category('journal-user','Dostosuj dziennik','Customize journal','',''),dateCard);
     syncMainSettings();return;
   }
+  const notifications = category("notifications", "Powiadomienia", "Notifications", "", "");
+  mirror(notifications, achievementNotificationInput, () => tr("Powiadomienia o osiągnięciach", "Achievement notifications"),
+    tr("Pokazuj zdobyte osiągnięcia w prawym górnym rogu.", "Show newly unlocked achievements in the top-right corner."));
   const general = category("general", "Układ", "Layout", "", "");
   const sidebarLabel = document.createElement("label");
   const sidebarText = document.createElement("span");
@@ -3864,6 +4241,7 @@ function renderMainSettings() {
   autoCloseLabel.append(autoCloseText, autoClose);
   general.append(autoCloseLabel);
   renderNavigationSettings(general);
+  renderSmartSettings(category('smart','Inteligentne funkcje','Smart features','',''));
   const internet = category("internet", "Internet", "Internet", "Wyłącz te opcje, aby korzystać offline.", "Turn these options off to use the app offline.");
   const disableOnline = document.createElement("button");
   disableOnline.type = "button";
@@ -3884,17 +4262,38 @@ function renderMainSettings() {
   }
   const layers = category("layers", "Warstwy mapy", "Map layers", "", "");
   const views = category("views", "Widoki mapy", "Map views", "", "");
+  const deprecatedPresets = new Map([["regions", "regions"], ["subregions", "subregions"], ["cities", "cities"], ["settlements", "villages"]]);
   for (const [key, input] of visibilityInputs) {
+    if (deprecatedPresets.has(key) || key === 'capitals') continue;
     mirror(key in layerLabels ? layers : views, input, () => visibilityLabels.get(key).textContent);
   }
-  const rendering = category("rendering", "Odległość wyświetlania", "Render distance",
-    "Niższa wartość pokazuje obrysy z większej odległości.", "Lower values show boundaries from farther away.");
+  const deprecated = document.createElement("section");
+  deprecated.className = "settings-deprecated";
+  const deprecatedHeading = document.createElement("h4");
+  deprecatedHeading.textContent = tr("Deprecated", "Deprecated");
+  const deprecatedHint = document.createElement("p");
+  deprecatedHint.className = "settings-section-description";
+  deprecatedHint.textContent = tr(
+    "Ze względów wydajnościowych docelowo korzystaj z lupki.",
+    "For better performance, use the magnifier to access these features.");
+  deprecated.append(deprecatedHeading, deprecatedHint);
+  views.append(deprecated);
+  for (const [preset, kind] of deprecatedPresets) {
+    const group = document.createElement("div");
+    group.className = "settings-deprecated-preset";
+    deprecated.append(group);
+    mirror(group, visibilityInputs.get(preset), () => visibilityLabels.get(preset).textContent);
+    mirror(group, renderDistanceInputs.get(kind), () => tr("Zasięg generowania", "Render distance"),
+      tr("Niższa wartość pokazuje obrysy z większej odległości.", "Lower values show boundaries from farther away."));
+  }
+  const rendering = category("rendering", "Obrysy mapy", "Map outlines", "", "");
+  for(const [key,pl,en] of [['birthplace_border','Obrys miejsca urodzenia','Birthplace border'],['residence_borders','Obrysy miejsc zamieszkania','Residence borders'],['important_borders','Obrysy ważnych miejsc','Important place borders']]) {
+    settingsToggle(rendering,key,pl,en,()=> {if(typeof personalPlacesChanged==='function')personalPlacesChanged();});
+  }
+  mirror(rendering, visibilityInputs.get('capitals'), () => visibilityLabels.get('capitals').textContent);
   mirror(rendering, mapSimpleInput, () => tr('Uproszczone obrysy lądów', 'Simplified land outlines'),
     tr('Uproszczone kontury państw i kontynentów.', 'Simplified country and continent outlines.'));
-  for (const [kind, pl, en] of [["regions", "Rejony", "Regions"], ["subregions", "Podregiony", "Subregions"], ["cities", "Miasta", "Cities"], ["villages", "Wsie", "Villages"]]) {
-    mirror(rendering, renderDistanceInputs.get(kind), () => tr(pl, en));
-  }
-  const other = category("other", "Pozostałe", "Other", "", "");
+  const other = category("other", "Wyzwania", "Challenges", "", "");
   const seasHeading = document.createElement('h4');
   seasHeading.className = 'settings-subheading';
   seasHeading.textContent = tr('Morza świata', 'World seas');
@@ -3912,22 +4311,6 @@ function renderMainSettings() {
   for (const input of byId("castle-options-categories").querySelectorAll("input")) {
     mirror(other, input, () => input.parentElement.querySelector("span").textContent);
   }
-  const journal = category("journal", "Dziennik", "Journal", "Widoczne typy wpisów.", "Visible entry types.");
-  for (const input of byId("diary-filter-options").querySelectorAll("input")) {
-    mirror(journal, input, () => input.parentElement.querySelector("span").textContent);
-  }
-  const notifications = category("notifications", "Powiadomienia", "Notifications", "", "");
-  mirror(notifications, achievementNotificationInput, () => tr("Powiadomienia o osiągnięciach", "Achievement notifications"),
-    tr("Pokazuj zdobyte osiągnięcia w prawym górnym rogu.", "Show newly unlocked achievements in the top-right corner."));
-  const progress = category("progress", "Dane i postęp", "Data and progress", "Reset wymaga potwierdzenia.", "Reset requires confirmation.");
-  const reset = document.createElement("button");
-  reset.type = "button";
-  reset.className = "reset-progress";
-  reset.textContent = tr("Zresetuj cały postęp", "Reset all progress");
-  reset.disabled = !ready;
-  reset.setAttribute("aria-haspopup", "dialog");
-  reset.addEventListener("click", openProgressReset);
-  progress.append(reset);
   if (layout.developer_panel === "on") renderDeveloperTools(category("developer", "Panel developerski", "Developer panel", "", ""));
   byId("settings-code").disabled = !ready;
   byId("settings-code-unlock").disabled = !ready;

@@ -26,10 +26,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
-from urllib.request import build_opener
+from urllib.request import build_opener, Request
 from .branding import APP_NAME
 from .http_assets import accepts_gzip, send_asset, basemap_layer
 from .geometry_codec import decode_geometry
+from .language_packs import read_packs, store_pack, remove_pack, remove_all_packs
+from . import custom_maps, journal_tags, personal_places
+from .photos import gallery_tag_catalog, remove_gallery_tag, remove_all_photos
 from .photos import photo_refs, encoded_refs, photo_path, photo_thumbnail, store_photo, archive_photos, gallery, update_gallery
 
 ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
@@ -54,7 +57,6 @@ DEFAULT_ZOOMS = {
     "countries": {"min": 0, "max": 4},
     "regions": {"min": 1, "max": 12},
     "subregions": {"min": 0, "max": 19},
-    "major": {"min": 4, "max": 12},
     "capital-cities": {"min": 0, "max": 16},
     "cities": {"min": 6, "max": 15},
     "settlements": {"min": 9, "max": 16},
@@ -63,7 +65,6 @@ DEFAULT_ZOOMS = {
     "planned-only": {"min": 0, "max": 16},
 }
 DEFAULT_VISIBILITY = dict.fromkeys((*DEFAULT_ZOOMS, "forests", "lakes", "rivers", "capitals", "warnings"), True)
-DEFAULT_VISIBILITY["major"] = False
 DEFAULT_VISIBILITY["subregions"] = False
 DEFAULT_VISIBILITY["settlements"] = False
 DEFAULT_VISIBILITY["regions"] = False
@@ -73,12 +74,21 @@ DEFAULT_VISIBILITY["visited-only"] = False
 DEFAULT_VISIBILITY["planned-only"] = False
 DEFAULT_LAYOUT = {"language": "en", "sidebar": "auto", "cyprus": "show"}
 LAYOUT_VALUES = {"language": ("pl", "en"), "sidebar": ("auto", "open", "closed"), "cyprus": ("show", "hide")}
+DEFAULT_LAYOUT["current_date"] = ""
+DEFAULT_LAYOUT["date_auto_update"] = "on"
+for feature in ('smart_planned', 'birthplace_border', 'residence_borders', 'important_borders'):
+    DEFAULT_LAYOUT[feature] = 'on'
+    LAYOUT_VALUES[feature] = ('off', 'on')
+DEFAULT_LAYOUT['smart_tag_rules'] = '[]'
+LAYOUT_VALUES['smart_tag_rules'] = ()
+LAYOUT_VALUES["current_date"] = ()
+LAYOUT_VALUES["date_auto_update"] = ("off", "on")
 DEFAULT_LAYOUT["user_name"] = ""
 LAYOUT_VALUES["user_name"] = ()
 DEFAULT_LAYOUT["editor_auto_close"] = "on"
 LAYOUT_VALUES["editor_auto_close"] = ("off", "on")
-for section in ("map-view", "challenges-view", "diary-view", "achievements-view", "gallery-view"):
-    DEFAULT_LAYOUT["nav_" + section] = "more" if section == "gallery-view" else "top"
+for section in ("map-view", "challenges-view", "diary-view", "achievements-view", "gallery-view", "special-maps-view"):
+    DEFAULT_LAYOUT["nav_" + section] = "more" if section in ("gallery-view", "special-maps-view") else "top"
     LAYOUT_VALUES["nav_" + section] = ("top",) if section == "map-view" else ("top", "more", "hidden")
 for kind, value in (("regions", "3"), ("subregions", "6"), ("cities", "7"), ("villages", "9")):
     DEFAULT_LAYOUT["render_" + kind] = value
@@ -105,6 +115,11 @@ for tier in CASTLE_TIERS:
     DEFAULT_LAYOUT[f"castle_{tier}"] = "show"
     LAYOUT_VALUES[f"castle_{tier}"] = ("show", "hide")
 ASSETS = {
+    '/osobiste.js': ('web/js/osobiste.js', 'text/javascript; charset=utf-8'),
+    '/mapy-specjalne.js': ('web/js/mapy-specjalne.js', 'text/javascript; charset=utf-8'),
+    '/custom-map-template.json': ('data/templates/custom-map-template.json', 'application/json; charset=utf-8'),
+    '/custom-map-guide.md': ('docs/custom-maps.md', 'text/plain; charset=utf-8'),
+    '/language-template.json': ('data/locales/language-template.json', 'application/json; charset=utf-8'),
     "/LICENSE.md": ("LICENSE.md", "text/plain; charset=utf-8"),
     "/": ("web/index.html", "text/html; charset=utf-8"),
     "/mapa.css": ("web/css/mapa.css", "text/css; charset=utf-8"),
@@ -235,8 +250,8 @@ def village_marker(props, west, east, south, north):
             "geometry": {"type": "Point", "coordinates": [lon, lat]}}
 
 
-def read_visited_outlines(static_cities):
-    ids = {row["id"] for row in read_visits() if row["kategoria"] == "miasto"}
+def read_visited_outlines(static_cities, ids=None):
+    if ids is None: ids = {row["id"] for row in read_visits() if row["kategoria"] == "miasto"}
     features = [static_cities[id] for id in ids & static_cities.keys()]
     for path, prefix in ((SETTLEMENTS, "simc:"), (WORLD_CITIES, ("overture:", "osm:", "ne:", "jp:"))):
         wanted = [id for id in ids - static_cities.keys() if id.startswith(prefix)]
@@ -393,6 +408,10 @@ def diary_visits(rows, include_planned=False):
             visits[key + ":visit:" + visit["id"]] = {**row, "data": visit["data"], "data_niepewna": "1" if uncertain_date(visit.get("data_niepewna", "")) else "",
                 "data_konca": visit.get("data_konca", ""), "data_konca_niepewna": "1" if uncertain_date(visit.get("data_konca_niepewna", "")) else "", "ocena": "", "notatka": ""}
     return visits
+
+
+def journal_entry_keys(rows):
+    return set(diary_visits(rows, include_planned=True)) | {'wycieczka:' + row['id'] for row in rows if row['kategoria'] == 'wycieczka'}
 
 
 def trip_members(row):
@@ -842,6 +861,14 @@ def validate_zoom(minimum, maximum):
 
 
 def valid_layout_value(key, value):
+    if key == 'smart_tag_rules':
+        from .smart_features import valid_rules
+        return valid_rules(value)
+    if key == 'language':
+        return isinstance(value, str) and (value in ('pl', 'en') or any(pack['code'] == value for pack in read_packs(USER_DATA)))
+    if key == "current_date":
+        try: return bool(validate_date(value))
+        except (ValueError, TypeError): return False
     if key == "user_name":
         return isinstance(value, str) and len(value) <= 80 and not any(ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF for c in value)
     return key in LAYOUT_VALUES and value in LAYOUT_VALUES[key]
@@ -851,13 +878,16 @@ def read_settings():
     ranges = {name: dict(value) for name, value in DEFAULT_ZOOMS.items()}
     visibility = DEFAULT_VISIBILITY.copy()
     layout = DEFAULT_LAYOUT.copy()
+    layout["current_date"] = date.today().isoformat()
     legacy_details = {"online_focus": "off", "online_hewelion": "on", "online_castles": "on"}
     has_legacy_details = has_details = False
+    has_birth_border = False
     if SETTINGS.exists():
         with SETTINGS.open(encoding="utf-8-sig", newline="") as file:
             for row in csv.DictReader(file):
                 name = row.get("widok")
                 value = row.get("wartosc")
+                if name == 'birthplace_border': has_birth_border = True
                 if name in legacy_details and value in ("on", "off"):
                     legacy_details[name] = value
                     has_legacy_details = True
@@ -874,14 +904,24 @@ def read_settings():
                         continue
     if has_legacy_details and not has_details:
         layout["online_details"] = "on" if "on" in legacy_details.values() else "off"
+    if not has_birth_border and personal_places.read(USER_DATA).get('birth', None):
+        layout['birthplace_border'] = 'off' if personal_places.read(USER_DATA)['birth'].get('hidden') else 'on'
     if not any(visibility[name] for name in ranges):
         visibility["countries"] = True
     return ranges, visibility, layout
 
 
+def refresh_current_date(today=None):
+    ranges, visibility, layout = read_settings()
+    if layout['date_auto_update'] == 'on':
+        layout['current_date'] = (today or date.today()).isoformat()
+        write_settings(ranges, visibility, layout)
+    return layout['current_date']
+
+
 def read_achievements():
     rules = {"parks", "bliza", "islands", "hewelion", "castles", "castles-all", "seas", "countries", "settlements", "us-states", "continents",
-             "antarctica", "chornobyl", "krolewiec", "trip-countries"}
+             "antarctica", "chornobyl", "krolewiec", "trip-countries", "hiroshima-nagasaki"}
     rules.update(f"castles-{tier}" for tier in CASTLE_TIERS)
     required_fields = {"id", "regula", "cel", "ukryte", "ikona", "nazwa_pl", "wymog_pl", "opis_pl", "poziom_pl"}
     definitions = {}
@@ -1257,7 +1297,7 @@ class App(BaseHTTPRequestHandler):
         if sys.stderr is not None:
             super().log_message(format, *args)
 
-    def send_data(self, data, media_type, *, encoding=None, cache="no-store", filename=None, etag=None):
+    def send_data(self, data, media_type, *, encoding=None, cache="no-store", filename=None, etag=None, status=200):
         if etag and self.headers.get('If-None-Match') == etag:
             self.send_response(304)
             self.send_header('ETag', etag)
@@ -1267,7 +1307,7 @@ class App(BaseHTTPRequestHandler):
         if not encoding and not filename and len(data) >= 2048 and ('json' in media_type or media_type.startswith('text/')) and accepts_gzip(self.headers.get('Accept-Encoding', '')):
             data = gzip.compress(data, compresslevel=3, mtime=0)
             encoding = 'gzip'
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", media_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", cache)
@@ -1294,9 +1334,22 @@ class App(BaseHTTPRequestHandler):
         pins = [{**row, "kolejne_wizyty": additional_visits(row)} for row in rows if row["kategoria"] == "pinezka"]
         self.send_data(json.dumps(pins, ensure_ascii=False).encode(), "application/json")
 
+    def send_personal_places(self):
+        data=personal_places.read(USER_DATA)
+        reference=read_settings()[2]['current_date']
+        self.send_data(json.dumps({**data,'referenceDate':reference,'features':personal_places.features(data,self.server,reference)},ensure_ascii=False).encode(),'application/json')
+
+    def send_data_tools(self, rows):
+        tags, count = gallery_tag_catalog(rows)
+        result = {'journalTags': journal_tags.tag_catalog(USER_DATA, journal_entry_keys(rows)),
+                  'galleryTags': tags, 'photoCount': count + sum(1 for path in (USER_DATA/'photos'/'.trash').glob('*.jpg') if re.fullmatch(r'[a-f0-9]{64}',path.stem))}
+        self.send_data(json.dumps(result, ensure_ascii=False).encode(), 'application/json')
+
     def send_diary(self, rows):
         visits = {key: row.copy() for key, row in diary_visits(rows, include_planned=True).items()}
-        for row in visits.values():
+        tags = journal_tags.read_tags(USER_DATA, journal_entry_keys(rows))
+        for key, row in visits.items():
+            row["tags"] = tags.get(key, [])
             if row["kategoria"] == "rejon" and row["id"] in getattr(self.server, "subregion_ids", ()):
                 row["diary_type"] = "subregions"
         if any(row["kategoria"] == "miasto" for row in visits.values()):
@@ -1321,7 +1374,7 @@ class App(BaseHTTPRequestHandler):
                         "diary_type": "villages" if id.startswith("simc:") else "major" if id in self.server.diary_major_ids else "cities",
                     }
                 row.update(metadata[id])
-        trips = [{**row, "miejsca": [key for key in trip_members(row) if key in visits]}
+        trips = [{**row, "tags": tags.get("wycieczka:" + row["id"], []), "miejsca": [key for key in trip_members(row) if key in visits]}
                  for row in rows if row["kategoria"] == "wycieczka"]
         self.send_data(json.dumps({"visits": visits, "trips": trips}, ensure_ascii=False).encode(), "application/json")
 
@@ -1344,7 +1397,11 @@ class App(BaseHTTPRequestHandler):
                 self.send_error(409)
                 return
             remaining.append(trip_record(change, trip_id, members))
+        if not delete and 'tags' in change:
+            updated_tags = journal_tags.prepare_update(USER_DATA, {'visit':'wycieczka:'+trip_id, 'tags':change['tags']}, journal_entry_keys(remaining))
         write_visits(remaining)
+        if not delete and 'tags' in change:
+            journal_tags.write_tags(USER_DATA, updated_tags)
         self.send_diary(remaining)
 
     def send_challenges(self, rows):
@@ -1362,6 +1419,28 @@ class App(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             parsed = urlsplit(self.path)
+            if parsed.path == '/api/mapy-specjalne':
+                self.send_data(json.dumps(custom_maps.map_list(USER_DATA), ensure_ascii=False).encode(), 'application/json')
+                return
+            if parsed.path.startswith('/api/mapy-specjalne/') and parsed.path.endswith('/postep.json'):
+                map_id = parsed.path.removeprefix('/api/mapy-specjalne/').removesuffix('/postep.json')
+                try:
+                    result = custom_maps.export_progress(USER_DATA, map_id)
+                except (ValueError, OSError, TypeError):
+                    self.send_error(404)
+                    return
+                self.send_data(json.dumps(result, ensure_ascii=False, indent=2).encode(), 'application/json', filename=map_id+'-markings.json')
+                return
+            if parsed.path.startswith('/api/mapy-specjalne/'):
+
+                try:
+                    data = custom_maps.load_map(USER_DATA, parsed.path.removeprefix('/api/mapy-specjalne/'))
+                    result = custom_maps.map_payload(USER_DATA, data)
+                except (ValueError, OSError, TypeError):
+                    self.send_error(404)
+                    return
+                self.send_data(json.dumps(result, ensure_ascii=False).encode(), 'application/json')
+                return
             if parsed.path == '/api/podklad':
                 kind = parse_qs(parsed.query).get('kind', [''])[0]
                 if kind not in ('country', 'water'):
@@ -1521,6 +1600,10 @@ class App(BaseHTTPRequestHandler):
                     self.send_visits(self.server.linked_visits())
             elif self.path == "/api/pinezki":
                 self.send_pins(read_visits())
+            elif self.path == "/api/osobiste":
+                self.send_personal_places()
+            elif self.path == "/api/dane":
+                self.send_data_tools(read_visits())
             elif self.path == "/api/dziennik":
                 self.send_diary(read_visits())
             elif self.path == "/api/wyzwania":
@@ -1542,6 +1625,8 @@ class App(BaseHTTPRequestHandler):
                     self.send_error(403)
                     return
                 self.send_data(json.dumps({"achievementsUnlocked": developer_achievements_unlocked(read_visits())}).encode(), "application/json")
+            elif self.path == '/api/jezyki':
+                self.send_data(json.dumps(read_packs(USER_DATA), ensure_ascii=False).encode(), 'application/json')
             elif self.path == "/api/ustawienia":
                 self.send_settings(*read_settings())
             elif self.path in ("/odwiedzone.csv", "/ustawienia.csv", "/osiagniecia.csv"):
@@ -1556,7 +1641,7 @@ class App(BaseHTTPRequestHandler):
             self.send_error(500)
 
     def do_POST(self):
-        if self.path not in ("/api/odwiedzone", "/api/pinezki", "/api/ustawienia", "/api/wyzwania",
+        if self.path not in ("/api/osobiste", "/api/dane", "/api/odswiez-date", "/api/dziennik-tagi", "/api/usun-wszystkie-jezyki", "/api/mapy-specjalne/usun-wszystkie", "/api/mapy-specjalne/wyczysc", "/api/mapy-specjalne/jezyk", "/api/mapy-specjalne/import-postepu", "/api/mapy-specjalne", "/api/mapy-specjalne/postep", "/api/mapy-specjalne/usun", "/api/mapy-specjalne/wyglad", "/api/usun-jezyk", "/api/jezyki", "/api/odwiedzone", "/api/pinezki", "/api/ustawienia", "/api/wyzwania",
                              "/api/dziennik", "/api/reset-postepu", "/api/developer/fill-map", "/api/developer/progress", "/api/import-postepu", "/api/zdjecia", "/api/galeria"):
             self.send_error(404)
             return
@@ -1566,9 +1651,11 @@ class App(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", 0))
-            size_limit = {"/api/pinezki": 24576, "/api/odwiedzone": 16384, "/api/dziennik": 131072, "/api/zdjecia": 35 * 1024 * 1024,
+            size_limit = {"/api/pinezki": 24576, "/api/odwiedzone": 16384, "/api/dziennik": 131072, "/api/dziennik-tagi": 65536, "/api/osobiste": 16384, "/api/zdjecia": 35 * 1024 * 1024,
+                          '/api/mapy-specjalne': None, '/api/mapy-specjalne/import-postepu': None, '/api/mapy-specjalne/postep': 65536,
+                          "/api/jezyki": 2 * 1024 * 1024,
                           "/api/import-postepu": 2 * TRANSFER_LIMIT, "/api/galeria": 32768}.get(self.path, 2048)
-            if not 0 < size <= size_limit:
+            if size <= 0 or size_limit is not None and size > size_limit:
                 raise ValueError
             change = json.loads(self.rfile.read(size))
         except ValueError:
@@ -1579,6 +1666,96 @@ class App(BaseHTTPRequestHandler):
 
     def apply_update(self, change):
         try:
+            if self.path == '/api/osobiste':
+                if not isinstance(change,dict):raise ValueError
+                if change.get('action')=='save':
+                    if set(change)!={'action','category','id','values'}:raise ValueError
+                    record=next((row for row in read_visits() if row['kategoria']==change['category'] and row['id']==change['id'] and row['kategoria'] in (*MAP_CATEGORIES,'pinezka')),None)
+                    if record is None:raise ValueError('Save the place first')
+                    personal_places.save(USER_DATA,record,change['values'])
+                else:personal_places.manage_birth(USER_DATA,change)
+                self.send_personal_places()
+                return
+            if self.path == '/api/dane':
+                if (not isinstance(change, dict) or change.get('confirm') is not True
+                        or change.get('action') not in ('remove-journal-tag', 'remove-gallery-tag', 'remove-photos')
+                        or set(change) != ({'action','confirm'} if change['action'] == 'remove-photos' else {'action','confirm','id'})):
+                    raise ValueError
+                rows = read_visits()
+                if change['action'] == 'remove-journal-tag':
+                    journal_tags.remove_tag(USER_DATA, change['id'], journal_entry_keys(rows))
+                elif change['action'] == 'remove-gallery-tag':
+                    remove_gallery_tag(rows, change['id'])
+                else:
+                    remove_all_photos(rows)
+                self.send_data_tools(read_visits())
+                return
+            if self.path == '/api/odswiez-date':
+                if change != {}:
+                    raise ValueError
+                self.send_data(json.dumps({'current_date': refresh_current_date()}).encode(), 'application/json')
+                return
+            if self.path in ('/api/usun-wszystkie-jezyki', '/api/mapy-specjalne/usun-wszystkie'):
+                if not isinstance(change, dict) or set(change) != {'confirm'} or change['confirm'] is not True:
+                    raise ValueError('Confirmation required')
+                if self.path == '/api/usun-wszystkie-jezyki':
+                    ranges, visibility, layout = read_settings()
+                    removed = remove_all_packs(USER_DATA)
+                    if layout['language'] not in ('pl', 'en'):
+                        layout['language'] = 'en'
+                        write_settings(ranges, visibility, layout)
+                    result = {'removed': removed, 'languages': read_packs(USER_DATA), 'language': layout['language']}
+                else:
+                    result = {'removed': custom_maps.remove_all_maps(USER_DATA)}
+                self.send_data(json.dumps(result, ensure_ascii=False).encode(), 'application/json')
+                return
+            if self.path in ('/api/mapy-specjalne/jezyk', '/api/mapy-specjalne/import-postepu', '/api/mapy-specjalne/wyczysc'):
+                try:
+                    operation = {'/jezyk': custom_maps.select_language, '/import-postepu': custom_maps.import_progress,
+                                 '/wyczysc': custom_maps.clear_map_data}[self.path.removeprefix('/api/mapy-specjalne')]
+                    result = operation(USER_DATA, change)
+                except (ValueError, OSError, TypeError) as error:
+                    self.send_data(json.dumps({'error': str(error)}, ensure_ascii=False).encode(), 'application/json', status=400)
+                    return
+                self.send_data(json.dumps(result, ensure_ascii=False).encode(), 'application/json')
+                return
+            if self.path == '/api/mapy-specjalne/wyglad':
+                result = custom_maps.update_card(USER_DATA, change)
+                self.send_data(json.dumps(result, ensure_ascii=False).encode(), 'application/json')
+                return
+            if self.path == '/api/mapy-specjalne/usun':
+                if not isinstance(change, dict) or set(change) != {'id'}:
+                    raise ValueError
+                custom_maps.remove_map(USER_DATA, change['id'])
+                self.send_data(json.dumps(custom_maps.map_list(USER_DATA), ensure_ascii=False).encode(), 'application/json')
+                return
+            if self.path == '/api/mapy-specjalne':
+                try:
+                    result = custom_maps.import_map(USER_DATA, change)
+                except ValueError as error:
+                    self.send_data(json.dumps({'error': str(error)}, ensure_ascii=False).encode(), 'application/json', status=400)
+                    return
+                self.send_data(json.dumps(result, ensure_ascii=False).encode(), 'application/json')
+                return
+            if self.path == '/api/mapy-specjalne/postep':
+                result = custom_maps.update_progress(USER_DATA, change)
+                self.send_data(json.dumps(result, ensure_ascii=False).encode(), 'application/json')
+                return
+            if self.path == '/api/usun-jezyk':
+                if not isinstance(change, dict) or set(change) != {'code'}:
+                    raise ValueError
+                ranges, visibility, layout = read_settings()
+                remove_pack(USER_DATA, change['code'])
+                if layout['language'] == change['code']:
+                    layout['language'] = 'en'
+                    write_settings(ranges, visibility, layout)
+                self.send_data(json.dumps({'languages': read_packs(USER_DATA), 'language': layout['language']},
+                                          ensure_ascii=False).encode(), 'application/json')
+                return
+            if self.path == '/api/jezyki':
+                pack = store_pack(USER_DATA, change)
+                self.send_data(json.dumps(pack, ensure_ascii=False).encode(), 'application/json')
+                return
             if self.path == "/api/galeria":
                 update_gallery(change, read_visits())
                 self.send_data(json.dumps(gallery(read_visits()), ensure_ascii=False).encode(), "application/json")
@@ -1655,7 +1832,14 @@ class App(BaseHTTPRequestHandler):
                 layout["developer_panel"] = "off"
                 write_settings(ranges, visibility, layout)
                 write_visits([])
+                journal_tags.write_tags(USER_DATA, {})
+                personal_places.write(USER_DATA, {"birth":None,"places":{}})
                 self.send_data(b'{"reset":true}', "application/json")
+                return
+            if self.path == '/api/dziennik-tagi':
+                rows = read_visits()
+                journal_tags.update_tags(USER_DATA, change, journal_entry_keys(rows))
+                self.send_diary(rows)
                 return
             if self.path == "/api/dziennik":
                 self.update_diary(change)
@@ -1674,6 +1858,9 @@ class App(BaseHTTPRequestHandler):
                     visit_details({field: record[field] for field in ("data", "data_konca") if field in record})
                     rows.append(record)
                 write_visits(rows)
+                if not delete and not existing:
+                    from .smart_features import apply_tags
+                    apply_tags(USER_DATA, read_settings()[2]['smart_tag_rules'], 'pinezka:'+place_id, record.get('data', ''))
                 self.send_pins(rows)
                 return
             if self.path == "/api/wyzwania":
@@ -1715,7 +1902,12 @@ class App(BaseHTTPRequestHandler):
                     if (not isinstance(updated, dict) or updated.keys() - LAYOUT_VALUES.keys()
                             or any(not valid_layout_value(key, value) for key, value in updated.items())):
                         raise ValueError
+                    effective_auto = updated.get('date_auto_update', layout['date_auto_update'])
+                    if 'current_date' in updated and effective_auto != 'off':
+                        raise ValueError('Pause automatic date updates before editing the date')
                     layout.update({key: value.strip() if key == "user_name" else value for key, value in updated.items()})
+                    if updated.get('date_auto_update') == 'on':
+                        layout['current_date'] = date.today().isoformat()
                 write_settings(ranges, visibility, layout)
                 self.send_settings(ranges, visibility, layout)
                 return
@@ -1723,9 +1915,10 @@ class App(BaseHTTPRequestHandler):
             selected = change["odwiedzone"]
             planning = change.get("planowane", False)
             create_only = change.get("tylko_nowe", False)
+            smart_new = change.get('smart_new', False)
             if category not in ("kontynent", "panstwo", "rejon", "miasto") or not isinstance(place_id, str):
                 raise ValueError
-            if any(type(flag) is not bool for flag in (selected, planning, create_only)):
+            if any(type(flag) is not bool for flag in (selected, planning, create_only, smart_new)):
                 raise ValueError
             details = visit_details(change)
             rows = read_visits()
@@ -1797,6 +1990,9 @@ class App(BaseHTTPRequestHandler):
                     if same_place(row) and row.get("tryb") == "auto":
                         row["tryb"] = SKIP_LINKED
             write_visits(rows)
+            if selected and (smart_new or not stored):
+                from .smart_features import apply_tags
+                apply_tags(USER_DATA, read_settings()[2]['smart_tag_rules'], category+':'+place_id, details.get('data', ''))
             self.send_visits(rows)
         except OSError:
             self.send_error(500)
@@ -1826,6 +2022,7 @@ def run_atlas(instance_file):
             migrate = True
         if migrate:
             write_settings(*read_settings())
+        refresh_current_date()
         if not CSV.exists():
             write_visits([])
         server.places = {
@@ -1953,6 +2150,13 @@ def main():
                 address_file.seek(0)
                 address = address_file.read().strip()
                 if existing_atlas(address):
+                    # A second launch reuses the server, but still refreshes the user's date.
+                    try:
+                        with build_opener().open(Request(address + '/api/odswiez-date', b'{}',
+                                                        {'Origin': address, 'Content-Type': 'application/json'}), timeout=2):
+                            pass
+                    except OSError:
+                        pass
                     if "--no-browser" not in sys.argv:
                         webbrowser.open(address)
                     return

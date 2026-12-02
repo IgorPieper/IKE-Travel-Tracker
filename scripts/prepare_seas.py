@@ -71,6 +71,10 @@ def main():
                 for key,value in f['properties'].items() if key in ('name','region','sub_region') or key.startswith('level_'))]
             if not matches:continue
             geometry = unary_union([shape(f['geometry']) for f in matches])
+            if row['id'] == 'srodziemne':
+                # Independently simplified component seas leave hairline cracks
+                # along shared edges. Close only these sub-kilometre seams.
+                geometry = geometry.buffer(.003, join_style=2).buffer(-.003, join_style=2)
             if not geometry.is_valid:geometry = geometry.buffer(0)
             source_url = 'https://geo.vliz.be/geoserver/MarineRegions/ows#'+source
             break

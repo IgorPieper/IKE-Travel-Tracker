@@ -180,11 +180,8 @@ test('detailed streets support all magnifier levels and are removed when leaving
   assert.equal(layers.size,0);
 });
 
-test('zoom resets detailed mode at higher levels while the locality level keeps its choice',()=>{
-  let refreshes=0;
-  const state={area:{category:'rejon'},details:true};
-  const c=vm.createContext({areaFocus:state,basemapReady:true,syncAreaFocusUi:()=>{},syncAreaFocusLayers:()=>refreshes++});
-  vm.runInContext(source.slice(source.indexOf('function resetHigherFocusDetail('),source.indexOf('function syncFocusDetailMap(')),c);
-  c.resetHigherFocusDetail();assert.equal(state.details,false);assert.equal(refreshes,1);
-  state.area={category:'miasto'};state.details=true;c.resetHigherFocusDetail();assert.equal(state.details,true);
+test('zooming does not reset the detailed map toggle at higher levels',()=>{
+  const mapa=fs.readFileSync(require('node:path').join(__dirname,'../web/js/mapa.js'),'utf8');
+  assert.equal(mapa.includes('resetHigherFocusDetail'),false);
+  assert.equal(source.includes('function resetHigherFocusDetail'),false);
 });

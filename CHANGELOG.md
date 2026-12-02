@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.3 — 2026-12-02
+
+### Special maps and custom languages
+
+- Import user-created special maps from JSON templates, with multiple views, coloured symbol markers, checklists and optional sources.
+- Keep each special map's markings isolated from the main atlas, journal, gallery, challenges and achievements. Manage translations, import/export markings, clear data or remove maps in Settings.
+- Support favourites and individual map languages without completion scores. Use the same bottom-toolbar styling as the main map.
+- Import and manage custom interface languages using a downloadable JSON template.
+- Keep imported maps, languages and their progress private on the device and out of the repository and Windows download. Distribute only the creation templates.
+
+### User settings and personal places
+
+- Add a Data settings page for tag management, photo removal, progress reset and imported-content removal.
+- Split User settings into Language, Current date, Birthplace and Customize journal cards.
+- Refresh the current date on startup, with an option to pause updates and edit it manually.
+- Add birthplace, residence and important-place flags with optional dates, coloured outlines and independent visibility settings. Past residences and important places use dashed outlines.
+- Add Smart features: automatically mark future arrivals as Planned, with a manual override and an off switch; apply configurable date-based tags when creating new places.
+- Update a place's map colour immediately when toggling Planned.
+
+### Journal, gallery and achievements
+
+- Add shared coloured journal tags for places and trips, independent of gallery tags. Manage and remove tags centrally in Data settings.
+- Add date sorting beside Filters in the journal and gallery. Combine major cities, capitals and other cities into one Cities journal filter.
+- Keep trip tags inside the trip editor and separate repeat visits visually. Remove the gallery's undo button and deletion message.
+- Organize achievements into In progress → Main / Challenges and Completed → Main / Challenges / Hidden, with independently collapsible subcategories.
+- Identify challenge-related achievements with pale blue borders and the linked challenge name.
+- Add Raft for island-country visits, with tiers at 5, 10, 20, 30, 40 and all 46 countries. Add the hidden Bombastic Man achievement, revealed only after visiting both Hiroshima and Nagasaki.
+- Rename the Vatican achievement to Papabile, correct Myanmar's description, and remove France from the biblical-country requirement.
+
+### Maps and interface
+
+- Remove the Major Cities preset. Group legacy Regions, Subregions, Cities and Villages presets and their render distances under Deprecated, recommending the magnifier for access.
+- Keep Detailed map enabled while zooming inside an area focus. Include Greenland when focusing Denmark and use a compact frame and reduced neighbouring outlines for russia.
+- Name the continent Australia and Oceania. Improve Orkney, Shetland and Outer Hebrides land boundaries and align their country coastlines.
+- Remove internal seams from the Mediterranean Sea at every outline detail level.
+- Keep Cyprus untinted until visited; its Greek Islands checkbox controls clickability without changing its appearance.
+- Rename map Options buttons to Customize and their settings links to More.
+
+### Updating from an earlier release
+
+1. Close the application and back up its folder.
+2. Extract the new Windows ZIP into a new folder.
+3. Copy the entire old `data/user` folder into the new application, replacing the empty files. This preserves visits, settings, photos, tags, personal places, imported languages and special maps.
+4. Open `Tracker Wyjazdow.exe` in the new folder.
+
+If you customized `config/osiagniecia.csv`, merge your edits into the updated file to keep the new achievements and requirements.
+
 ## 1.2 — 2026-11-27
 
 ### Seas of the World

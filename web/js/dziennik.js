@@ -31,17 +31,21 @@ function diaryTripPhotos(trip, visits) {
   let draft;
   let saving = false;
   let loadNumber = 0;
+  const selectedTags = new Set();
+  let tagQueue = Promise.resolve(true), tagSaving = false;
   const collapsedYears = new Set();
+  let sortDirection='desc';
+  setupCollectionSorting(byId('diary-filters'),direction=>{sortDirection=direction;render();});
   const filterLabels = {
     continents: ["Kontynenty", "Continents"], countries: ["Państwa", "Countries"], regions: ["Rejony", "Regions"],
     subregions: ["Podregiony", "Subregions"],
-    major: ["Duże miasta", "Major cities"], cities: ["Pozostałe miasta", "Other cities"], villages: ["Wsie", "Villages"],
+    cities: ["Miasta", "Cities"], villages: ["Wsie", "Villages"],
     pins: ["Pinezki", "Pins"], trips: ["Wycieczki", "Trips"],
     visited: ["Odwiedzone", "Visited"], planned: ["Zaplanowane", "Planned"],
   };
   const filterGroups = new Map();
   for (const [id, pl, en] of [["presets", "Widoki mapy", "Map views"], ["other", "Wycieczki i pinezki", "Trips and pins"],
-    ["dates", "Daty", "Dates"], ["status", "Status miejsc", "Place status"]]) {
+    ["dates", "Daty", "Dates"], ["status", "Status miejsc", "Place status"], ["tags", "Tagi", "Tags"]]) {
     const group = document.createElement("fieldset");group.className = "gallery-filter-group";
     const legend = document.createElement("legend");legend.dataset.en = en;legend.textContent = tr(pl, en);
     const options = document.createElement("div");options.className = "gallery-tag-options";
@@ -118,14 +122,15 @@ function diaryTripPhotos(trip, visits) {
 
   function visitType(visit) {
     if (visit.kategoria === "rejon" && visit.diary_type === "subregions") return "subregions";
-    if (visit.kategoria === "miasto") return visit.diary_type || (visit.id.startsWith("simc:") ? "villages" : isMajorCity(visit.id) ? "major" : "cities");
+    if (visit.kategoria === "miasto") return visit.diary_type === "villages" || visit.id.startsWith("simc:") ? "villages" : "cities";
     return { kontynent: "continents", panstwo: "countries", rejon: "regions", pinezka: "pins", wycieczka: "trips" }[visit.kategoria];
   }
 
   function visitVisible(visit) {
     if (layout["diary_filter_" + visitType(visit)] === "off") return false;
     if (visit.kategoria === "wycieczka") return true;
-    return layout["diary_filter_" + (visit.tryb === "plan" ? "planned" : "visited")] !== "off" && matchesDates(visit);
+    return layout["diary_filter_" + (visit.tryb === "plan" ? "planned" : "visited")] !== "off" && matchesDates(visit)
+      && (!selectedTags.size || (visit.tags || []).some(tag=>selectedTags.has(tag.id)));
   }
 
   function matchesDates(row) {
@@ -137,7 +142,7 @@ function diaryTripPhotos(trip, visits) {
   function tripVisible(trip) {
     if (!visitVisible(trip) || !matchesDates(trip)) return false;
     const members = trip.miejsca.map((key) => visits[key]).filter(Boolean);
-    return !members.length || members.some(visitVisible);
+    return (selectedTags.size && (trip.tags || []).some(tag=>selectedTags.has(tag.id))) || (!members.length && !selectedTags.size) || members.some(visitVisible);
   }
 
   function countryName(visit) {
@@ -145,6 +150,7 @@ function diaryTripPhotos(trip, visits) {
     const country = places.panstwo.find((place) => place.id === visit.panstwo_id);
     if (country) return displayPlaceName(country);
     const code = visit.country_code;
+    if(code === "RU")return tr("rosja","russia");
     if (code && /^[A-Z]{2}$/.test(code)) return new Intl.DisplayNames([document.documentElement.lang], { type: "region" }).of(code);
     return tr("Nieznany kraj", "Unknown country");
   }
@@ -190,7 +196,8 @@ function diaryTripPhotos(trip, visits) {
   }
 
   function descendingDates(a, b) {
-    return cardDate(b).localeCompare(cardDate(a));
+    const first=cardDate(a),last=cardDate(b);
+    return !first ? (last ? 1 : 0) : !last ? -1 : (sortDirection==='asc' ? first.localeCompare(last) : last.localeCompare(first));
   }
 
   function dateDrivenSelection() {
@@ -268,15 +275,108 @@ function diaryTripPhotos(trip, visits) {
     }
     const note = visit.kategoria === "pinezka" ? visit.opis_dlugi : visit.notatka;
     if (!compact && note) appendText(card, "p", note, "diary-note");
+    const tags=visit.tags || [], border=tags.find(tag=>tag.color);
+    if (border) { card.style.borderColor=border.color;card.style.borderWidth='2px'; }
+    if (tags.length) {
+      const chips=document.createElement('div');chips.className='diary-entry-tags gallery-tag-options';
+      for (const tag of tags) { const chip=appendText(chips,'span',tag.name,'gallery-tag');if(tag.color)chip.style.borderColor=tag.color; }
+      card.append(chips);
+    }
     if (!compact) photoGallery(card, visit.zdjecia);
     if (!draft) addVisitActions(card,key,visit);
     return card;
+  }
+
+  function tagCatalog() {
+    const tags=new Map();for(const visit of [...Object.values(visits),...trips,...(draft?[{tags:draft.tags}]:[])]) for(const tag of visit.tags || []) tags.set(tag.id,tag);
+    return [...tags.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  }
+  function renderTagFilters() {
+    const options=filterGroups.get('tags'), catalog=tagCatalog(), available=new Set(catalog.map(tag=>tag.id));
+    const focused=options.contains(document.activeElement) ? document.activeElement.dataset.tag : null;
+    for(const id of selectedTags)if(!available.has(id))selectedTags.delete(id);
+    options.replaceChildren();
+    if(!catalog.length) appendText(options,'small',tr('Dodaj tagi, edytując wpis w dzienniku.','Add tags by editing a journal entry.'));
+    for(const tag of catalog) {
+      const label=document.createElement('label');label.className='gallery-tag';if(tag.color)label.style.borderColor=tag.color;
+      const input=document.createElement('input');input.type='checkbox';input.dataset.tag=tag.id;input.checked=selectedTags.has(tag.id);
+      label.append(input);appendText(label,'span',tag.name);options.append(label);
+      input.addEventListener('change',()=> {input.checked?selectedTags.add(tag.id):selectedTags.delete(tag.id);render();});
+      if(tag.id===focused)input.focus({preventScroll:true});
+    }
+  }
+  function createTagEditor(visitKey, draftOwner=null) {
+    const currentTags=()=> draftOwner ? draftOwner.tags : visits[visitKey]?.tags || trips.find(trip=>"wycieczka:"+trip.id===visitKey)?.tags || [];
+    const section=document.createElement('section');section.className='diary-tag-editor';
+    appendText(section,'h3',tr('Tagi','Tags'));
+    const fields=document.createElement('fieldset'), list=document.createElement('div');list.className='diary-tag-list';
+    const form=document.createElement(draftOwner?'div':'form');form.className='diary-tag-form';
+    const label=document.createElement('label');appendText(label,'span',tr('Nazwa tagu','Tag name'));
+    const input=document.createElement('input');input.type='text';input.maxLength=60;input.required=!draftOwner;label.append(input);
+    const suggestions=document.createElement('datalist');suggestions.id='diary-tag-suggestions';input.setAttribute('list',suggestions.id);
+    for(const tag of tagCatalog()) {const option=document.createElement('option');option.value=tag.name;suggestions.append(option);}
+    const colorLabel=document.createElement('div');colorLabel.className='diary-tag-colour';
+    const toggleLabel=document.createElement('label');toggleLabel.className='diary-tag-colour-toggle';colorLabel.append(toggleLabel);
+    const useColor=document.createElement('input');useColor.type='checkbox';toggleLabel.append(useColor);appendText(toggleLabel,'span',tr('Kolor ramki','Border colour'));
+    const color=document.createElement('input');color.type='color';color.value='#7043b3';color.disabled=true;color.hidden=true;color.setAttribute('aria-label',tr('Kolor tagu','Tag colour'));colorLabel.append(color);
+    useColor.addEventListener('change',()=> {color.disabled=!useColor.checked;color.hidden=!useColor.checked;});
+    const submit=appendText(form,'button',tr('Dodaj tag','Add tag'));submit.type=draftOwner?'button':'submit';
+    const cancel=appendText(form,'button',tr('Anuluj edycję tagu','Cancel tag edit'));cancel.type='button';cancel.hidden=true;
+    form.prepend(label,suggestions,colorLabel);
+    const message=document.createElement('p');message.setAttribute('role','status');
+    fields.append(list,form,message);section.append(fields);
+    let editId=null;
+    function resetForm(){editId=null;input.value='';useColor.checked=false;color.disabled=true;color.hidden=true;submit.textContent=tr('Dodaj tag','Add tag');cancel.hidden=true;}
+    cancel.addEventListener('click',resetForm);
+    input.addEventListener('change',()=> {
+      if(editId)return;const tag=tagCatalog().find(tag=>tag.name.toLocaleLowerCase()===input.value.trim().toLocaleLowerCase());
+      if(tag){useColor.checked=Boolean(tag.color);color.value=tag.color || '#7043b3';color.disabled=!useColor.checked;color.hidden=!useColor.checked;}
+    });
+    function draw(){
+      list.replaceChildren();const tags=currentTags();
+      if(!tags.length)appendText(list,'p',tr('Spróbuj oznaczyć członka rodziny.','Try tagging a family member.'),'settings-section-description');
+      tags.forEach((tag,index)=> {
+        const row=document.createElement('div');row.className='diary-tag-row';
+        const chip=appendText(row,'span',tag.name,'gallery-tag');if(tag.color)chip.style.borderColor=tag.color;
+        function button(text,title,operation,disabled=false){const button=appendText(row,'button',text);button.type='button';button.title=title;button.setAttribute('aria-label',title+' · '+tag.name);button.disabled=disabled;button.addEventListener('click',operation);}
+        button('↑',tr('Przesuń wyżej','Move up'),()=> {const next=[...tags];[next[index-1],next[index]]=[next[index],next[index-1]];persist(next);},index===0);
+        button('↓',tr('Przesuń niżej','Move down'),()=> {const next=[...tags];[next[index+1],next[index]]=[next[index],next[index+1]];persist(next);},index===tags.length-1);
+        button(tr('Edytuj','Edit'),tr('Edytuj tag','Edit tag'),()=> {editId=tag.id;input.value=tag.name;useColor.checked=Boolean(tag.color);color.value=tag.color || '#7043b3';color.disabled=!useColor.checked;color.hidden=!useColor.checked;submit.textContent=tr('Zapisz tag','Save tag');cancel.hidden=false;input.focus();});
+        button('×',tr('Usuń tag','Remove tag'),()=>persist(tags.filter(value=>value.id!==tag.id)));
+        list.append(row);
+      });
+    }
+    function persist(tags){
+      if(draftOwner){draftOwner.tags=tags;draw();resetForm();render();return;}
+      if(tagSaving)return;tagSaving=true;fields.disabled=true;message.textContent='';
+      tagQueue=(async()=> {
+        try {
+          const data=await request('/api/dziennik-tagi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visit:visitKey,tags})});
+          ++loadNumber;setData(data);draw();resetForm();visitUpdates?.postMessage('journal');return true;
+        } catch {message.textContent=tr('Nie udało się zapisać tagów. Sprawdź, czy nazwy się nie powtarzają.','Could not save tags. Check for duplicate names.');return false;}
+        finally {tagSaving=false;fields.disabled=false;}
+      })();
+    }
+    form.addEventListener(draftOwner?'click':'submit',event=> {
+      if(draftOwner && event.target!==submit)return;
+      event.preventDefault();const name=input.value.trim();if(!name)return;
+      const tags=[...currentTags()], existing=tagCatalog().find(tag=>tag.name.toLocaleLowerCase()===name.toLocaleLowerCase());
+      const tag={id:editId || existing?.id || crypto.randomUUID(),name,color:useColor.checked?color.value:''};
+      if(editId){tags[tags.findIndex(value=>value.id===editId)]=tag;}
+      else if(tags.some(value=>value.id===tag.id)){message.textContent=tr('Ten tag jest już dodany.','This tag is already added.');return;}
+      else if(tags.length<50)tags.push(tag);else {message.textContent=tr('Maksymalnie 50 tagów.','Up to 50 tags.');return;}
+      persist(tags);
+    });
+    if(draftOwner)input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submit.click();}});
+    draw();return section;
   }
 
   const editorDialog = byId("diary-place-editor");
   let mountedEditor;
   function restoreEditor() {
     if (!mountedEditor) return;
+    if (tagSaving) { tagQueue.then(restoreEditor);return; }
+    mountedEditor.tagPanel?.remove();
     const { panel, anchor, observer, statusObserver, key: visitKey } = mountedEditor;
     mountedEditor = undefined;
     observer.disconnect();statusObserver.disconnect();
@@ -286,6 +386,7 @@ function diaryTripPhotos(trip, visits) {
       .find((button) => button.dataset.editDiaryVisit === visitKey)?.focus({preventScroll:true});
   }
   async function closeVisitEditor() {
+    await tagQueue;
     if (await closePlaceDetails() && await closePinEditor()) restoreEditor();
   }
   byId("diary-close-place-editor").addEventListener("click", closeVisitEditor);
@@ -328,6 +429,8 @@ function diaryTripPhotos(trip, visits) {
       const statusObserver = new MutationObserver(() => {message.textContent = byId("status").textContent;});
       statusObserver.observe(byId("status"),{childList:true,characterData:true,subtree:true});
       mountedEditor = {panel,anchor,observer,statusObserver,key:visitKey};
+      mountedEditor.tagPanel = createTagEditor(visitKey);
+      byId('diary-place-editor-status').before(mountedEditor.tagPanel);
       editorDialog.setAttribute("aria-labelledby",isPin ? "pin-details-title" : "place-details-title");
       editorDialog.showModal();
       const repeatId = visitKey.includes(":visit:") ? visitKey.split(":visit:").at(-1) : null;
@@ -386,7 +489,11 @@ function diaryTripPhotos(trip, visits) {
     edit.addEventListener("click", () => openForm(trip));
     card.append(header);
     appendText(card, "p", tripDateLabel(trip), "diary-date");
-    const members = trip.miejsca.map((key) => visits[key]).filter((visit) => visit && visitVisible(visit)).sort(descendingDates);
+    const ownTags=trip.tags || [],border=ownTags.find(tag=>tag.color);
+    if(border){card.style.borderColor=border.color;card.style.borderWidth='2px';}
+    if(ownTags.length){const chips=appendText(card,'div','','gallery-tag-options diary-entry-tags');for(const tag of ownTags){const chip=appendText(chips,'span',tag.name,'gallery-tag');if(tag.color)chip.style.borderColor=tag.color;}}
+    const ownMatch=selectedTags.size && ownTags.some(tag=>selectedTags.has(tag.id));
+    const members = trip.miejsca.map((key) => visits[key]).filter((visit) => visit && (ownMatch ? visitVisible({...visit,tags:ownTags}) : visitVisible(visit))).sort(descendingDates);
     if (members.length) {
       const list = document.createElement("ul");
       list.className = "diary-members diary-trip-places";
@@ -412,6 +519,7 @@ function diaryTripPhotos(trip, visits) {
   }
 
   function render() {
+    renderTagFilters();
     const focusedVisit = grid.contains(document.activeElement) && document.activeElement.dataset.diaryVisit;
     for (const section of grid.querySelectorAll("details[data-diary-year]")) {
       const year = section.dataset.diaryYear;
@@ -478,7 +586,7 @@ function diaryTripPhotos(trip, visits) {
   function openForm(trip) {
     draft = {
       id: trip?.id || crypto.randomUUID(), existing: Boolean(trip), members: new Set(trip?.miejsca),
-      startEdited: Boolean(trip), endEdited: Boolean(trip),
+      startEdited: Boolean(trip), endEdited: Boolean(trip), tags:structuredClone(trip?.tags || []),
     };
     photoPicker(byId("trip-photos"), draft, trip?.zdjecia, true);
     byId("diary-form-title").textContent = trip ? tr("Edytuj wycieczkę", "Edit trip") : tr("Nowa wycieczka", "New trip");
@@ -490,6 +598,9 @@ function diaryTripPhotos(trip, visits) {
     start.syncUncertainty(); end.syncUncertainty();
     end.setCustomValidity("");
     notes.value = trip?.notatka || "";
+    byId('diary-trip-tags')?.remove();
+    const tripTags=createTagEditor('wycieczka:'+draft.id,draft);tripTags.id='diary-trip-tags';
+    byId('diary-trip-fields').insertBefore(tripTags,form.querySelector('.diary-form-actions'));
     form.hidden = false;
     selectionStatus.hidden = false;
     ungroup.hidden = !trip;
@@ -499,6 +610,7 @@ function diaryTripPhotos(trip, visits) {
   }
 
   function closeForm() {
+    byId("diary-trip-tags")?.remove();
     draft = undefined;
     form.hidden = true;
     selectionStatus.hidden = true;
@@ -510,6 +622,7 @@ function diaryTripPhotos(trip, visits) {
     saving = true;
     ++loadNumber;
     byId("diary-trip-fields").disabled = true;
+    if(byId("diary-trip-tags"))byId("diary-trip-tags").querySelector("fieldset").disabled=true;
     status.textContent = "";
     render();
     try {
@@ -534,6 +647,7 @@ function diaryTripPhotos(trip, visits) {
     } finally {
       saving = false;
       byId("diary-trip-fields").disabled = false;
+      if(byId("diary-trip-tags"))byId("diary-trip-tags").querySelector("fieldset").disabled=false;
       render();
     }
   }
@@ -571,11 +685,12 @@ function diaryTripPhotos(trip, visits) {
     commit({
       nazwa: name.value, data: start.value, data_konca: end.value,
       data_niepewna: startUncertain.checked, data_konca_niepewna: endUncertain.checked,
-      notatka: notes.value, miejsca: [...draft.members], zdjecia: draft.photos,
+      notatka: notes.value, miejsca: [...draft.members], zdjecia: draft.photos, tags:draft.tags,
     });
   });
   document.querySelector('[data-section="diary-view"]').addEventListener("click", load);
   document.addEventListener("atlas-visits-change", load);
   document.addEventListener("atlas-pins-change", load);
+  document.addEventListener("atlas-journal-change", load);
   visitUpdates?.addEventListener("message", (event) => { if (event.data === "journal" || event.data === "photos") load(); });
 })();

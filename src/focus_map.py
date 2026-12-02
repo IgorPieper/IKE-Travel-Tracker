@@ -69,7 +69,7 @@ def simplify_outline(geometry, tolerance):
 
 
 def camera_bounds(geometry, category, identifier=None):
-    if category != 'kontynent':
+    if category != 'kontynent' and identifier != '1159321201':
         return bounds(geometry)
     polygons = geometry['coordinates'] if geometry['type'] == 'MultiPolygon' else [geometry['coordinates']]
     if identifier == 'europe':
@@ -77,7 +77,7 @@ def camera_bounds(geometry, category, identifier=None):
         # without the overseas Caribbean territories of European countries.
         core=[rings for rings in polygons if any(-35 <= x <= 45 and 34 <= y <= 85 for x,y in rings[0])]
         return bounds({'type':'MultiPolygon','coordinates':core or polygons})
-    if identifier == 'oceania':
+    if identifier in ('oceania', '1159321201'):
         # Use the shortest longitude arc across the date line, rather than
         # cropping to mainland Australia or zooming out to the entire world.
         points=[p for rings in polygons for p in rings[0]]
@@ -109,7 +109,7 @@ def focus_area(category, id):
         if 'region' not in levels and 'subregion' in levels:
             division_level = 'subregion'
         features = [feature for feature in local_features('podklad.json.gz')
-                    if feature['properties'].get('country_id') == id and feature['geometry']['type'] in ('Polygon', 'MultiPolygon')]
+                    if feature['properties'].get('country_id') in ({id, '1159320551'} if code == 'DK' else {id}) and feature['geometry']['type'] in ('Polygon', 'MultiPolygon')]
         polygons = [polygon for feature in features for polygon in
                     (feature['geometry']['coordinates'] if feature['geometry']['type'] == 'MultiPolygon' else [feature['geometry']['coordinates']])]
         geometry = {'type': 'MultiPolygon', 'coordinates': polygons}
@@ -160,8 +160,11 @@ def focus_area(category, id):
     for feature in local_features('podklad.json.gz'):
         if feature['geometry']['type'] not in ('Polygon','MultiPolygon'):
             continue
-        if category == 'panstwo' and feature['properties'].get('country_id') == id:
+        if category == 'panstwo' and feature['properties'].get('country_id') in ({id, '1159320551'} if code == 'DK' else {id}):
             continue
+        if category == 'panstwo' and code == 'RU':
+            neighbors = {row[0] for row in countries if row[5] in ('NO','FI','EE','LV','LT','PL','BY','UA','GE','AZ','KZ','CN','MN','KP')}
+            if feature['properties'].get('country_id') not in neighbors:continue
         neighbor_extent = bounds(feature['geometry'])
         if (neighbor_extent[0] <= nearby[2] and neighbor_extent[2] >= nearby[0]
                 and neighbor_extent[1] <= nearby[3] and neighbor_extent[3] >= nearby[1]):

@@ -9,6 +9,14 @@ from src import atlas
 
 
 class SeasChallengeTests(unittest.TestCase):
+    def test_mediterranean_component_seams_are_closed_at_every_display_level(self):
+        for filename in ('morza-wyzwanie.json', 'morza-mapa.json.gz', 'morza-proste.json.gz'):
+            raw = atlas.static_bytes(filename)
+            data = json.loads(gzip.decompress(raw) if filename.endswith('.gz') else raw)
+            geometry = shape(next(f for f in data['features'] if f['properties']['id'] == 'srodziemne')['geometry'])
+            pieces = list(geometry.geoms) if geometry.geom_type == 'MultiPolygon' else [geometry]
+            self.assertGreater(max(p.area for p in pieces) / geometry.area, .999)
+
     def test_display_levels_preserve_every_sea_and_keep_coastlines_without_political_borders(self):
         original = json.loads(atlas.static_bytes('morza-wyzwanie.json'))['features']
         def point_count(g):

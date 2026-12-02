@@ -41,7 +41,7 @@ test('journal deletion uses the pin API and does not delete when an open editor 
 test('closing the journal modal returns the same editor to its original sidebar location only once',()=>{
   let restored=0,disconnected=0,focused=0,closed=0;
   const panel={},anchor={replaceWith:p=>{assert.equal(p,panel);restored++;}};
-  const c=vm.createContext({mountedEditor:{panel,anchor,key:'repeat',observer:{disconnect:()=>disconnected++},statusObserver:{disconnect:()=>disconnected++}},
+  const c=vm.createContext({tagSaving:false,mountedEditor:{panel,anchor,key:'repeat',observer:{disconnect:()=>disconnected++},statusObserver:{disconnect:()=>disconnected++}},
     editorDialog:{open:true,close:()=>closed++},view:{hidden:false},
     grid:{querySelectorAll:()=>[{dataset:{editDiaryVisit:'repeat'},focus:()=>focused++}]}});
   vm.runInContext(block('  function restoreEditor()', '  async function closeVisitEditor('),c);

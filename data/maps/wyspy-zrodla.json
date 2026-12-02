@@ -1,0 +1,13 @@
+{
+  "prepared": "2026-12-02",
+  "regions": {
+    "ne:GBR-2744": "Orkney Islands",
+    "ne:GBR-2747": "Shetland Islands",
+    "ne:GBR-2772": "Na h-Eileanan Siar"
+  },
+  "source": "Office for National Statistics, 2019, via geoBoundaries GBR ADM2",
+  "url": "https://github.com/wmgeolab/geoBoundaries/tree/main/releaseData/gbOpen/GBR/ADM2",
+  "licence": "Open Government Licence v3.0",
+  "attribution": "Contains public sector information licensed under the Open Government Licence v3.0.",
+  "licenceUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+}
