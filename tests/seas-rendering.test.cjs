@@ -64,3 +64,39 @@ test('simple seas avoid full geometry; detail is loaded once on zoom and unchang
   const count=updates.length;c.updateSeaGeometry();assert.equal(updates.length,count);
   c.seaSimpleInput.checked=true;c.updateSeaGeometry();assert.equal(updates.at(-1).data,simple);
 });
+
+test('completed islands and parks are purple; sea selection never adds a green or thicker border',()=>{
+  function evaluate(value,id){
+    if(!Array.isArray(value))return value;
+    const [op,...args]=value;
+    if(op==='literal')return args[0];
+    if(op==='get')return id;
+    if(op==='in')return evaluate(args[1],id).includes(evaluate(args[0],id));
+    if(op==='==')return evaluate(args[0],id)===evaluate(args[1],id);
+    if(op==='all')return args.every(arg=>evaluate(arg,id));
+    if(op==='case'){for(let i=0;i<args.length-1;i+=2)if(evaluate(args[i],id))return evaluate(args[i+1],id);return evaluate(args.at(-1),id);}
+    throw Error('Unsupported expression '+op);
+  }
+  for(const kind of ['islands','parks','seas']){
+    const paints=new Map();
+    const c=vm.createContext({mapReady:true,activeCatalogue:{data:{features:[{properties:{id:'visited'}},{properties:{id:'empty'}}]}},
+      current:kind,selected:{[kind]:'visited'},passportLighthouses:[],
+      progress:{wyspa_grecka:new Set(['visited']),morze:new Set(['visited']),latarnia:new Set(),hewelion:new Set(),zamek:new Set(),cypr:new Set()},
+      parkProgress:f=>({visited:f.properties.id==='visited'}),isPark:()=>kind==='parks',isIslands:()=>kind==='islands',isSeas:()=>kind==='seas',
+      map:{setPaintProperty:(layer,property,value)=>paints.set(layer+':'+property,value),setLayoutProperty:()=>{}}});
+    vm.runInContext(source.slice(source.indexOf('  function updateMapState()'),source.indexOf('  function resetMap()')),c);
+    c.updateMapState();
+    const layer=kind==='seas'?'challenge-seas':'challenge-park';
+    const fill=paints.get((kind==='seas'?'challenge-seas-fill':'challenge-parks')+':fill-color');
+    assert.equal(evaluate(fill,'visited'),'#b695e5');
+    assert.equal(evaluate(fill,'empty'),kind==='parks'?'#dcebd9':'#cae5f6');
+    if(kind==='seas'){
+      assert.equal(evaluate(paints.get(layer+'-borders:line-color'),'visited'),'#8057b6');
+      assert.equal(evaluate(paints.get(layer+'-borders:line-color'),'empty'),'#477a9d');
+      assert.equal(paints.get(layer+'-borders:line-width'),1.15);
+      c.selected[kind]='empty';c.updateMapState();
+      assert.equal(evaluate(paints.get(layer+'-borders:line-color'),'empty'),'#477a9d');
+      assert.equal(paints.get(layer+'-borders:line-width'),1.15);
+    }
+  }
+});

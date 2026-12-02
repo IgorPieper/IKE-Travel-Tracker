@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 — 2026-12-02
+
+- Use the standard purple visited colour for completed Greek islands and national parks, including their visited outlines.
+- Remove the green selection outline and thicker selection border from the Seas of the World challenge. Sea borders now follow visited status consistently.
+
 ## 1.3 — 2026-12-02
 
 ### Special maps and custom languages

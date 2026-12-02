@@ -1044,8 +1044,8 @@
     const castlesVisited = ["in", ["get", "id"], ["literal", [...progress.zamek]]];
     if (isSeas()) {
       map.setPaintProperty('challenge-seas-fill', 'fill-color', ['case', done, '#b695e5', '#cae5f6']);
-      map.setPaintProperty('challenge-seas-borders', 'line-color', ['case', selectedFeature, '#3a5939', done, '#8057b6', '#477a9d']);
-      map.setPaintProperty('challenge-seas-borders', 'line-width', ['case', selectedFeature, 2.6, 1.15]);
+      map.setPaintProperty('challenge-seas-borders', 'line-color', ['case', done, '#8057b6', '#477a9d']);
+      map.setPaintProperty('challenge-seas-borders', 'line-width', 1.15);
       return;
     }
     map.setPaintProperty("challenge-castles", "circle-color", ["case", selectedFeature, "#30214e", "#fff"]);
@@ -1055,9 +1055,9 @@
       ["case", lionsFound, "#8057b6", ["==", ["get", "lastKnown"], true], "#74717a", "#bd711d"]);
     map.setPaintProperty("challenge-lions", "circle-stroke-width", ["case", selectedFeature, 3, 1.5]);
     map.setPaintProperty("challenge-cyprus", "fill-color", progress.cypr.has("cyprus") ? "#b695e5" : "#ffffff");
-    map.setPaintProperty("challenge-parks", "fill-color", ["case", done, isSeas() ? "#b695e5" : "#edc65a", isIslands() || isSeas() ? "#cae5f6" : "#dcebd9"]);
+    map.setPaintProperty("challenge-parks", "fill-color", ["case", done, "#b695e5", isIslands() ? "#cae5f6" : "#dcebd9"]);
     map.setPaintProperty("challenge-park-borders", "line-color", ["case",
-      ["all", done, selectedFeature], "#785008", done, "#a27316",
+      ["all", done, selectedFeature], "#65438f", done, "#8057b6",
       selectedFeature, "#3a5939", isIslands() || isSeas() ? "#477a9d" : "#6c9067"]);
     map.setPaintProperty("challenge-park-borders", "line-width", ["case", selectedFeature, 2.6, 1.15]);
     map.setPaintProperty("challenge-lighthouses", "circle-color", ["case", done, "#8057b6", "#df9c45"]);
