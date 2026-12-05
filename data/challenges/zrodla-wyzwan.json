@@ -1,0 +1,137 @@
+[
+  {
+    "id": "libraries",
+    "name": "Biblioteki",
+    "english": "Libraries",
+    "sources": [
+      {
+        "name": "MapLibre GL JS",
+        "url": "https://maplibre.org/"
+      },
+      {
+        "name": "PMTiles",
+        "url": "https://docs.protomaps.com/pmtiles/"
+      },
+      {
+        "name": "ReportLab",
+        "url": "https://www.reportlab.com/"
+      },
+      {
+        "name": "python-docx",
+        "url": "https://python-docx.readthedocs.io/"
+      },
+      {
+        "name": "Pillow",
+        "url": "https://python-pillow.org/"
+      }
+    ]
+  },
+  {
+    "id": "map-data",
+    "name": "Dane map",
+    "english": "Map data",
+    "sources": [
+      {
+        "name": "Natural Earth · borders, basemap and shaded relief · public domain",
+        "url": "https://www.naturalearthdata.com/"
+      },
+      {
+        "name": "Overture Maps",
+        "url": "https://overturemaps.org/attribution/"
+      },
+      {
+        "name": "© OpenStreetMap contributors · ODbL",
+        "url": "https://www.openstreetmap.org/copyright"
+      },
+      {
+        "name": "PRG",
+        "url": "https://www.geoportal.gov.pl/pl/dane/panstwowy-rejestr-granic-prg/"
+      },
+      {
+        "name": "geoBoundaries · © OpenStreetMap contributors · ODbL / CC BY",
+        "url": "https://www.geoboundaries.org/"
+      },
+      {
+        "name": "Eurostat GISCO · © EuroGeographics for the administrative boundaries",
+        "url": "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units"
+      },
+      {
+        "name": "Adapted from Statistics Canada, Census division boundaries, 2021"
+      },
+      {
+        "name": "OCHA Ukraine COD-AB v05, 2025"
+      },
+      {
+        "name": "BDOT10k",
+        "url": "https://www.geoportal.gov.pl/pl/dane/baza-danych-obiektow-topograficznych-bdot10k/"
+      },
+      {
+        "name": "GRID3 / CIESIN · CC BY-SA 4.0",
+        "url": "https://data.grid3.org/"
+      },
+      {
+        "name": "Warszawa · andilabs",
+        "url": "https://github.com/andilabs/warszawa-dzielnice-geojson"
+      },
+      {
+        "name": "Gdańsk · districts and coastline · CC BY",
+        "url": "https://ckan.multimediagdansk.pl/dataset/granice-dzielnic-w-gdansku"
+      },
+      {
+        "name": "Urząd Miejski Wrocławia · granice osiedli",
+        "url": "https://gis.um.wroc.pl/osiedla/"
+      },
+      {
+        "name": "Office for National Statistics, via geoBoundaries · Contains public sector information licensed under the Open Government Licence v3.0",
+        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+      },
+      {
+        "name": "Marine Regions · IHO Sea Areas v3 (2018) · CC BY 4.0",
+        "url": "https://www.marineregions.org/sources.php"
+      },
+      {
+        "name": "BODC / SeaVoX Sea Areas v19 (2023) · CC BY 4.0",
+        "url": "https://doi.org/10.14284/590"
+      }
+    ]
+  },
+  {
+    "id": "challenge-data",
+    "name": "Zbiory danych wyzwań",
+    "english": "Challenge datasets",
+    "sources": [
+      {
+        "name": "GDOŚ · Geoserwis",
+        "url": "https://www.gov.pl/web/gdos/dostep-do-danych-geoprzestrzennych"
+      },
+      {
+        "name": "Lighthouses · Wikidata / AIDB · CC0",
+        "url": "https://aidb.si/d/lighthouses"
+      },
+      {
+        "name": "Hewelion · Visit Gdańsk",
+        "url": "https://visitgdansk.com/pl/pl/lew-hewelion"
+      },
+      {
+        "name": "Wikidata · Castlemap dataset",
+        "url": "https://github.com/Flightmussy/castlemap-dataset"
+      },
+      {
+        "name": "Zamki.net.pl · GPS",
+        "url": "http://zamki.net.pl/gps.php"
+      },
+      {
+        "name": "Dziki Krynicy Morskiej · mapa",
+        "url": "https://ic2travel.pl/dziki-krynica"
+      },
+      {
+        "name": "Kalwaria Wejherowska · panorama",
+        "url": "https://www.wejherowo.pl/kalwaria360/"
+      },
+      {
+        "name": "WroMap · catalogue",
+        "url": "https://wromap.pl/pl/ile/"
+      }
+    ]
+  }
+]

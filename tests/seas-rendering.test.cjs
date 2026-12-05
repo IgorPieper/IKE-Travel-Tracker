@@ -6,7 +6,7 @@ test('sea, island and national park names follow the pointer over polygons and c
   const entry={properties:{id:'sea',name:'Sea'}};
   const popup={setText:name=>{names.push(name);return popup;},trackPointer:()=>{calls.push('track');return popup;},
     addTo:()=>{calls.push('show');return popup;},remove:()=>calls.push('hide')};
-  const c=vm.createContext({isSeas:()=>true,isIslands:()=>false,isPark:()=>false,map:{isMoving:()=>false},activeCatalogue:{entries:new Map([['sea',entry]])},
+  const c=vm.createContext({isPoints:()=>false,pointChallenges:{},isSeas:()=>true,isIslands:()=>false,isPark:()=>false,map:{isMoving:()=>false},activeCatalogue:{entries:new Map([['sea',entry]])},
     hoveredArea:null,areaTooltip:popup,nameOf:e=>e.properties.name});
   vm.runInContext(source.slice(source.indexOf('  function showAreaHover('),source.indexOf('  function hideCastleTooltip(')),c);
   c.showAreaHover({features:[{properties:{id:'sea'}}]});
@@ -27,7 +27,7 @@ test('sea, island and national park names follow the pointer over polygons and c
 
 test('clicking a sea toggles saved progress directly, including optional seas, and ignores pending clicks',()=>{
   const saved=[],selected=[],pending=new Set(),progress={morze:new Set()};
-  const c=vm.createContext({isSeas:()=>true,activeCatalogue:{entries:new Map([['a',{}],['b',{properties:{optional:true}}]])},pending,progress,
+  const c=vm.createContext({isPoints:()=>false,pointChallenges:{},isSeas:()=>true,activeCatalogue:{entries:new Map([['a',{}],['b',{properties:{optional:true}}]])},pending,progress,
     selectFeature:(...args)=>selected.push(args),saveProgress:(...args)=>{saved.push(args);pending.add(args[1]);}});
   vm.runInContext(source.slice(source.indexOf('  function toggleSea('),source.indexOf('  function toggleCyprus(')),c);
   c.toggleSea('b');assert.deepEqual(saved,[['morze','b',true]]);assert.deepEqual(selected,[['b',false]]);
@@ -42,7 +42,7 @@ test('simple seas avoid full geometry; detail is loaded once on zoom and unchang
   let zoom=1;
   const feature=(id,bounds)=>({properties:{id,bounds},geometry:{type:'Polygon',coordinates:[]}});
   const simple={features:[feature('a',[0,0,10,10]),feature('b',[30,30,40,40])]};
-  const c=vm.createContext({console,mapReady:true,isSeas:()=>true,detailVisible:()=>true,
+  const c=vm.createContext({isPoints:()=>false,pointChallenges:{},console,mapReady:true,isSeas:()=>true,detailVisible:()=>true,
     activeCatalogue:{data:simple},seaSimpleInput:{checked:true},
     seaLandRequest:undefined,seaDetailRequest:undefined,seaOverviewRequest:undefined,
     seaOverview:undefined,seaDetail:undefined,seaGeometryKey:undefined,
@@ -79,10 +79,10 @@ test('completed islands and parks are purple; sea selection never adds a green o
   }
   for(const kind of ['islands','parks','seas']){
     const paints=new Map();
-    const c=vm.createContext({mapReady:true,activeCatalogue:{data:{features:[{properties:{id:'visited'}},{properties:{id:'empty'}}]}},
-      current:kind,selected:{[kind]:'visited'},passportLighthouses:[],
+    const c=vm.createContext({isPoints:()=>false,pointChallenges:{},mapReady:true,activeCatalogue:{data:{features:[{properties:{id:'visited'}},{properties:{id:'empty'}}]}},
+      castleExtent:'poland',current:kind,selected:{[kind]:'visited'},passportLighthouses:[],
       progress:{wyspa_grecka:new Set(['visited']),morze:new Set(['visited']),latarnia:new Set(),hewelion:new Set(),zamek:new Set(),cypr:new Set()},
-      parkProgress:f=>({visited:f.properties.id==='visited'}),isPark:()=>kind==='parks',isIslands:()=>kind==='islands',isSeas:()=>kind==='seas',
+      parkProgress:f=>({visited:f.properties.id==='visited'}),isBuildings:()=>false,isMountains:()=>false,isPark:()=>kind==='parks',isIslands:()=>kind==='islands',isSeas:()=>kind==='seas',
       map:{setPaintProperty:(layer,property,value)=>paints.set(layer+':'+property,value),setLayoutProperty:()=>{}}});
     vm.runInContext(source.slice(source.indexOf('  function updateMapState()'),source.indexOf('  function resetMap()')),c);
     c.updateMapState();

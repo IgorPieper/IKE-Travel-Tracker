@@ -115,7 +115,7 @@ class AssetCacheTests(unittest.TestCase):
 
     def test_summary_has_all_challenge_entries_without_geometry(self):
         summaries = json.loads(atlas.challenge_summaries())
-        self.assertEqual(len(summaries), 6)
+        self.assertEqual(set(summaries), set(atlas.DEVELOPER_CHALLENGES))
         self.assertEqual(len(summaries['seas']['data']['features']), 52)
         self.assertEqual(sum(not f['properties'].get('optional') for f in summaries['seas']['data']['features']), 48)
         self.assertTrue(summaries['parks']['attractions'])

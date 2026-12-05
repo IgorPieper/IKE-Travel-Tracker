@@ -4,14 +4,35 @@
   const byId = (id) => document.getElementById(id);
   const catalogues = new Map();
   const loadedCatalogues = new Map();
-  const selected = { parks: "", bliza: "", islands: "", hewelion: "", castles: "", seas: "" };
+  const selected = { parks: "", bliza: "", islands: "", hewelion: "", castles: "", seas: "", mountains: "", buildings: "" };
   const catalogueUrls = {
     parks: "/parki-wyzwanie.json", bliza: "/latarnie-wyzwanie.json", islands: "/wyspy-greckie.json",
     hewelion: "/heweliony.json",
     castles: "/polskie-zamki.json",
     seas: "/morza-proste.json",
+    mountains: "/gorskie-szczyty.json",
+    buildings: "/ikony-architektury.json",
   };
-  let lighthouseQuery = "";
+  const pointChallenges = {
+    boars: {category:'dzik',title:['Dziki Krynicy Morskiej','Krynica Morska boars']},
+    calvary: {category:'kaplica',title:['Kalwaria Wejherowska','Wejherowo Calvary']},
+    dwarfs: {category:'krasnal',title:['Wrocławskie krasnale','Wrocław dwarfs']},
+    underground: {category:'podziemie',title:['Kopalnie i jaskinie','Mines and caves']},
+  };
+  for(const key of Object.keys(pointChallenges)) {
+    selected[key]='';catalogueUrls[key]='/'+key+'-wyzwanie.json';
+  }
+  let undergroundExtent='poland', dwarfExtent='poland';
+  let lighthouseLimit = 100;
+  let cityBoundaries, cityBoundariesRequest, renderedCityBoundary, rasterScope;
+  const detailPending=new Set();
+  function loadCityBoundaries() {
+    cityBoundariesRequest ||= getData('/miasta-wyzwan.json').then(data=>cityBoundaries=data.cities)
+      .catch(error=>{cityBoundariesRequest=undefined;throw error;});
+    return cityBoundariesRequest;
+  }
+  let mountainExtent = "poland";
+  let castleExtent = "poland";
   // The 13 locations in the BLIZA passport, plus Rozewie II added as the 14th in 2022 (NMM).
   const passportLighthouses = [
     "Q2617672", "Q11321434", "Q11309665", "Q11290411", "Q19892304", "Q671310", "Q11301633",
@@ -41,7 +62,8 @@
     Q7282904 Q7339790 Q7396104 Q7559769 Q790659 Q8960918 Q983738 Q98925433
   `.trim().split(/\s+/));
   const progress = { atrakcja_parku: new Set(), park_narodowy: new Set(), latarnia: new Set(),
-    wyspa_grecka: new Set(), cypr: new Set(), hewelion: new Set(), zamek: new Set(), morze: new Set() };
+    wyspa_grecka: new Set(), cypr: new Set(), hewelion: new Set(), zamek: new Set(), morze: new Set(), szczyt: new Set(), budowla: new Set() };
+  for(const {category} of Object.values(pointChallenges))progress[category]=new Set();
   const pending = new Set();
   const achievementsView = byId("achievements-view");
   const stateCodes = new Set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" "));
@@ -89,9 +111,21 @@
     outstanding: { title: ["Zamki wybitne", "Outstanding castles"], glyph: "★", color: "#9d611b" },
     open: { title: ["Zamki dostępne do zwiedzania", "Castles open to visitors"], glyph: "♜", color: "#276b82" },
     irregular: { title: ["Zamki bez regularnego zwiedzania", "Castles without regular tours"], glyph: "◇", color: "#76509a" },
+    fortress: {title:["Twierdze","Fortresses"],glyph:"⬟",color:"#bc5b4b"},
     ruins: { title: ["Ruiny zamków", "Castle ruins"], glyph: "✕", color: "#736660" },
   };
   const castleVisibility = new Map();
+  const buildingCategories = {
+    ancient:{title:['Przed 1000 r.','Before 1000'],color:'#ba8b38'},
+    historic:{title:['1000–1899','1000–1899'],color:'#4380a2'},
+    modern:{title:['Od 1900 r.','From 1900'],color:'#c7637d'},
+  };
+  const mountainCategories = {
+    eight_thousand: {title:['Ośmiotysięczniki','Eight-thousanders'],color:'#d8ad38'},
+    training: {title:['Szczyty treningowe','Training peaks'],color:'#287bb7'},
+    scenic: {title:['Wyjątkowe góry i wulkany','Remarkable mountains and volcanoes'],color:'#c34452'},
+    polish_peak: {title:['Polskie góry','Polish peaks'],color:'#287bb7'},
+  };
   const cyprusCountryIds = ["1159320531", "1159320533"];
   // Eastern Mediterranean and the Balkans, using the atlas basemap's country IDs.
   const greeceAndNeighbours = [
@@ -109,6 +143,9 @@
   const challengeCards = [...picker.querySelectorAll(".challenge-card")];
   const pinButtons = challengeCards.map((card) => card.querySelector(".challenge-pin"));
   const pinnedChallenges = new Set();
+  const mediumChallenges = new Set(['islands','parks','bliza','dwarfs']);
+  const cityChallenges = new Set(['hewelion','boars','calvary','dwarfs']);
+  const miniChallenges = new Set(['hewelion','boars','calvary']);
   let pinSettingsRequest;
   const sources = byId("challenge-sources");
   const castleLegend = byId("castle-legend");
@@ -124,6 +161,7 @@
   let challengeBaseData;
   let usesEmptyBase = false;
   let seaLandRequest;
+  let seaCountryContextRequest;
   let seaOverviewRequest;
   let seaDetailRequest;
   let seaOverview;
@@ -189,6 +227,41 @@
   const isHewelion = () => current === "hewelion";
   const isCastles = () => current === "castles";
   const isSeas = () => current === "seas";
+  const isMountains = () => current === "mountains";
+  const isBuildings = () => current === "buildings";
+  const isPoints = () => Object.hasOwn(pointChallenges,current);
+  const isCityChallenge = () => cityChallenges.has(current) && (current!=='dwarfs' || dwarfExtent==='poland');
+  const currentCity = () => isCityChallenge() ? cityBoundaries?.[current] : null;
+  const detailSupported = () => cityChallenges.has(current) || current==='underground' && undergroundExtent==='poland';
+  const detailKey = () => 'detail_'+current;
+  const challengeDetailed = () => detailSupported() && onlineEnabled('online_details') &&
+    (layout[detailKey()] ?? (cityChallenges.has(current)?'off':'on'))==='on';
+  function syncChallengeDetailControl() {
+    const option=byId('challenge-detail-option'),input=byId('challenge-detail-map');
+    option.hidden=!detailSupported();
+    input.checked=challengeDetailed();
+    input.disabled=!activeCatalogue || !onlineEnabled('online_details') || detailPending.has(detailKey());
+    option.title=onlineEnabled('online_details')?tr('Wymaga internetu.','Requires internet.'):
+      tr('Włącz szczegółowe mapy w ustawieniach.','Allow detailed maps in Settings.');
+  }
+  const pointVisible = feature => current==='dwarfs' ? feature.properties.scope===(dwarfExtent==='poland'?'wroclaw':'outside') : current !== 'underground' || feature.properties.scope === undergroundExtent;
+  function pointProgress(key,catalogue,scope) {
+    const features=catalogue.data.features.filter(f=>!f.properties.optional && (!scope || f.properties.scope===scope));
+    const count=features.filter(f=>progress[pointChallenges[key].category].has(f.properties.id)).length;
+    return {count,target:features.length,complete:features.length>0 && count===features.length,
+      label:count+' / '+features.length+(key==='dwarfs'?tr(' odwiedzonych krasnali',' dwarfs visited'):tr(' odwiedzonych miejsc',' places visited'))};
+  }
+  function pointAchievementMetrics(key,catalogue) {
+    if(key!=='underground')return {[key]:pointProgress(key,catalogue)};
+    const features=catalogue.data.features.filter(feature=>!feature.properties.optional);
+    const count=predicate=>({count:features.filter(feature=>predicate(feature.properties) && progress.podziemie.has(feature.properties.id)).length});
+    return {
+      'underground-polish-mines':count(p=>p.scope==='poland' && p.group==='mine'),
+      'underground-poland':count(p=>p.scope==='poland'),
+      'underground-world':count(p=>p.scope==='world'),
+    };
+  }
+  const mountainVisible = feature => feature.properties.scope === mountainExtent;
   const normalize = (name) => name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ł", "l");
   const nameOf = (entry) => tr(entry.properties.name, entry.properties.english || entry.properties.name);
 
@@ -245,9 +318,7 @@
     const target = Math.ceil(total * .9);
     const count = [...progress.morze].filter(id => required.has(id)).length;
     const complete = target > 0 && count >= target;
-    return {count, target, total, complete, label: `${count} / ${total}` + tr(" odwiedzonych mórz", " seas visited")
-      + tr(` · Cel: ${target} (90%)`, ` · Goal: ${target} (90%)`)
-      + (complete ? tr(" · Ukończono", " · Completed") : "")};
+    return {count, target, total, complete, label: `${count} / ${total}` + tr(" odwiedzonych mórz", " seas visited")};
   }
 
   function completedParks(parks) {
@@ -262,8 +333,9 @@
   }
 
   function castleProgress(castles) {
+    const features = castles.data.features.filter(feature => feature.properties.scope !== 'world' && feature.properties.tier!=='fortress');
     const tiers = Object.fromEntries(Object.keys(castleCategories).map((tier) => [tier, { count: 0, target: 0 }]));
-    for (const { properties } of castles.data.features) {
+    for (const { properties } of features) {
       const tier = tiers[properties.tier];
       tier.target++;
       if (progress.zamek.has(properties.id)) tier.count++;
@@ -278,7 +350,10 @@
       `Wybitne ${outstanding.count}/${outstanding.target} · Do zwiedzania ${openCount}/${openTarget}`,
       `Outstanding ${outstanding.count}/${outstanding.target} · Open to visitors ${openCount}/${openTarget}`,
     ) + (complete ? tr(" · Ukończono", " · Completed") : "");
-    return { count, target, complete, label, tiers };
+    const visited = Object.values(tiers).reduce((sum, tier) => sum + tier.count, 0);
+    const total = features.length;
+    const visitsLabel = visited + ' / ' + total + tr(' zwiedzonych zamków', ' castles visited');
+    return { count, target, complete, label, tiers, visited, total, visitsLabel };
   }
 
   function renderChallengeCards() {
@@ -313,18 +388,70 @@
       picker.querySelector('[data-challenge="hewelion"]').classList.toggle("is-complete", target > 0 && count === target);
     }
     if (castles) {
-      const { complete, label } = castleProgress(castles);
-      byId("castles-card-progress").textContent = label;
+      const { complete, visitsLabel } = castleProgress(castles);
+      const counter = byId('castles-card-progress');
+      counter.classList.remove('challenge-category-counters');
+      counter.textContent = visitsLabel;
       picker.querySelector('[data-challenge="castles"]').classList.toggle("is-complete", complete);
     }
     const seas = loadedCatalogues.get("seas");
     if (seas) {
       const state = seasProgress(seas);
-      byId("seas-card-progress").textContent = state.label;
+      byId("seas-card-progress").textContent = Math.min(state.count,state.target)+' / '+state.target+tr(' odwiedzonych mórz',' seas visited');
       picker.querySelector('[data-challenge="seas"]').classList.toggle("is-complete", state.complete);
+    }
+    const mountains=loadedCatalogues.get('mountains');
+    if(mountains) {
+      const {credited,required,complete}=mountainProgress(mountains);
+      const counter=byId('mountains-card-progress');counter.classList.remove('challenge-category-counters');
+      counter.textContent=credited+' / '+required+' '+tr('zdobytych szczytów','summits reached');
+      picker.querySelector('[data-challenge="mountains"]').classList.toggle('is-complete',complete);
+    }
+    const buildings=loadedCatalogues.get('buildings');
+    if(buildings) {
+      const state=buildingProgress(buildings);
+      byId('buildings-card-progress').textContent=state.label;
+      picker.querySelector('[data-challenge="buildings"]').classList.toggle('is-complete',state.complete);
+    }
+    for(const key of Object.keys(pointChallenges)) {
+      const loaded=loadedCatalogues.get(key);if(!loaded)continue;
+      const state=pointProgress(key,loaded);
+      byId(key+'-card-progress').textContent=state.label;
+      picker.querySelector('[data-challenge="'+key+'"]').classList.toggle('is-complete',state.complete);
     }
     orderChallengeCards();
     renderAchievements();
+  }
+
+  function mountainProgress(catalogue,scope) {
+    const features=catalogue.data.features.filter(f=>!scope || f.properties.scope===scope);
+    const tiers={};
+    for(const {properties:p} of features) {
+      const tier=tiers[p.group] ||= {count:0,target:0};tier.target++;
+      if(progress.szczyt.has(p.id))tier.count++;
+    }
+    const count=features.filter(f=>progress.szczyt.has(f.properties.id)).length,total=features.length;
+    const required=Object.values(tiers).reduce((sum,tier)=>sum+Math.ceil(tier.target*.9),0);
+    const credited=Object.values(tiers).reduce((sum,tier)=>sum+Math.min(tier.count,Math.ceil(tier.target*.9)),0);
+    const complete=total>0 && Object.values(tiers).every(tier=>tier.count>=Math.ceil(tier.target*.9));
+    return {count,total,tiers,required,credited,complete,label:count+' / '+total+' '+tr('zdobytych szczytów','summits reached')};
+  }
+
+  function renderCategoryCounters(element,tiers,categories) {
+    element.replaceChildren();element.classList.add('challenge-category-counters');
+    for(const [key,tier] of Object.entries(tiers)) {
+      const row=document.createElement('span');row.className='challenge-category-counter';
+      const label=document.createElement('span');label.textContent=tr(...categories[key].title);
+      const count=document.createElement('strong');count.textContent=tier.count+' / '+tier.target;
+      row.append(label,count);element.append(row);
+    }
+  }
+
+  function buildingProgress(catalogue) {
+    const features=catalogue.data.features;
+    const count=features.filter(feature=>progress.budowla.has(feature.properties.id)).length;
+    return {count,target:features.length,complete:features.length>0 && count===features.length,
+      label:count+' / '+features.length+tr(' odwiedzonych budowli',' buildings visited')};
   }
 
   function achievementProgress() {
@@ -385,6 +512,17 @@
     if (parks) result.parks = { count: completedParks(parks) };
     const seas = loadedCatalogues.get("seas");
     if (seas) result.seas = seasProgress(seas);
+    const buildings=loadedCatalogues.get('buildings');
+    if(buildings)result.buildings=buildingProgress(buildings);
+    for(const key of Object.keys(pointChallenges)) {
+      const catalogue=loadedCatalogues.get(key);
+      if(catalogue)Object.assign(result,pointAchievementMetrics(key,catalogue));
+    }
+    const mountains=loadedCatalogues.get('mountains');
+    if(mountains) {
+      const {tiers}=mountainProgress(mountains);
+      for(const [group,rule] of Object.entries({eight_thousand:'mountains-eight-thousand',training:'mountains-training',scenic:'mountains-scenic',polish_peak:'mountains-poland'}))result[rule]=tiers[group] || {count:0};
+    }
     if (lights) {
       const state = blizaProgress(lights);
       result.bliza = { count: state.count, target: state.target,
@@ -435,7 +573,7 @@
       return;
     }
     while (achievementToastQueue.length && container.children.length < 3) {
-      const { definition, tier } = achievementToastQueue.shift();
+      const { definition, tier, summary } = achievementToastQueue.shift();
       const toast = document.createElement("article");
       toast.className = "achievement-toast";
       toast.style.setProperty("--toast-duration", achievementToastDuration + "ms");
@@ -446,7 +584,7 @@
       const copy = document.createElement("div");
       const label = document.createElement("p");
       label.className = "achievement-toast-label";
-      label.textContent = definition.levels.length > 1
+      label.textContent = summary ? tr('Panel developerski','Developer panel') : definition.levels.length > 1
         ? tr("Zdobyto poziom osiągnięcia!", "Achievement level unlocked!")
         : tr("Zdobyto osiągnięcie!", "Achievement unlocked!");
       const title = document.createElement("strong");
@@ -457,6 +595,7 @@
       const compactGoal = ["kashubia", "biblical-countries", "raft"].includes(definition.id) && requirementText.includes(": ")
         ? requirementText.slice(0, requirementText.indexOf(": ")) + "." : requirementText;
       goal.textContent = (definition.levels.length > 1 ? tr(...tier.label) + " · " : "") + compactGoal;
+      goal.hidden=Boolean(summary);
       copy.append(label, title, goal);
       const close = document.createElement("button");
       close.type = "button";
@@ -485,7 +624,7 @@
       if (!Number.isFinite(attained)) continue;
       const previous = achievementTiersSeen.get(definition.id);
       achievementTiersSeen.set(definition.id, tiersReached);
-      if (achievementNotificationsEnabled() && previous !== undefined && tiersReached > previous) {
+      if (!developerAllAchievements && achievementNotificationsEnabled() && previous !== undefined && tiersReached > previous) {
         achievementToastQueue.push({ definition, tier: definition.levels[tiersReached - 1] });
       }
     }
@@ -568,12 +707,14 @@
       const card = document.createElement("article");
       card.className = "achievement-card";
       card.dataset.achievement = id;
-      const linkedChallenge = ['parks','bliza','islands','hewelion','castles','seas'].includes(rule) ? rule
-        : (rule.startsWith('castles-') || rule.startsWith('zamek:') || id==='all-castles' || id==='eagles-nests' ? 'castles' : null);
+      card.dataset.sortTitle = tr(...title);
+      const linkedChallenge = ['parks','bliza','islands','hewelion','castles','seas','buildings','boars','calvary','dwarfs'].includes(rule) ? rule
+        : rule.startsWith('underground-') ? 'underground' : rule.startsWith('mountains-') ? 'mountains' : (rule.startsWith('castles-') || rule.startsWith('zamek:') || id==='all-castles' || id==='eagles-nests' ? 'castles' : null);
       if(linkedChallenge){
         card.classList.add('is-challenge-achievement');
         const source=document.createElement('p');source.className='achievement-challenge';
         const label=picker.querySelector(`[data-challenge="${linkedChallenge}"] .challenge-choice-name`)?.textContent;
+        card.dataset.sortChallenge = label || linkedChallenge;
         source.textContent=tr('Wyzwanie: ','Challenge: ')+(label || linkedChallenge);card.append(source);
       }
 
@@ -620,6 +761,12 @@
       }
       card.append(bar, caption);
       (secret ? hiddenCompleted : linkedChallenge ? (complete ? challengeCompleted : challengeInProgress) : (complete ? completed : inProgress)).append(card);
+    }
+    for(const group of [inProgress,completed,challengeInProgress,challengeCompleted,hiddenCompleted]) {
+      group.append(...[...group.children].sort((a,b)=> {
+        const challenge=(a.dataset.sortChallenge || '').localeCompare(b.dataset.sortChallenge || '',document.documentElement.lang);
+        return challenge || a.dataset.sortTitle.localeCompare(b.dataset.sortTitle,document.documentElement.lang);
+      }));
     }
     const subgroup=(id,pl,en,cards)=> {
       const section=achievementGroup(id,pl,en,cards);section.className+=' achievement-subgroup';return section;
@@ -679,17 +826,21 @@
   }
 
   function orderChallengeCards() {
-    const container = picker.querySelector(".challenge-cards");
-    const rank = (card) => {
-      const choice = card.querySelector(".challenge-choice");
-      if (pinnedChallenges.has(choice.dataset.challenge)) return 0;
-      return choice.classList.contains("is-complete") ? 2 : 1;
+    const groupOf = card => {
+      const choice=card.querySelector('.challenge-choice'),key=choice.dataset.challenge;
+      if(pinnedChallenges.has(key))return 'favorites';
+      if(choice.classList.contains('is-complete'))return 'completed';
+      return miniChallenges.has(key)?'short':mediumChallenges.has(key)?'medium':'long';
     };
-    const ordered = [...challengeCards].sort((a, b) => rank(a) - rank(b));
-    if (ordered.every((card, index) => container.children[index] === card)) return;
-    const focused = document.activeElement;
-    container.append(...ordered);
-    if (!picker.hidden && focused && container.contains(focused)) focused.focus({ preventScroll: true });
+    for(const container of picker.querySelectorAll('.challenge-cards')) {
+      const group=container.dataset.challengeGroup;
+      const ordered=challengeCards.filter(card=>groupOf(card)===group)
+        .sort((a,b)=>a.querySelector('.challenge-choice-name').textContent.localeCompare(b.querySelector('.challenge-choice-name').textContent,document.documentElement.lang));
+      container.closest('.challenge-group').hidden=(group==='favorites' || group==='completed') && ordered.length===0;
+      if(ordered.length===container.children.length && ordered.every((card,index)=>container.children[index]===card))continue;
+      const focused=document.activeElement;container.append(...ordered);
+      if(!picker.hidden && focused && container.contains(focused))focused.focus({preventScroll:true});
+    }
   }
 
   function renderChallengePins() {
@@ -809,7 +960,7 @@
 
   function selectedInScope() {
     const entry = activeCatalogue?.entries.get(selected[current]);
-    return entry && (!isBliza() || lighthouseVisible(entry)) && (!isCastles() || castleVisible(entry)) ? entry : null;
+    return entry && (!isBliza() || lighthouseVisible(entry)) && (!isCastles() || castleVisible(entry)) && (!isMountains() || mountainVisible(entry)) && (!isPoints() || pointVisible(entry)) ? entry : null;
   }
 
   function lighthouseVisible(feature) {
@@ -817,7 +968,8 @@
   }
 
   function castleVisible(feature) {
-    return castleVisibility.get(feature.properties.tier) !== false;
+    const world = feature.properties.scope === 'world';
+    return castleExtent === 'world' ? world || Boolean(feature.properties.world_visible) : !world && castleVisibility.get(feature.properties.tier) !== false;
   }
 
   function addCheckbox(container, category, id, labelText, detail = "") {
@@ -843,6 +995,7 @@
     const panel = byId("challenge-selection");
     panel.replaceChildren();
     const entry = selectedInScope();
+    panel.classList.toggle('mountain-detail-card',(isPoints() || isMountains() || isBuildings()) && Boolean(entry));
     panel.hidden = isIslands() || (!isPark() && !entry);
     if (panel.hidden) return;
     if (!entry) {
@@ -853,7 +1006,38 @@
     title.tabIndex = -1;
     title.textContent = nameOf(entry);
     panel.append(title);
-    if (isHewelion()) {
+    if (isBuildings()) {
+      const p=entry.properties;
+      const country=document.createElement('p');country.className='mountain-country';
+      country.textContent=new Intl.DisplayNames([exportLanguage()],{type:'region'}).of(p.country);panel.append(country);
+      if(p.country==='RU')country.textContent=country.textContent.toLocaleLowerCase();
+      const age=document.createElement('p');age.className='mountain-elevation';
+      age.textContent=p.year<0?tr('ok. '+(-p.year)+' p.n.e.','c. '+(-p.year)+' BCE'):tr('ok. '+p.year+' r.','c. '+p.year);
+      const description=document.createElement('p');description.className='mountain-description';description.textContent=tr(p.description,p.description_en);
+      const photo=document.createElement('img');photo.className='building-photo';
+      photo.src='/building-photo-'+p.id+'.webp';photo.alt=nameOf(entry);photo.loading='lazy';photo.decoding='async';
+      panel.insertBefore(photo,country);
+      panel.append(age,description);
+      addCheckbox(panel,'budowla',p.id,tr('Odwiedzona budowla','Building visited'));
+    } else if (isPoints()) {
+      const p=entry.properties;
+      if(p.country) {const country=document.createElement('p');country.className='challenge-place-country';country.textContent=new Intl.DisplayNames([exportLanguage()],{type:'region'}).of(p.country);panel.append(country);}
+      if(p.description) {const description=document.createElement('p');description.className='challenge-place-description';description.textContent=tr(p.description,p.description_en || p.description);panel.append(description);}
+      addCheckbox(panel,pointChallenges[current].category,p.id,tr('Odwiedzone miejsce','Place visited'));
+    } else if (isMountains()) {
+      const p=entry.properties;
+      if(p.scope==='world') {
+        const country=document.createElement('p');country.className='mountain-country';
+        const names=new Intl.DisplayNames([exportLanguage()],{type:'region'});
+        country.textContent=(p.countries || []).map(code=>names.of(code)).join(' / ');panel.append(country);
+      }
+      const elevation=document.createElement('p');elevation.className='mountain-elevation';elevation.textContent=p.height.toLocaleString(document.documentElement.lang)+' '+tr('m n.p.m.','m above sea level');
+      panel.append(elevation);
+      if(p.group==='scenic') {
+        const description=document.createElement('p');description.className='mountain-description';description.textContent=tr(p.description,p.description_en);panel.append(description);
+      }
+      addCheckbox(panel,'szczyt',p.id,tr('Zdobyty szczyt','Summit reached'));
+    } else if (isHewelion()) {
       const { id, location, location_en, clue, clue_en, lastKnown, approximate } = entry.properties;
       const address = document.createElement("p");
       address.className = "hewelion-location";
@@ -877,6 +1061,12 @@
         location.textContent = site;
         panel.append(location);
       }
+      if (entry.properties.country) {
+        const country = document.createElement('p');
+        country.textContent = new Intl.DisplayNames([document.documentElement.lang || 'en'], {type:'region'}).of(entry.properties.country);
+        panel.append(country);
+      }
+
       addCheckbox(panel, "zamek", id, tr("Odwiedzony zamek", "Castle visited"));
     } else if (isSeas()) {
       const {boundary_kind} = entry.properties;
@@ -956,84 +1146,83 @@
     list.replaceChildren();
     note.textContent = "";
     if (!activeCatalogue) return;
-    const query = isBliza() ? normalize(lighthouseQuery.trim()) : "";
     let entries = activeCatalogue.data.features;
     const counter = byId("challenge-progress");
-    if (isPark()) {
+    counter.classList.remove('challenge-category-counters');
+    if (isBuildings()) {
+      counter.textContent=buildingProgress(activeCatalogue).label;
+    } else if (isMountains()) {
+      const state=mountainProgress(activeCatalogue,mountainExtent);
+      if(mountainExtent==='world')renderCategoryCounters(counter,state.tiers,mountainCategories);
+      else counter.textContent=state.label;
+      entries=entries.filter(mountainVisible);
+    } else if (isPoints()) {
+      counter.textContent=pointProgress(current,activeCatalogue,current==='dwarfs'?(dwarfExtent==='poland'?'wroclaw':'outside'):current==='underground'?undergroundExtent:null).label;
+    } else if (isPark()) {
       const completed = entries.filter((feature) => parkProgress(feature).visited).length;
       counter.textContent = completed + " / " + entries.length + " " + tr("zaliczonych parków", "parks completed");
     } else if (isBliza()) {
       counter.textContent = formatLighthouseCount(progress.latarnia.size);
-      if (!query) return;
       entries = entries.filter(lighthouseVisible);
     } else if (isHewelion()) {
       counter.textContent = hewelionProgress(activeCatalogue).label;
     } else if (isCastles()) {
-      counter.textContent = castleProgress(activeCatalogue).label;
+      byId('challenge-name').textContent = castleExtent === 'world' ? tr('Zamki świata', 'World castles') : tr('Zamki', 'Castles');
+      counter.classList.remove('challenge-category-counters');
+      const scoped = entries.filter(castleVisible);
+      counter.textContent = castleExtent === 'world'
+        ? scoped.filter(feature => progress.zamek.has(feature.properties.id)).length + ' / ' + scoped.length + tr(' zwiedzonych zamków',' castles visited')
+        : scoped.filter(feature=>progress.zamek.has(feature.properties.id)).length+' / '+scoped.length+tr(' zwiedzonych zamków i twierdz',' castles and fortresses visited');
       entries = entries.filter(castleVisible);
     } else {
       counter.textContent = isSeas() ? seasProgress(activeCatalogue).label : islandProgress(activeCatalogue).label;
     }
-    const matches = entries.filter((entry) => {
-      const { name, english, country } = entry.properties;
-      return !query || normalize([name, english, country].filter(Boolean).join(" ")).includes(query);
-    }).sort((a, b) => nameOf(a).localeCompare(nameOf(b), document.documentElement.lang));
-    const tiers = Object.keys(castleCategories);
-    if (isCastles()) matches.sort((a, b) => tiers.indexOf(a.properties.tier) - tiers.indexOf(b.properties.tier));
-    if (isSeas()) matches.sort((a,b) => Number(Boolean(a.properties.optional))-Number(Boolean(b.properties.optional)));
-    const limit = isCastles() ? matches.length : 100;
-    note.textContent = matches.length > limit
-      ? tr("Pierwsze 100 wyników. Użyj wyszukiwarki, aby zawęzić listę.", "First 100 results. Use search to narrow the list.")
-      : matches.length === 0 ? (isCastles() ? tr("Wszystkie kategorie są ukryte.", "All categories are hidden.")
-        : tr("Brak wyników.", "No results.")) : "";
-    let previousTier, optionalHeading = false;
-    for (const feature of matches.slice(0, limit)) {
-      const id = feature.properties.id;
-      if (isSeas() && feature.properties.optional && !optionalHeading) {
-        optionalHeading = true;
-        const heading = document.createElement("li");heading.className = "castle-list-heading";
-        heading.textContent = tr("Opcjonalne · poza licznikiem", "Optional · outside the total");list.append(heading);
-      }
-      if (isCastles() && feature.properties.tier !== previousTier) {
-        previousTier = feature.properties.tier;
-        const heading = document.createElement("li");
-        heading.className = "castle-list-heading";
-        heading.textContent = tr(...castleCategories[previousTier].title);
-        list.append(heading);
-      }
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "result";
-      if (isIslands()) {
-        button.dataset.islandId = id;
-        if (selected[current] === id) button.setAttribute("aria-current", "location");
-      } else button.setAttribute("aria-pressed", String(selected[current] === id));
-      const description = document.createElement("span");
-      description.textContent = nameOf(feature);
-      if (isBliza() && extent === "world") {
-        const metadata = document.createElement("small");
-        metadata.textContent = feature.properties.poland ? tr("Polska", "Poland") : feature.properties.country;
-        description.append(metadata);
-      }
-      const counter = document.createElement("strong");
-      if (isPark()) {
-        const state = parkProgress(feature);
-        counter.textContent = state.seen + "/" + state.attractions.length;
-      } else {
-        const category = isSeas() ? "morze" : isCastles() ? "zamek" : isHewelion() ? "hewelion" : isIslands() ? "wyspa_grecka" : "latarnia";
-        counter.textContent = progress[category].has(id) ? "✓" : "";
-      }
-      button.append(description, counter);
-      button.addEventListener("click", () => selectFeature(id, true));
-      const row = document.createElement("li");
-      row.append(button);
-      list.append(row);
-    }
-    list.scrollTop = scroll;
   }
 
+  let mountainVisitImageColour;
+  function mountainMarkerImage(colour,golden=false) {
+    const canvas=document.createElement('canvas');canvas.width=40;canvas.height=40;
+    const pen=canvas.getContext('2d');
+    pen.beginPath();pen.moveTo(20,4);pen.lineTo(37,35);pen.lineTo(3,35);pen.closePath();
+    pen.fillStyle=colour;pen.fill();pen.lineJoin='round';
+    if(golden){pen.strokeStyle='#fff';pen.lineWidth=6;pen.stroke();}
+    pen.strokeStyle=golden?'#dca71d':'#756d7c';pen.lineWidth=golden?3.8:1.5;pen.stroke();
+    return pen.getImageData(0,0,40,40);
+  }
+  function syncMountainImages() {
+    for(const golden of [false,true]) {
+      const suffix=golden?'-continental':'';
+      for(const [group,{color}] of Object.entries(mountainCategories)) {
+        const id='mountain-'+group+suffix;
+        if(!map.hasImage(id))map.addImage(id,mountainMarkerImage(color,golden),{pixelRatio:2});
+      }
+      const id='mountain-visited'+suffix;
+      if(!map.hasImage(id))map.addImage(id,mountainMarkerImage(visitColor,golden),{pixelRatio:2});
+      else if(mountainVisitImageColour!==visitColor)map.updateImage(id,mountainMarkerImage(visitColor,golden));
+    }
+    mountainVisitImageColour=visitColor;
+  }
   function updateMapState() {
     if (!mapReady || !activeCatalogue) return;
+    if(isBuildings()) {
+      const done=['in',['get','id'],['literal',[...progress.budowla]]];
+      map.setPaintProperty('challenge-buildings','circle-color',['case',done,visitColor,
+        ['match',['get','group'],'ancient',buildingCategories.ancient.color,'historic',buildingCategories.historic.color,buildingCategories.modern.color]]);
+      map.setPaintProperty('challenge-buildings','circle-stroke-width',['case',['==',['get','id'],selected.buildings],3,1.5]);
+      return;
+    }
+    if(isPoints()) {
+      const visited=['in',['get','id'],['literal',[...progress[pointChallenges[current].category]]]];
+      map.setPaintProperty('challenge-points','circle-color',['case',visited,visitColor,['case',['==',['get','lastKnown'],true],'#74717a',['match',['get','group'],'mine','#b98742','cave','#4380a2','#9d754a']]]);
+      map.setPaintProperty('challenge-points','circle-stroke-width',['case',['==',['get','id'],selected[current]],3,1.5]);return;
+    }
+    if(isMountains()) {
+      syncMountainImages();
+      const done=['in',['get','id'],['literal',[...progress.szczyt]]];
+      map.setLayoutProperty('challenge-mountains','icon-image',['concat',['case',done,'mountain-visited',['concat','mountain-',['get','group']]],['case',['==',['get','continental_top'],true],'-continental','']]);
+      map.setLayoutProperty('challenge-mountains','icon-size',['case',['==',['get','id'],selected.mountains],1.25,1]);
+      return;
+    }
     const ids = isPark()
       ? activeCatalogue.data.features.filter((feature) => parkProgress(feature).visited).map((feature) => feature.properties.id)
       : [...progress[isSeas() ? "morze" : isIslands() ? "wyspa_grecka" : "latarnia"]];
@@ -1050,7 +1239,7 @@
     }
     map.setPaintProperty("challenge-castles", "circle-color", ["case", selectedFeature, "#30214e", "#fff"]);
     map.setLayoutProperty("challenge-castle-icons", "icon-image", ["concat",
-      ["case", castlesVisited, "castle-visited-", "castle-"], ["get", "tier"]]);
+      ["case", castlesVisited, "castle-visited-", "castle-"], ["case",["==",["get","tier"],"fortress"],"fortress",castleExtent==='world'?"world":["get","tier"]]]);
     map.setPaintProperty("challenge-lions", "circle-color",
       ["case", lionsFound, "#8057b6", ["==", ["get", "lastKnown"], true], "#74717a", "#bd711d"]);
     map.setPaintProperty("challenge-lions", "circle-stroke-width", ["case", selectedFeature, 3, 1.5]);
@@ -1070,7 +1259,24 @@
   function resetMap() {
     if (!map || !detailVisible()) return;
     map.setRenderWorldCopies(false);
-    if (isHewelion() && activeCatalogue) {
+    map.setMinZoom?.(0);
+    if(isCityChallenge() && currentCity()) {
+      const [w,s,e,n]=currentCity().bounds;
+      map.setMaxBounds(null);
+      map.fitBounds([[w,s],[e,n]],{padding:32,duration:0,maxZoom:16});
+      map.setMinZoom(map.getZoom());
+      map.setMaxBounds(map.getBounds().toArray());
+    } else if (current==='underground' && undergroundExtent==='poland') {
+      map.setMaxBounds(null);map.fitBounds(polandBounds,{padding:28,duration:0});
+      map.setMinZoom(map.getZoom());map.setMaxBounds(map.getBounds().toArray());
+    } else if (isPoints() && activeCatalogue) {
+      if(current==='underground' && undergroundExtent==='world')map.jumpTo({center:[0,20],zoom:.5});
+      else {
+        const bounds=new maplibregl.LngLatBounds();
+        for(const f of activeCatalogue.data.features.filter(pointVisible))bounds.extend(f.geometry.coordinates);
+        map.fitBounds(bounds,{padding:50,maxZoom:current==='underground'?6:15,duration:0});
+      }
+    } else if (isHewelion() && activeCatalogue) {
       const bounds = new maplibregl.LngLatBounds();
       for (const { geometry } of activeCatalogue.data.features) bounds.extend(geometry.coordinates);
       if (!onlineEnabled("online_details") && activeCatalogue.data.boundary) {
@@ -1084,7 +1290,11 @@
     } else if (isIslands()) {
       map.fitBounds(greeceAndCyprusBounds,
         { padding: { top: 22, bottom: 22, left: 22, right: 55 }, duration: 0 });
-    } else if (isSeas() || isBliza() && extent === "world") {
+    } else if (isMountains() && mountainExtent==='world') {
+      const bounds=new maplibregl.LngLatBounds();
+      for(const feature of activeCatalogue.data.features.filter(mountainVisible))bounds.extend(feature.geometry.coordinates);
+      map.fitBounds(bounds,{padding:36,maxZoom:1,duration:0});
+    } else if (isBuildings() || isSeas() || isBliza() && extent === "world" || isCastles() && castleExtent === 'world') {
       map.jumpTo({ center: [0, 20], zoom: 0.5 });
     } else {
       map.fitBounds(polandBounds, { padding: 22, duration: 0 });
@@ -1093,7 +1303,7 @@
 
   function updateChallengeSea() {
     if (!mapReady || !detailVisible()) return;
-    const blueSea = isSeas() || isBliza() && extent === "world" && visibility.seas;
+    const blueSea = isSeas() || (isPoints() || isBuildings() || isBliza() && extent === "world" || isMountains() || isCastles() && castleExtent === 'world') && visibility.seas;
     map.setPaintProperty("challenge-background", "background-color", blueSea ? mapColors.lake : "#fff");
     map.setLayoutProperty("challenge-land", "visibility", blueSea && !isSeas() ? "visible" : "none");
     for (const layer of ['challenge-sea-land', 'challenge-coastline'])
@@ -1147,9 +1357,18 @@
       map.removeLayer(parkForestLayer);
       map.removeSource(parkForestLayer);
     }
+    const scope=isCityChallenge()?current:'world';
+    if(rasterScope!==scope) {
+      for(const id of ['challenge-point-streets','challenge-gdansk-streets']) {
+        if(map.getLayer(id))map.removeLayer(id);
+        if(map.getSource(id))map.removeSource(id);
+      }
+      rasterScope=scope;
+    }
     for (const [id, active, bounds] of [
-      ["challenge-gdansk-streets", isHewelion(), gdanskMapBounds.flat()],
-      ["challenge-castle-streets", isCastles(), [13.5, 48.5, 25, 55.6]],
+      ["challenge-point-streets", isPoints() && challengeDetailed(), currentCity()?.bounds || [-180,-85,180,85]],
+      ["challenge-gdansk-streets", isHewelion() && challengeDetailed(), currentCity()?.bounds || gdanskMapBounds.flat()],
+      ["challenge-castle-streets", isCastles() && challengeDetailed(), castleExtent === 'world' ? [-180,-85,180,85] : [13.5, 48.5, 25, 55.6]],
     ]) {
       if (!onlineEnabled("online_details")) {
         if (map.getLayer(id)) map.removeLayer(id);
@@ -1161,7 +1380,7 @@
           tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"] });
         map.addLayer({ id, type: "raster", source: id,
           paint: { "raster-saturation": id === "challenge-castle-streets" ? -0.7 : -0.55 } },
-          id === "challenge-gdansk-streets" ? "challenge-gdansk-sea" : "challenge-lions");
+          id === "challenge-gdansk-streets" ? "challenge-gdansk-sea" : current==='underground' && undergroundExtent==='poland' ? "challenge-park-mask" : isCityChallenge() ? "challenge-city-mask" : "challenge-lions");
       }
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", active && detailVisible() ? "visible" : "none");
     }
@@ -1169,13 +1388,21 @@
 
   function updateChallengeLayers() {
     if (!mapReady) return;
+    const neighbors=layout.limit_neighbors!=='on';
+    map.setLayoutProperty('challenge-city-context','visibility',isCityChallenge() && neighbors ? 'visible':'none');
+    map.setLayoutProperty('challenge-sea-context','visibility',isSeas() && neighbors ? 'visible':'none');
+    if(isSeas() && neighbors)ensureSeaCountryContext();
+    if(activeCatalogue)syncChallengeCountryContext();
+    syncChallengeDetailControl();
     syncChallengeOnlineLayers();
-    const showGdanskBoundary = isHewelion() && detailVisible() && !onlineEnabled("online_details");
+    const showCityDistricts=detailVisible() && isCityChallenge() && Boolean(currentCity()?.districts) && !challengeDetailed();
+    for(const id of ['challenge-city-district-hover','challenge-city-district-lines'])map.setLayoutProperty(id,'visibility',showCityDistricts?'visible':'none');
+    const showGdanskBoundary = isHewelion() && detailVisible() && !challengeDetailed();
     for (const id of ["challenge-gdansk-sea", "challenge-gdansk-area", "challenge-gdansk-outline",
       "challenge-gdansk-district-hover", "challenge-gdansk-districts", "challenge-gdansk-coastline"]) {
-      map.setLayoutProperty(id, "visibility", showGdanskBoundary ? "visible" : "none");
+      map.setLayoutProperty(id, "visibility", showGdanskBoundary && id!=="challenge-gdansk-outline" ? "visible" : "none");
     }
-    const showSea = isHewelion() && detailVisible() && (visibility.seas || onlineEnabled("online_details"));
+    const showSea = isHewelion() && detailVisible() && (visibility.seas || challengeDetailed());
     map.setLayoutProperty("challenge-gdansk-sea", "visibility", showSea ? "visible" : "none");
     map.setPaintProperty("challenge-gdansk-sea", "fill-color", visibility.seas ? mapColors.lake : "#fff");
     if (!detailVisible()) return;
@@ -1186,11 +1413,25 @@
     updateParkWater();
   }
 
+  function syncChallengeCountryContext() {
+    const country=['==',['get','kind'],'country'];
+    const world=isPoints() && !isCityChallenge() && !(current==='underground' && undergroundExtent==='poland') || isBuildings() || isBliza() && extent==='world' || isMountains() && mountainExtent==='world' || isCastles() && castleExtent==='world';
+    const ids=isIslands() ? ['1159320811',...cyprusCountryIds] : [polandCountryId];
+    map.setFilter('challenge-countries',world || layout.limit_neighbors!=='on' ? country : ['all',country,['in',['get','country_id'],['literal',ids]]]);
+    map.setPaintProperty('challenge-countries','line-color',world ? '#bcb5c7' : ['case',['in',['get','country_id'],['literal',ids]],'#a19aab','#d2ced8']);
+  }
+
   function updateChallengeItems() {
     hideCastleTooltip();
     const { data } = activeCatalogue;
-    const filter = isCastles() ? castleVisible : isBliza() ? lighthouseVisible : null;
+    const filter = isPoints() ? pointVisible : isMountains() ? mountainVisible : isCastles() ? castleVisible : isBliza() ? lighthouseVisible : null;
     map.getSource("challenge-items").setData(isSeas() ? loadingEmpty : filter ? { ...data, features: data.features.filter(filter) } : data);
+  }
+
+  function ensureSeaCountryContext() {
+    if(layout.limit_neighbors!=='on')seaCountryContextRequest ||= getData('/panstwa-proste.json').then(data=>{
+      map.getSource('challenge-sea-context').setData(data);
+    }).catch(()=>{seaCountryContextRequest=undefined;});
   }
 
   function ensureSeaLand() {
@@ -1232,22 +1473,22 @@
 
   function showFeatures(reset = false) {
     if (!mapReady || !activeCatalogue || !detailVisible()) return;
-    if (usesEmptyBase !== (isHewelion() || isSeas())) {
-      usesEmptyBase = isHewelion() || isSeas();
+    if (usesEmptyBase !== (isCityChallenge() || isSeas())) {
+      usesEmptyBase = isCityChallenge() || isSeas();
       map.getSource("challenge-base").setData(usesEmptyBase ? loadingEmpty : challengeBaseData);
     }
-    const world = isSeas() || isBliza() && extent === "world";
+    const world = isPoints() || isBuildings() || isSeas() || isBliza() && extent === "world" || isMountains() && mountainExtent==='world' || isCastles() && castleExtent === 'world';
     const bounds = isHewelion() ? gdanskMapBounds : isIslands() ? [[10, 26], [44, 49]] : [[10, 46], [28, 58]];
-    map.setMaxBounds(world ? null : bounds);
+    if(!isCityChallenge() && !(current==='underground' && undergroundExtent==='poland'))map.setMaxBounds(world ? null : bounds);
     const country = ["==", ["get", "kind"], "country"];
     const interactiveCyprus = isIslands() && cyprusOption.checked;
     cyprusOption.parentElement.title=tr("Pozwala zaznaczyć Cypr jako odwiedzony kliknięciem na mapie. Nie wlicza się do wyzwania.", "Allows marking Cyprus as visited by clicking the map. Does not count toward the challenge.");
     const countryIds = isIslands()
       ? [...greeceAndNeighbours, ...cyprusCountryIds]
       : [polandCountryId];
-    map.setFilter("challenge-countries", world ? country :
+    map.setFilter("challenge-countries", current==='underground' && undergroundExtent==='poland' ? ["all",country,["==",["get","country_id"],polandCountryId]] : world ? country :
       ["all", country, ["in", ["get", "country_id"], ["literal", countryIds]]]);
-    map.setLayoutProperty("challenge-park-mask", "visibility", isPark() ? "visible" : "none");
+    map.setLayoutProperty("challenge-park-mask", "visibility", (isPark() || current==='underground' && undergroundExtent==='poland') ? "visible" : "none");
     map.setPaintProperty("challenge-countries", "line-color", isIslands() ? "#d2ced8" : "#a19aab");
     map.setLayoutProperty("challenge-greek-mainland", "visibility", isIslands() ? "visible" : "none");
     if (isIslands()) map.getSource("challenge-greek-mainland").setData(activeCatalogue.data.mainland);
@@ -1257,13 +1498,27 @@
     }
     map.setLayoutProperty("challenge-cyprus", "visibility", isIslands() ? "visible" : "none");
     map.setPaintProperty("challenge-parks", "fill-opacity", isPark() ? 0.55 : 0.95);
+    const city=currentCity();
+    if(city && renderedCityBoundary!==city) {
+      map.getSource('challenge-city-boundary').setData(city.boundary);
+      map.getSource('challenge-city-mask').setData(city.mask);
+      map.getSource('challenge-city-districts').setData(city.districts || loadingEmpty);
+      map.getSource('challenge-city-context').setData(city.context || loadingEmpty);
+      renderedCityBoundary=city;
+    }
     updateChallengeItems();
     for (const [layer, visible] of Object.entries({
-      "challenge-countries": !isHewelion() && !isSeas(),
+      "challenge-countries": !isCityChallenge() && !isSeas(),
+      "challenge-city-district-hover":isCityChallenge() && Boolean(currentCity()?.districts) && !challengeDetailed(),
+      "challenge-city-district-lines":isCityChallenge() && Boolean(currentCity()?.districts) && !challengeDetailed(),
+      "challenge-city-fill": isCityChallenge(), "challenge-city-mask": isCityChallenge(), "challenge-city-outline": isCityChallenge(),
       "challenge-parks": isPark() || isIslands(), "challenge-park-borders": isPark() || isIslands(),
       'challenge-seas-fill': isSeas(), 'challenge-seas-borders': isSeas(),
       "challenge-lighthouses": isBliza(), "challenge-lions": isHewelion(),
       "challenge-castles": isCastles(), "challenge-castle-icons": isCastles(),
+      "challenge-mountains": isMountains(), "challenge-mountain-relief":isMountains(),
+      "challenge-buildings": isBuildings(),
+      "challenge-points": isPoints(),
     })) {
       map.setLayoutProperty(layer, "visibility", visible ? "visible" : "none");
     }
@@ -1280,8 +1535,8 @@
   }
 
   function panToFeature(feature) {
-    if (isBliza() || isHewelion() || isCastles()) {
-      const zoom = isHewelion() ? 17 : isCastles() ? 14 : 13;
+    if (isPoints() || isBuildings() || isBliza() || isHewelion() || isCastles() || isMountains()) {
+      const zoom = isMountains() ? 10 : isHewelion() ? 17 : isCastles() ? 14 : 13;
       map.jumpTo({ center: feature.geometry.coordinates, zoom: Math.max(map.getZoom(), zoom) });
     } else {
       const [west, south, east, north] = feature.properties.bounds;
@@ -1328,7 +1583,7 @@
   function createMap(basemap) {
     if (map || !detailVisible()) return;
     challengeBaseData = basemap ? basemapWithParkMask(basemap) : null;
-    usesEmptyBase = isHewelion() || isSeas();
+    usesEmptyBase = isCityChallenge() || isSeas();
     const base = { source: "challenge-base" };
     const items = { source: "challenge-items" };
     const waterLayer = (id, kind, type, source) => ({
@@ -1348,19 +1603,27 @@
       style: {
         version: 8,
         sources: {
+          "challenge-mountain-relief": {type:"raster",tiles:[location.origin+"/mountain-relief-{z}-{x}-{y}.webp"],tileSize:256,minzoom:0,maxzoom:4},
           "challenge-base": { type: "geojson", data: usesEmptyBase ? loadingEmpty : challengeBaseData, maxzoom: 10 },
           'challenge-sea-land': {type: 'geojson', data: loadingEmpty, maxzoom: 9, tolerance: .8},
+          'challenge-sea-context': {type:'geojson',data:loadingEmpty,maxzoom:8,tolerance:1},
           'challenge-seas': {type: 'geojson', data: loadingEmpty, maxzoom: 9, tolerance: .8},
           "challenge-greek-mainland": { type: "geojson", data: loadingEmpty, maxzoom: 10 },
           "challenge-gdansk-boundary": { type: "geojson", data: loadingEmpty, maxzoom: 14, tolerance: 0 },
           "challenge-gdansk-details": { type: "geojson", data: loadingEmpty, maxzoom: 14, tolerance: 0 },
+          "challenge-city-districts": {type:"geojson",data:loadingEmpty,maxzoom:14,tolerance:.15},
+          "challenge-city-boundary": {type:"geojson",data:loadingEmpty,maxzoom:14,tolerance:.2},
+          "challenge-city-mask": {type:"geojson",data:loadingEmpty,maxzoom:14,tolerance:.2},
+          "challenge-city-context": {type:"geojson",data:loadingEmpty,maxzoom:12,tolerance:.5},
           "challenge-items": { type: "geojson", data: loadingEmpty, maxzoom: 14, tolerance: 0 },
           [parkWaterSource]: { type: "geojson", data: loadingEmpty, maxzoom: 14, tolerance: 0.55 },
         },
         layers: [
           { id: "challenge-background", type: "background", paint: { "background-color": "#fff" } },
+          {id:'challenge-city-fill',type:'fill',source:'challenge-city-boundary',layout:{visibility:'none'},paint:{'fill-color':'#fff'}},
           { id: "challenge-land", type: "fill", ...base, layout: { visibility: "none" },
             filter: ["==", ["get", "kind"], "country"], paint: { "fill-color": "#fff", "fill-antialias": false } },
+          {id:'challenge-mountain-relief',type:'raster',source:'challenge-mountain-relief',metadata:{'ike:preserve-raster-colours':true},layout:{visibility:'none'},paint:{'raster-opacity':.7,'raster-fade-duration':0}},
           {id: 'challenge-sea-land', type:'fill', source:'challenge-sea-land', layout:{visibility:'none'},
             paint:{'fill-color':'#fff','fill-antialias':false}},
           { id: "challenge-cyprus", type: "fill", ...base, layout: { visibility: "none" },
@@ -1386,6 +1649,8 @@
             paint:{'line-color':'#477a9d','line-width':1.15}},
           {id:'challenge-coastline',type:'line',source:'challenge-sea-land',layout:{visibility:'none'},
             paint:{'line-color':'#aaa4b2','line-width':.8}},
+          {id:'challenge-sea-context',type:'line',source:'challenge-sea-context',layout:{visibility:'none'},
+            paint:{'line-color':'#bcb5c7','line-width':.7,'line-opacity':.4}},
           { id: "challenge-gdansk-sea", type: "fill", source: "challenge-gdansk-details",
             filter: ["==", ["get", "kind"], "sea"], layout: { visibility: "none" }, paint: { "fill-color": "#edf6fa" } },
           { id: "challenge-gdansk-area", type: "fill", source: "challenge-gdansk-boundary",
@@ -1401,10 +1666,18 @@
           { id: "challenge-gdansk-coastline", type: "line", source: "challenge-gdansk-details",
             filter: ["==", ["get", "kind"], "coastline"], layout: { visibility: "none" },
             paint: { "line-color": "#7aaec6", "line-width": 1.7 } },
+          {id:'challenge-city-mask',type:'fill',source:'challenge-city-mask',layout:{visibility:'none'},paint:{'fill-color':'#fff','fill-antialias':false}},
+          {id:'challenge-city-context',type:'line',source:'challenge-city-context',layout:{visibility:'none'},paint:{'line-color':'#bcb5c7','line-width':.8,'line-opacity':.6}},
+          {id:'challenge-city-district-hover',type:'fill',source:'challenge-city-districts',layout:{visibility:'none'},paint:{'fill-color':'#fff','fill-opacity':0}},
+          {id:'challenge-city-district-lines',type:'line',source:'challenge-city-districts',layout:{visibility:'none'},paint:{'line-color':'#9e94b1','line-width':1}},
+          {id:'challenge-city-outline',type:'line',source:'challenge-city-boundary',layout:{visibility:'none'},paint:{'line-color':'#8b7a9f','line-width':1.5}},
           { id: "challenge-lions", type: "circle", ...items, layout: { visibility: "none" },
             paint: { "circle-radius": 7, "circle-color": "#bd711d", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } },
           { id: "challenge-castles", type: "circle", ...items, layout: { visibility: "none" },
             paint: { "circle-radius": 10, "circle-color": "#fff" } },
+          {id:'challenge-mountains',type:'symbol',...items,layout:{visibility:'none','icon-image':'mountain-polish_peak','icon-allow-overlap':true,'icon-ignore-placement':true}},
+          {id:'challenge-points',type:'circle',...items,layout:{visibility:'none'},paint:{'circle-radius':8,'circle-color':'#4380a2','circle-stroke-color':'#fff','circle-stroke-width':1.5}},
+          {id:'challenge-buildings',type:'circle',...items,layout:{visibility:'none'},paint:{'circle-radius':8,'circle-color':'#4380a2','circle-stroke-color':'#fff','circle-stroke-width':1.5}},
           { id: "challenge-castle-icons", type: "symbol", ...items, layout: { visibility: "none",
             "icon-image": ["concat", "castle-", ["get", "tier"]], "icon-allow-overlap": true, "icon-ignore-placement": true } },
           { id: "challenge-lighthouses", type: "circle", ...items,
@@ -1414,6 +1687,7 @@
       },
     });
     map.touchZoomRotate.disableRotation();
+    registerThemedMap(map);
     castleTooltip = new maplibregl.Popup({
       closeButton: false, closeOnClick: false, focusAfterOpen: false, offset: 12, className: "castle-tooltip",
     });
@@ -1450,10 +1724,19 @@
       castleTooltip.setText(nameOf(castle)).setLngLat(castle.geometry.coordinates);
       if (!castleTooltip.isOpen()) castleTooltip.addTo(map);
     });
+    map.on('mousemove','challenge-city-district-hover',event=>{
+      if(map.queryRenderedFeatures(event.point,{layers:['challenge-points']}).length)return;
+      const feature=event.features?.[0];if(!feature)return;
+      castleTooltip.setText(feature.properties.name).setLngLat(event.lngLat);
+      if(!castleTooltip.isOpen())castleTooltip.addTo(map);
+    });
+    map.on('mouseleave','challenge-city-district-hover',hideCastleTooltip);
     map.on("mouseleave", "challenge-castles", hideCastleTooltip);
     map.on("movestart", hideCastleTooltip);
+    map.on("move", updateChallengeScale);
+    map.on("resize", updateChallengeScale);
     map.on("load", () => {
-      for (const [tier, { glyph, color }] of Object.entries(castleCategories)) {
+      for (const [tier, { glyph, color }] of [...Object.entries(castleCategories), ['world', {glyph:'♜',color:'#276b82'}]]) {
         const icon = document.createElement("canvas");
         icon.width = icon.height = 32;
         const ctx = icon.getContext("2d");
@@ -1478,10 +1761,29 @@
         }
       }
       mapReady = true;
+      updateChallengeScale();
       showFeatures(true);
     });
     map.on("moveend", () => { if (isPark()) updateParkWater(); if (isSeas()) updateSeaGeometry(); });
-    for (const layer of ["challenge-parks", "challenge-lighthouses", "challenge-cyprus", "challenge-lions", "challenge-castles"]) {
+    map.on('mousemove','challenge-mountains',({features})=>{
+      if(!isMountains() || !detailVisible() || map.isMoving())return;
+      const entry=activeCatalogue?.entries.get(features?.[0]?.properties.id);
+      if(entry)castleTooltip.setText(nameOf(entry)+' · '+entry.properties.height+' m').setLngLat(entry.geometry.coordinates).addTo(map);
+    });
+    map.on('mouseleave','challenge-mountains',hideCastleTooltip);
+    map.on('mousemove','challenge-buildings',({features})=>{
+      if(!isBuildings() || !detailVisible() || map.isMoving())return;
+      const entry=activeCatalogue?.entries.get(features?.[0]?.properties.id);
+      if(entry)castleTooltip.setText(nameOf(entry)).setLngLat(entry.geometry.coordinates).addTo(map);
+    });
+    map.on('mouseleave','challenge-buildings',hideCastleTooltip);
+    map.on('mousemove','challenge-points',({features})=>{
+      if(!isPoints() || map.isMoving())return;
+      const entry=activeCatalogue?.entries.get(features?.[0]?.properties.id);
+      if(entry)castleTooltip.setText(nameOf(entry)).setLngLat(entry.geometry.coordinates).addTo(map);
+    });
+    map.on('mouseleave','challenge-points',hideCastleTooltip);
+    for (const layer of ["challenge-points", "challenge-parks", "challenge-lighthouses", "challenge-cyprus", "challenge-lions", "challenge-castles", "challenge-mountains", "challenge-buildings"]) {
       map.on("click", layer, (event) => {
         if (!activeCatalogue) return;
         if (isSeas()) return;
@@ -1509,6 +1811,13 @@
     map.on('mouseleave', 'challenge-parks', hideAreaHover);
     map.on('mouseenter','challenge-seas-fill',() => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave','challenge-seas-fill',() => { map.getCanvas().style.cursor = ''; });
+  }
+
+  function updateChallengeScale() {
+    if (!map) return;
+    const stage = byId("challenge-map-stage");
+    const pointAt = x => map.unproject([x, stage.clientHeight / 2]).toArray();
+    updateDistanceScale(stage, pointAt, byId("challenge-scale-bar"), byId("challenge-scale-distance"));
   }
 
   function showAreaHover(event) {
@@ -1539,8 +1848,15 @@
       syncSidebar();
     }
     const title = document.createElement("h4");
-    title.textContent = isSeas() ? tr("Wybierz morze", "Choose a sea") : isHewelion() ? tr("Wybierz lwa", "Choose a lion")
-      : isCastles() ? tr("Wybierz zamek", "Choose a castle") : tr("Wybierz latarnię", "Choose a lighthouse");
+    const titles={
+      parks:['Wybierz park','Choose a park'],bliza:['Wybierz latarnię','Choose a lighthouse'],
+      islands:['Wybierz wyspę','Choose an island'],hewelion:['Wybierz lwa','Choose a lion'],
+      castles:['Wybierz zamek','Choose a castle'],seas:['Wybierz morze','Choose a sea'],
+      mountains:['Wybierz szczyt','Choose a summit'],buildings:['Wybierz budowlę','Choose a building'],
+      dwarfs:['Wybierz krasnala','Choose a dwarf'],boars:['Wybierz dzika','Choose a boar'],
+      calvary:['Wybierz kaplicę','Choose a chapel'],underground:['Wybierz kopalnię lub jaskinię','Choose a mine or cave'],
+    };
+    title.textContent=tr(...(titles[current] || ['Wybierz miejsce','Choose a place']));
     panel.replaceChildren(title);
     for (const id of ids) {
       const entry = activeCatalogue?.entries.get(id);
@@ -1651,15 +1967,22 @@
     const title = byId("challenge-map-title");
     byId("challenge-name").textContent = picker.querySelector(`[data-challenge="${challenge}"] .challenge-choice-name`).textContent;
     title.focus({ preventScroll: true });
-    byId("challenge-extent").hidden = !bliza;
+    byId("challenge-extent").hidden = !bliza && !isMountains() && !castles && current!=="underground" && current!=="dwarfs";
+    for(const option of document.querySelectorAll('[data-extent]')) {
+      const city=option.dataset.extent==='poland';
+      const labels=current==='dwarfs'?(city?['Wrocław','Wrocław']:['Poza Wrocławiem','Outside Wrocław']):(city?['Polska','Poland']:['Świat','World']);
+      option.textContent=tr(...labels);option.dataset.en=labels[1];
+      option.setAttribute('aria-pressed',String(option.dataset.extent===(current==='dwarfs'?dwarfExtent:current==='underground'?undergroundExtent:isMountains()?mountainExtent:castles?castleExtent:extent)));
+    }
+    syncChallengeDetailControl();
     byId("challenge-rules-button").hidden = !bliza;
     byId("park-options-button").hidden = !parks;
     byId("island-options-button").hidden = !islands;
-    byId("hewelion-options-button").hidden = !hewelion;
+    byId("hewelion-options-button").hidden = !hewelion && !isPoints();
     byId("island-options-button").disabled = islands;
     byId("castle-options-button").hidden = !castles;
     byId('seas-options-button').hidden = !isSeas();
-    castleLegendButton.hidden = !castles;
+    castleLegendButton.hidden = !castles && !isMountains() && !isBuildings() && !bliza && !isPoints();
     byId("castle-options-button").disabled = castles;
     byId("park-credit").hidden = !parks;
     byId("park-guide").hidden = !parks;
@@ -1673,26 +1996,25 @@
     byId("castle-gps-credit").hidden = !castles;
     byId("castle-pwr-credit").hidden = !castles;
     byId("challenge-panel-title").textContent = parks ? tr("Lista parków", "National parks")
-      : bliza ? tr("Lista latarni", "Lighthouses") : hewelion ? tr("Lista lwów", "Lions")
-      : castles ? tr("Lista zamków", "Castles") : isSeas() ? tr("Lista mórz", "Seas") : tr("Lista wysp", "Islands");
-    byId("challenge-hint").textContent = parks
+      : isPoints() ? tr(...pointChallenges[current].title) : bliza ? tr("Lista latarni", "Lighthouses") : hewelion ? tr("Lista lwów", "Lions")
+      : isBuildings() ? tr('Budowle','Buildings') : isMountains() ? tr('Szczyty','Summits') : castles ? tr("Zamki", "Castles") : isSeas() ? tr("Morza", "Seas") : tr("Wyspy", "Islands");
+    byId("challenge-hint").textContent = isPoints() ? tr("Wybierz znacznik, aby oznaczyć wizytę.","Select a marker to mark your visit.") : isBuildings() ? tr('Wybierz budowlę na mapie, aby poznać szczegóły i oznaczyć wizytę.','Select a building on the map to see details and mark your visit.') : isMountains() ? tr('Wybierz szczyt, aby poznać szczegóły i oznaczyć zdobycie. Kolory kategorii znajdziesz w legendzie.','Select a summit to see its details and mark it as reached. Category colours are explained in the legend.') : parks
       ? tr("Wybierz park. Zaznacz dowolną atrakcję, aby móc go zaliczyć.",
         "Select a park. Check any attraction to enable park completion.")
-      : bliza ? tr("Wybierz latarnię z mapy lub listy i oznacz ją jako odwiedzoną.",
-        "Select a lighthouse on the map or list and mark it as visited.")
-      : hewelion ? tr("Wybierz lwa na mapie lub liście, aby zobaczyć adres i podpowiedź.",
-        "Select a lion on the map or list to see its address and clue.")
-      : castles ? tr("Wybierz zamek na mapie lub liście, aby oznaczyć go jako odwiedzony.",
-        "Select a castle on the map or list to mark it as visited.")
+      : bliza ? tr("Wybierz latarnię z mapy i oznacz ją jako odwiedzoną.",
+        "Select a lighthouse on the map and mark it as visited.")
+      : hewelion ? tr("Wybierz lwa na mapie, aby zobaczyć adres i podpowiedź.",
+        "Select a lion on the map to see its address and clue.")
+      : castles ? tr("Wybierz zamek na mapie, aby oznaczyć go jako odwiedzony.",
+        "Select a castle on the map to mark it as visited.")
       : isSeas() ? tr("Kliknij morze, aby zaznaczyć lub cofnąć odwiedzenie.",
         "Click a sea to mark or unmark your visit.")
-      : tr("Wybierz nazwę, aby znaleźć wyspę. Kliknij obrys na mapie, aby ją zaliczyć.",
-        "Select a name to find the island. Click its outline on the map to mark it as visited.");
-    byId("lighthouse-search").hidden = !bliza;
+      : tr("Kliknij obrys wyspy na mapie, aby ją zaliczyć.",
+        "Click an island outline on the map to mark it as visited.");
     byId("bliza-goal").hidden = !bliza;
     if (bliza) renderBliza();
     else renderMedal("bliza-medal", "none");
-    byId("challenge-search").value = lighthouseQuery;
+    lighthouseLimit=100;
     byId("challenge-selection").replaceChildren();
     byId("challenge-list-note").textContent = "";
     byId("challenge-status").textContent = "";
@@ -1701,7 +2023,8 @@
     byId("challenge-list").replaceChildren();
     try {
       const [loaded, , settings] = await Promise.all([
-        catalogue(challenge), loadProgress(), islands || castles ? getData("/api/ustawienia") : null,
+        catalogue(challenge), loadProgress(), islands || castles || detailSupported() ? getData("/api/ustawienia") : null,
+        isCityChallenge()?loadCityBoundaries():null,
       ]);
       if (sequence !== requestNumber) return;
       if (islands) {
@@ -1712,14 +2035,16 @@
         for (const tier of Object.keys(castleCategories)) castleVisibility.set(tier, settings.layout["castle_" + tier] !== "hide");
         byId("castle-options-button").disabled = false;
       }
+      if(detailSupported())layout[detailKey()]=settings.layout[detailKey()];
       activeCatalogue = loaded;
+      syncChallengeDetailControl();
       renderList();
       renderSelection();
       renderBliza();
       renderChallengeCards();
       try {
         let basemap = null;
-        if (!isSeas() && !isHewelion() && !challengeBaseData) {
+        if (!isSeas() && !isCityChallenge() && !challengeBaseData) {
           basemap = await getData(geographyUrl);
           if (sequence !== requestNumber) return;
           if (map) challengeBaseData = basemapWithParkMask(basemap);
@@ -1727,7 +2052,7 @@
         if (!map) createMap(basemap);
         showFeatures(true);
       } catch {
-        byId("challenge-status").textContent = tr("Mapa jest niedostępna. Skorzystaj z listy.", "Map unavailable. Use the list.");
+        byId("challenge-status").textContent = tr("Mapa jest niedostępna. Spróbuj ponownie.", "Map unavailable. Please try again.");
       }
     } catch {
       if (sequence !== requestNumber) return;
@@ -1754,6 +2079,13 @@
   });
   document.addEventListener("atlas-journal-change", showAchievements);
   function refreshDeveloperProgress(event) {
+    if(event?.detail?.kind==='achievements' && event.detail.action==='unlock' && event.detail.changed) {
+      achievementToastQueue.length=0;byId('achievement-notifications').replaceChildren();
+      if(achievementNotificationsEnabled())achievementToastQueue.push({summary:true,
+        definition:{icon:'🏆',title:['Wszystkie osiągnięcia odblokowane','All achievements unlocked'],levels:[]},
+        tier:{goal:['',''],label:['','']}});
+      showAchievementToasts();
+    }
     if (typeof event?.detail?.achievementsUnlocked === "boolean") developerAllAchievements = event.detail.achievementsUnlocked;
     progressRequest = undefined;
     const refresh = loadProgress().then(() => {
@@ -1774,6 +2106,17 @@
     if (event.data === "journal") showAchievements();
   });
   document.addEventListener("atlas-visibility-change", updateChallengeLayers);
+  document.addEventListener('atlas-context-change',updateChallengeLayers);
+  byId('challenge-detail-map').addEventListener('change',async(event)=>{
+    const key=detailKey(),previous=layout[key],value=event.target.checked?'on':'off';
+    layout[key]=value;detailPending.add(key);syncChallengeDetailControl();updateChallengeLayers();
+    try {
+      await getData('/api/ustawienia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({layout:{[key]:value}})});
+    } catch {
+      layout[key]=previous;
+      if(key===detailKey())byId('challenge-status').textContent=tr('Nie udało się zapisać ustawienia.','Could not save this option.');
+    } finally {detailPending.delete(key);syncChallengeDetailControl();updateChallengeLayers();}
+  });
   document.addEventListener("atlas-online-change", updateChallengeLayers);
   byId("challenge-back").addEventListener("click", () => showPicker(true));
   byId("park-options-button").addEventListener("click", () => {
@@ -1879,12 +2222,16 @@
     }
   });
   document.addEventListener("atlas-language-change", () => {
+    updateChallengeScale();
     for (const [tier, { text }] of castleOptionsInputs) text.textContent = tr(...castleCategories[tier].title);
     renderAchievements();
+    orderChallengeCards();
+    if(detailVisible())setChallengePanel();
   });
   byId("castle-options-button").addEventListener("click", () => {
     setChallengePanel();
     castleOptionsStatus.textContent = "";
+    byId('castle-options-categories').hidden = castleExtent === 'world';
     for (const [tier, { checkbox, text }] of castleOptionsInputs) {
       if (!checkbox.disabled) checkbox.checked = castleVisibility.get(tier) !== false;
       text.textContent = tr(...castleCategories[tier].title);
@@ -1908,7 +2255,50 @@
     });
   });
   castleLegendButton.addEventListener("click", () => {
-    const keys = Object.values(castleCategories).map(({ glyph, color, title }) => castleLegendKey(glyph, color, tr(...title)));
+    if(isPoints()) {
+      const keys=current==='underground'?[castleLegendKey('','#b98742',tr('Kopalnia','Mine')),castleLegendKey('','#4380a2',tr('Jaskinia','Cave'))]:[castleLegendKey('','#9d754a',tr(...pointChallenges[current].title))];
+      keys.push(castleLegendKey('✓',visitColor,tr('Odwiedzone miejsce','Place visited')));
+      if(current==='boars')keys.push(castleLegendKey('','#74717a',tr('Lokalizacja historyczna — niewymagana','Historical location — optional')));
+
+      if(current==='underground') {const note=document.createElement('li');note.textContent=tr('Trasy turystyczne; część działa sezonowo lub wymaga rezerwacji.','Tourist routes; some are seasonal or require booking.');note.className='mountain-legend-note';keys.push(note);}
+      byId('castle-legend-keys').replaceChildren(...keys);return;
+    }
+    if(isBliza()) {
+      const light=castleLegendKey('●','#df9c45',tr('Latarnia','Lighthouse'));
+      const passport=castleLegendKey('●','#df9c45',tr('Polska latarnia zaliczana do odznaki BLIZA','Polish lighthouse eligible for the BLIZA badge'));
+      passport.firstElementChild.style.border='2px solid #775320';
+      const visited=castleLegendKey('●','#8057b6',tr('Odwiedzona latarnia','Visited lighthouse'));
+      for (const key of [light,passport,visited]) key.firstElementChild.textContent='';
+      light.firstElementChild.style.border=visited.firstElementChild.style.border='1px solid #fff';
+      byId('castle-legend-keys').replaceChildren(light,passport,visited);return;
+    }
+    if(isBuildings()) {
+      const keys=Object.values(buildingCategories).map(({color,title})=>castleLegendKey('●',color,tr(...title)));
+      keys.push(castleLegendKey('✓',visitColor,tr('Odwiedzona budowla','Building visited')));
+      byId('castle-legend-keys').replaceChildren(...keys);return;
+    }
+    if(isMountains()) {
+      const groups=mountainExtent==='world'?['eight_thousand','training','scenic']:['polish_peak'];
+      const keys=groups.map(group=>castleLegendKey('▲',mountainCategories[group].color,tr(...mountainCategories[group].title)));
+      keys.push(castleLegendKey('✓',visitColor,tr('Zdobyty szczyt','Summit reached')));
+      for(const key of keys){key.firstElementChild.classList.add('mountain-marker-key');if(key.firstElementChild.textContent==='▲')key.firstElementChild.textContent='';}
+      if(mountainExtent==='world') {
+        const top=castleLegendKey('▲','#dca71d',tr('Najwyższe szczyty kontynentów','Highest continental summits'));top.firstElementChild.classList.add('mountain-marker-key');keys.push(top);
+        const variant=document.createElement('li');variant.className='mountain-legend-note';variant.textContent=tr('Europa: Mont Blanc (rosja w Azji). Australia / Oceania: Puncak Jaya i Góra Kościuszki (kontynentalna Australia).','Europe: Mont Blanc (russia is in Asia). Australia / Oceania: Puncak Jaya and Mount Kosciuszko (mainland Australia).');keys.push(variant);
+      }
+      const note=document.createElement('li');note.className='mountain-legend-note';
+      note.textContent=tr('Wejście może wymagać zezwolenia, przewodnika lub otwartego sezonu. Sprawdź aktualne zasady przed wyjazdem. Zestawienie: 03.12.2026.','Access may require a permit, guide or open season. Check current rules before travel. Catalogue checked: 3 December 2026.');keys.push(note);
+      if(mountainExtent==='world') {
+        const excluded=document.createElement('li');excluded.className='mountain-legend-note';
+        excluded.textContent=tr('Czo Oju i Sziszapangma pominięte ze względu na zamknięcie tybetańskich dróg dla zagranicznych wypraw w 2026 r.','Cho Oyu and Shishapangma are excluded because Tibetan routes were closed to foreign expeditions in 2026.');keys.push(excluded);
+      }
+
+      byId('castle-legend-keys').replaceChildren(...keys);
+      return;
+    }
+    const keys = castleExtent === 'world'
+      ? [castleLegendKey('♜','#276b82',tr('Zamek','Castle')),castleLegendKey('⬟','#bc5b4b',tr('Twierdza','Fortress'))]
+      : Object.values(castleCategories).map(({ glyph, color, title }) => castleLegendKey(glyph, color, tr(...title)));
     keys.push(castleLegendKey("✓", "#4b2883", tr("Odwiedzony zamek", "Visited castle")));
     byId("castle-legend-keys").replaceChildren(...keys);
   });
@@ -1922,7 +2312,7 @@
     if (open && !open.some((element) => element.contains(event.target))) setChallengePanel();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !detailVisible()) return;
+    if (!shortcutMatches(event,'close') || !detailVisible()) return;
     const open = toolbarPanels.find(([panel]) => !panel.hidden);
     if (!open) return;
     setChallengePanel();
@@ -1938,20 +2328,27 @@
   }
   for (const button of document.querySelectorAll("[data-extent]")) {
     button.addEventListener("click", () => {
-      if (extent === button.dataset.extent) return;
-      extent = button.dataset.extent;
+      if ((current==='dwarfs'?dwarfExtent:current==='underground'?undergroundExtent:isMountains()?mountainExtent:isCastles()?castleExtent:extent) === button.dataset.extent) return;
+      if(current==='dwarfs') {dwarfExtent=button.dataset.extent;openChallenge(current);return;}
+      if(current==='underground')undergroundExtent=button.dataset.extent;
+      else if(isMountains())mountainExtent=button.dataset.extent;
+      else if(isCastles()) {
+        castleExtent=button.dataset.extent;
+        // Recreate the optional raster source with the new coverage bounds.
+        if(map?.getLayer('challenge-castle-streets'))map.removeLayer('challenge-castle-streets');
+        if(map?.getSource('challenge-castle-streets'))map.removeSource('challenge-castle-streets');
+      }
+      else extent = button.dataset.extent;
+      lighthouseLimit=100;
       for (const option of document.querySelectorAll("[data-extent]")) {
         option.setAttribute("aria-pressed", String(option === button));
       }
       renderList();
       renderSelection();
-      showFeatures(extent === "poland");
+      setChallengePanel();
+      showFeatures(isPoints() || isMountains() || isCastles() || extent === "poland");
     });
   }
-  byId("challenge-search").addEventListener("input", (event) => {
-    lighthouseQuery = event.target.value;
-    renderList();
-  });
   byId("challenge-zoom-in").addEventListener("click", () => map?.zoomIn());
   byId("challenge-zoom-out").addEventListener("click", () => map?.zoomOut());
   new ResizeObserver(() => {

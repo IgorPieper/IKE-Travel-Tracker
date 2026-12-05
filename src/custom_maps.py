@@ -97,7 +97,21 @@ def validate_map(data):
             raise ValueError('Invalid marker category')
         marker_ids.add(marker['id'])
     for pin in data['pins']:
-        fields(pin, ('id', 'name', 'position', 'marker', 'views'), ('description', 'requirements', 'requiredChecks'))
+        fields(pin, ('id', 'name', 'position', 'marker', 'views'), ('description', 'requirements', 'requiredChecks', 'photo'))
+        if 'photo' in pin:
+            fields(pin['photo'], ('url',), ('caption',))
+            photo = pin['photo']
+            try:
+                address = urlsplit(photo['url'])
+                valid = (text(photo['url'], 4000, True) and address.scheme == 'https' and address.hostname
+                         and address.username is None and address.password is None
+                         and not any(c.isspace() for c in photo['url'])
+                         and text(photo.get('caption', ''), 500))
+                address.port
+            except (TypeError, ValueError):
+                valid = False
+            if not valid:
+                raise ValueError('Invalid photo: use an HTTPS image URL and optional caption')
         position, views, requirements = pin['position'], pin['views'], pin.get('requirements', [])
         items(views, 20, 1)
         items(requirements, 100)
@@ -323,7 +337,7 @@ def map_list(user_data):
             data = load_map(user_data, folder.name)
             preferences = card_preferences(user_data, data)
             result.append({'id': data['id'], 'name': data['name'], 'description': data.get('description', ''),
-                           'favorite': preferences['favorite'], 'icon': {key: preferences[key] for key in ('emoji', 'color')}})
+                           'author':data.get('author',''),'sources':data.get('sources',[]),'favorite': preferences['favorite'], 'icon': {key: preferences[key] for key in ('emoji', 'color')}})
         except (OSError, ValueError, TypeError, RecursionError):
             continue
     return sorted(result, key=lambda item: (not item['favorite'], item['name'].casefold()))

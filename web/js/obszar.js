@@ -11,6 +11,20 @@ const focusShowsSubregions = () => (areaFocus.area?.category === "panstwo" && ar
 const focusSearchCategory = () => focusShowsCountries() ? "panstwo" : focusShowsRegions() ? "rejon" : "miasto";
 const focusDetailedActive = () => Boolean(areaFocus.area && areaFocus.details && onlineEnabled("online_details"));
 const focusDistrictsVisible = () => Boolean(areaFocus.area?.is_capital && !focusDetailedActive());
+const focusNeighborsVisible = () => layout.limit_neighbors !== 'on';
+
+function focusContextPlace(feature) {
+  const props=feature?.properties;
+  if (!props?.id || !props.category) return null;
+  return { ...props, category:props.category, focusNeighbor:true };
+}
+
+function focusNeighborAt(position) {
+  if (!areaFocusActive() || !focusNeighborsVisible() || focusContains(position)) return null;
+  const features=areaFocus.area.visibleContext || areaFocus.area.outerContext;
+  const match=[...features].reverse().find(feature=>areaContainsPoint(feature.geometry,position));
+  return focusContextPlace(match);
+}
 
 function areaContainsPoint(geometry, position) {
   const [lon, lat] = position;
@@ -51,7 +65,8 @@ function updateFocusHint() {
   hint.hidden = false;
   if (areaFocus.loading) hint.textContent = tr("Wczytywanie obszaru…", "Loading area…");
   else if (areaFocus.error) hint.textContent = tr("Nie udało się wczytać obrysu. Wybierz inny obszar lub spróbuj ponownie.", "Could not load the boundary. Choose another area or try again.");
-  else if (areaFocus.selecting) hint.textContent = tr("Kliknij lewym przyciskiem obszar, który chcesz wyodrębnić. Escape anuluje wybór.", "Left-click an area to focus on it. Escape cancels selection.");
+  else if (areaFocus.selecting) hint.textContent = tr("Kliknij lewym przyciskiem obszar, który chcesz wyodrębnić.", "Left-click an area to focus on it.")+
+    (shortcutActive('close')?' '+shortcutKeyLabel('close')+tr(' anuluje wybór.',' cancels selection.'):'');
   else if (areaFocusActive()) { hint.textContent = ""; hint.hidden = true; }
   else return false;
   return true;
@@ -245,10 +260,16 @@ function syncFocusDetailMap() {
       paint: { "fill-color": statusColor(area.category, "id", "rgba(0,0,0,0)"), "fill-opacity": .18 } });
     areaFocus.rasterArea = area;
   }
-  if (enabled) {
-    cityMap.moveLayer("area-focus-streets");
-    cityMap.moveLayer("area-focus-status");
-  }
+}
+
+function syncFocusLayerOrder() {
+  const revision=typeof mapLayerRevision==='function'?mapLayerRevision(cityMap):0;
+  const detailed=focusDetailedActive();
+  if(areaFocus.layerOrderMap===cityMap && areaFocus.layerOrderRevision===revision && areaFocus.layerOrderDetailed===detailed)return;
+  const layers=[...(detailed?['area-focus-streets','area-focus-status']:[]),
+    'capital-district-hover','capital-district-lines','area-focus-mask','area-focus-context','area-focus-boundary'];
+  for(const id of layers)if(cityMap.getLayer(id))cityMap.moveLayer(id);
+  areaFocus.layerOrderMap=cityMap;areaFocus.layerOrderRevision=revision;areaFocus.layerOrderDetailed=detailed;
 }
 
 function consumeFocusSelection(place) {
@@ -271,6 +292,7 @@ function leaveAreaFocus() {
       cityMap.setMaxBounds(null);
       cityMap.setMinZoom(0);
       cityMap.jumpTo({ center: previous.center, zoom: previous.zoom });
+      syncWorldCameraBounds();
     }
   }
   syncAreaFocusUi();
@@ -313,7 +335,7 @@ function syncAreaFocusLayers() {
   if (!cityMap.getSource("area-focus-boundary")) {
     for (const source of ["area-focus-boundary", "area-focus-mask", "area-focus-context"]) cityMap.addSource(source, { type: "geojson", data: emptyFeatures() });
     cityMap.addLayer({ id: "area-focus-mask", type: "fill", source: "area-focus-mask", paint: { "fill-color": "#fff", "fill-opacity": 1, "fill-antialias": false } });
-    cityMap.addLayer({ id: "area-focus-context", type: "line", source: "area-focus-context", paint: { "line-color": "#c6c1ce", "line-width": .8, "line-opacity": .65 } });
+    cityMap.addLayer({ id: "area-focus-context", type: "line", source: "area-focus-context", paint: { "line-color": "#9c96a6", "line-width": .65, "line-opacity": .16 } });
     cityMap.addLayer({ id: "area-focus-boundary", type: "line", source: "area-focus-boundary", paint: { "line-color": "#765697", "line-width": 1.5 } });
     cityMap.addSource("capital-districts", {type: "geojson", data: emptyFeatures()});
     cityMap.addLayer({id: "capital-district-hover", type: "fill", source: "capital-districts", paint: {"fill-opacity": 0}});
@@ -326,8 +348,14 @@ function syncAreaFocusLayers() {
     cityMap.on("mouseleave", "capital-district-hover", () => { tooltip.hidden = true; });
   }
   const area = areaFocus.area;
+  const contextTheme=document.documentElement.dataset.theme==='dark'?'dark':'light';
+  if(areaFocus.contextPaintMap!==cityMap || areaFocus.contextPaintTheme!==contextTheme) {
+    cityMap.setPaintProperty('area-focus-context','line-opacity',contextTheme==='dark' ? .16 : .35);
+    areaFocus.contextPaintMap=cityMap;areaFocus.contextPaintTheme=contextTheme;
+  }
   syncFocusDetailMap();
-  for (const id of ["area-focus-mask", "area-focus-context", "area-focus-boundary"]) setLayerVisible(id, Boolean(area));
+  for (const id of ["area-focus-mask", "area-focus-boundary"]) setLayerVisible(id, Boolean(area));
+  setLayerVisible('area-focus-context',Boolean(area) && focusNeighborsVisible());
   const districts = area?.districts;
   if (areaFocus.renderedDistricts !== districts) {
     cityMap.getSource("capital-districts").setData(districts || emptyFeatures());
@@ -344,18 +372,19 @@ function syncAreaFocusLayers() {
     areaFocus.rendered = area;
   }
   const details = densityState();
-  const contextLevel = `${details.cities}:${details.villages}`;
+  const contextLevel = `${details.cities}:${details.villages}:${focusNeighborsVisible()}`;
   if (areaFocus.contextArea !== area || areaFocus.contextLevel !== contextLevel || areaFocus.contextRows !== savedRows) {
-    const features = area.outerContext.filter(({ properties }) => properties.kind !== "locality" ||
+    const features = !focusNeighborsVisible() ? [] : area.outerContext.filter(({ properties }) => properties.kind !== "locality" ||
       savedPlaces.has("miasto:" + properties.id) || (properties.id?.startsWith("simc:") ? details.villages : details.cities));
     cityMap.getSource("area-focus-context").setData({ type: "FeatureCollection", features });
+    area.visibleContext=features;
     area.contextPaths = features.map((feature) => projectedPolygon(feature.geometry));
     areaFocus.contextArea = area;
     areaFocus.contextLevel = contextLevel;
     areaFocus.contextRows = savedRows;
   }
   // Any subsequently loaded detail layers must stay beneath the isolation mask.
-  for (const id of ["capital-district-hover", "capital-district-lines", "area-focus-mask", "area-focus-context", "area-focus-boundary"]) cityMap.moveLayer(id);
+  syncFocusLayerOrder();
 }
 
 function drawAreaFocusOverlay() {
@@ -363,10 +392,10 @@ function drawAreaFocusOverlay() {
   const mask = new Path2D();
   mask.rect(-2000, -2000, 4000, 4000);
   mask.addPath(areaFocus.area.path);
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = themeMapColour("#fff");
   ctx.fill(mask, "evenodd");
-  ctx.strokeStyle = "#d5d0dc";
-  for (const path of areaFocus.area.contextPaths) ctx.stroke(path);
+  ctx.strokeStyle = document.documentElement.dataset.theme==='dark'?'rgba(156,150,166,.16)':'rgba(156,150,166,.35)';
+  if (focusNeighborsVisible()) for (const path of areaFocus.area.contextPaths) ctx.stroke(path);
   ctx.strokeStyle = "#765697";
   ctx.stroke(areaFocus.area.path);
   if (focusDistrictsVisible()) for (const path of areaFocus.area.districtPaths || []) ctx.stroke(path);
@@ -382,7 +411,7 @@ document.getElementById("area-focus-detail").addEventListener("change", (event) 
   if (pendingMapClick) { clearTimeout(pendingMapClick.timer); pendingMapClick = undefined; }
   lastRightMapClick = undefined;
   syncAreaFocusUi();
-  if (basemapReady) syncAreaFocusLayers();
+  if (basemapReady) syncPresetLayers();
 });
 document.getElementById("map-stage").addEventListener("pointerdown", (event) => {
   if (event.button !== 1) return;
@@ -409,9 +438,10 @@ document.addEventListener("atlas-online-change", () => {
   if (basemapReady) syncAreaFocusLayers();
 });
 document.addEventListener("atlas-language-change", syncAreaFocusUi);
+document.addEventListener('atlas-theme-change',()=>{if(basemapReady)syncAreaFocusLayers();});
 document.addEventListener("keydown", (event) => {
   if (document.querySelector("dialog[open]")) return;
-  if (event.key === "Escape" && (areaFocus.selecting || areaFocus.loading)) {
+  if (shortcutMatches(event,'close') && (areaFocus.selecting || areaFocus.loading)) {
     setAreaSelection(false);
     event.preventDefault();
     event.stopImmediatePropagation();

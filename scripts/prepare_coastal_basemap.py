@@ -27,7 +27,7 @@ def main():
     base = json.loads(gzip.decompress((maps/'podklad.json.gz').read_bytes()))
     rows = json.loads((maps/'mapa.json').read_bytes())
     capitals = json.loads(gzip.decompress((maps/'stolice.json.gz').read_bytes()))['features']
-    for code in ('PT','DZ','MC'):
+    for code in ('PT','DZ','MC','TR'):
         outline = (shape(next(f['geometry'] for f in capitals if f['properties']['country'] == code)) if code == 'MC'
                    else unary_union([shape(f['geometry']) for f in admin if f['properties']['iso_a2'] == code]))
         assert outline.is_valid and not outline.is_empty
@@ -39,7 +39,7 @@ def main():
     (maps/'mapa.json').write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     manifest_path = maps/'stolice-zrodla.json'
     manifest = json.loads(manifest_path.read_bytes())
-    manifest['coastline_alignment'] = {'date':'2026-11-26','countries':['PT','DZ','MC'],
+    manifest['coastline_alignment'] = {'date':'2026-12-04','countries':['PT','DZ','MC','TR'],
         'source':'Natural Earth administrative boundaries; geoBoundaries Monaco land quartiers',
         'note':'The ocean land mask follows country coastlines rather than simplified continent silhouettes.'}
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')

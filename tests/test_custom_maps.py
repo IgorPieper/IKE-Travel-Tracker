@@ -13,6 +13,15 @@ from src import atlas, custom_maps
 
 
 class CustomMapTests(unittest.TestCase):
+    def test_optional_photos_accept_https_images_and_reject_executable_or_local_urls(self):
+        for address in ('https://example.org/photo.webp', 'https://example.org/a.jpg?size=640'):
+            data=self.sample();data['pins'][0]['photo']={'url':address,'caption':'Example'}
+            self.assertEqual(custom_maps.validate_map(data)['pins'][0]['photo']['url'],address)
+        for address in ('javascript:alert(1)', 'file:///C:/private.jpg', '/photos/private.jpg',
+                        'https://name:password@example.org/a.jpg', 'data:image/svg+xml,<svg/>'):
+            data=self.sample();data['pins'][0]['photo']={'url':address}
+            with self.assertRaises(ValueError):custom_maps.validate_map(data)
+
     def sample(self):
         return json.loads((atlas.ROOT / 'data/templates/custom-map-template.json').read_text(encoding='utf-8'))
 

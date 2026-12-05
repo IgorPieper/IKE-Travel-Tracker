@@ -68,7 +68,7 @@ function photoPicker(container, owner, value, multiple = false) {
     if (!container.contains(event.target)) setEditing(false);
   }, { signal: events.signal });
   container.addEventListener("keydown", (event) => {
-    if (!multiple && editing && event.key === "Escape") {
+    if (!multiple && editing && shortcutMatches(event,'close')) {
       event.preventDefault();
       event.stopPropagation();
       setEditing(false, true);
@@ -162,3 +162,11 @@ function photoPicker(container, owner, value, multiple = false) {
   });
   render();
 }
+
+// Failed photos stay hidden; a later successful load restores a reused image.
+document.addEventListener("error", (event) => {
+  if (event.target instanceof HTMLImageElement) event.target.hidden = true;
+}, true);
+document.addEventListener("load", (event) => {
+  if (event.target instanceof HTMLImageElement) event.target.hidden = false;
+}, true);

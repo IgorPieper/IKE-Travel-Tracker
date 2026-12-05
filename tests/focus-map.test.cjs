@@ -185,3 +185,14 @@ test('zooming does not reset the detailed map toggle at higher levels',()=>{
   assert.equal(mapa.includes('resetHigherFocusDetail'),false);
   assert.equal(source.includes('function resetHigherFocusDetail'),false);
 });
+
+test('focus keeps its layer order while panning and rebuilds it only for new layers or detail mode',()=>{
+ let revision=1,detailed=false;const moves=[],state={};
+ const c=vm.createContext({areaFocus:state,focusDetailedActive:()=>detailed,mapLayerRevision:()=>revision,
+   cityMap:{getLayer:()=>true,moveLayer:id=>moves.push(id)}});
+ vm.runInContext(source.slice(source.indexOf('function syncFocusLayerOrder('),source.indexOf('function consumeFocusSelection(')),c);
+ c.syncFocusLayerOrder();assert.equal(moves.length,5);
+ for(let i=0;i<100;i++)c.syncFocusLayerOrder();assert.equal(moves.length,5);
+ revision++;c.syncFocusLayerOrder();assert.equal(moves.length,10);
+ detailed=true;c.syncFocusLayerOrder();assert.deepEqual(moves.slice(-7,-5),['area-focus-streets','area-focus-status']);
+});

@@ -73,7 +73,7 @@ const atlasNavigation = (() => {
   });
   document.addEventListener("pointerdown", (event) => { if (!nav.contains(event.target)) close(); });
   nav.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !overflow.hidden) { event.preventDefault(); close(true); }
+    if (shortcutMatches(event,'close') && !overflow.hidden) { event.preventDefault(); close(true); }
   });
   for (const event of ["atlas-settings-loaded", "atlas-language-change"]) document.addEventListener(event, sync);
   new ResizeObserver(sync).observe(header);
@@ -104,6 +104,7 @@ function renderNavigationSettings(section) {
       atlasNavigation.sync();
     });
     row.append(text, select);
+    addSettingDescription(row,tr('Wybiera miejsce przycisku: górny pasek, Więcej lub ukryty.','Places this button in the top bar, More menu, or hides it.'));
     section.append(row);
   }
 }

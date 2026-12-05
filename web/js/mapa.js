@@ -22,7 +22,7 @@ const defaultPresets = {
 };
 const layerLabels = { forests: ["Lasy", "Forests"], lakes: ["Jeziora", "Lakes"], rivers: ["Rzeki", "Rivers"],
   seas: ["Morza i oceany", "Seas and oceans"],
-  capitals: ["Czerwone obrysy stolic", "Red capital boundaries"], warnings: ["Ostrzeżenia dla państw", "Travel advisories"] };
+  capitals: ["Obrysy stolic", "Capital boundaries"], warnings: ["Ostrzeżenia dla państw", "Travel advisories"] };
 // Compact states are represented by their country boundary rather than local districts.
 const compactCountries = new Set("VA MC SM LI AD MT SG BH MV NR TV MH PW KN GD VC BB AG DM SC ST FM LC".split(" "));
 const presetLabel = (preset) => tr(preset.label, preset.english);
@@ -97,8 +97,9 @@ let planned = new Set();
 let markingsHidden = false;
 let pendingMapClick;
 let lastRightMapClick;
-const visitColor = "#b695e5";
-const planColor = "#f5c689";
+const defaultVisitColours = {visited_color: "#b695e5", planned_color: "#f5c689"};
+let visitColor = defaultVisitColours.visited_color;
+let planColor = defaultVisitColours.planned_color;
 let category = "panstwo";
 let activePreset = "countries";
 let cityMap;
@@ -229,8 +230,51 @@ function statusColor(category, field, fallback, formatId = (id) => id) {
   if (markingsHidden) return fallback;
   const rows = savedRows.filter((row) => row.kategoria === category && (areaFocusActive() || !isSavedPreset() || rowInSavedPreset(row)));
   const matches = (planning) => ["in", ["get", field], ["literal",
-    rows.filter((row) => (row.tryb === "plan") === planning).map((row) => formatId(row.id))]];
+    rows.filter((row) => usesPlannedColour(row) === planning).map((row) => formatId(row.id))]];
   return ["case", matches(false), visitColor, matches(true), planColor, fallback];
+}
+
+function usesPlannedColour(row) {
+  if (!row) return false;
+  const visits = [row, ...(row.kolejne_wizyty || [])];
+  const hasPlan = visits.some(visit => (visit.tryb ?? row.tryb) === 'plan');
+  const hasVisit = visits.some(visit => (visit.tryb ?? row.tryb) !== 'plan');
+  return hasPlan && (!hasVisit || layout.mixed_visits_planned_color === 'on');
+}
+
+function mapBorderColor(role) {
+  return layout[role+'_border_color'] || {birth:'#d5a522',residence:'#2682d9',important:'#26985c',capital:'#c33e4f'}[role];
+}
+
+function refreshMapColours() {
+  syncVisitColours();
+  paintVisits();paintCityPins();paintRegions();syncVisitedCountries();
+  for(const [id,planning] of [['visited-pin',false],['planned-pin',true]]) {
+    if(cityMap?.hasImage(id))cityMap.updateImage(id,pinImage(visitPinColour(planning)));
+  }
+  for(const id of [visitedPlaceLayer,visitedRegionLayer,visitedCountryLayer]) {
+    if(cityMap?.getLayer(id))cityMap.setPaintProperty(id,'fill-outline-color',visitPinColour());
+  }
+  if (cityMap?.getLayer(capitalLayer)) cityMap.setPaintProperty(capitalLayer,'line-color',mapBorderColor('capital'));
+  if (cityMap?.hasImage('capital-pin')) cityMap.updateImage('capital-pin',pinImage(mapBorderColor('capital')));
+  document.documentElement.style.setProperty('--capital-border-color',mapBorderColor('capital'));
+  if(typeof personalPlacesChanged==='function')personalPlacesChanged();
+  scheduleDraw();
+}
+
+function syncVisitColours() {
+  visitColor=layout.visited_color || defaultVisitColours.visited_color;
+  planColor=layout.planned_color || defaultVisitColours.planned_color;
+  document.documentElement.style.setProperty('--visited-colour',visitColor);
+  document.documentElement.style.setProperty('--planned-colour',planColor);
+  document.documentElement.style.setProperty('--visited-border-colour',visitPinColour());
+  document.documentElement.style.setProperty('--planned-border-colour',visitPinColour(true));
+}
+
+function visitPinColour(planning=false) {
+  const colour=planning?planColor:visitColor;
+  if(colour.toLowerCase()===defaultVisitColours[planning?'planned_color':'visited_color'])return planning?'#ba7428':'#8057b6';
+  return '#'+colour.slice(1).match(/../g).map(channel=>Math.round(parseInt(channel,16)*.75).toString(16).padStart(2,'0')).join('');
 }
 
 function paintVisits() {
@@ -271,8 +315,10 @@ function syncVisitedCountries() {
 function syncCapitalOutlines() {
   if (!cityMap?.getLayer(capitalLayer)) return;
   const ids = savedRows.filter((row) => row.kategoria === "miasto" && rowInSavedPreset(row)).map((row) => row.id);
-  cityMap.setFilter(capitalLayer, isSavedPreset() && !areaFocusActive()
-    ? ["in", ["get", "division_id"], ["literal", ids]] : null);
+  const filter = areaFocusActive() && areaFocus.area.country ? ["==",["get","country"],areaFocus.area.country]
+    : isSavedPreset() && !areaFocusActive() ? ["in", ["get", "division_id"], ["literal", ids]] : null;
+  cityMap.setFilter(capitalLayer, filter);
+  if(cityMap.getLayer('area-capital-fill'))cityMap.setFilter('area-capital-fill',filter);
 }
 
 function paintRegions() {
@@ -318,7 +364,7 @@ function loadRegions() {
       filter: ["==", ["get", "level"], "subregion"],
       paint: { "fill-color": "#fff", "fill-opacity": 0.7, "fill-outline-color": "#797084" } }, visitedCountryLayer);
     cityMap.addLayer({ id: visitedRegionLayer, type: "fill", source: "admin-regions",
-      paint: { "fill-color": "#b695e5", "fill-opacity": 0.7, "fill-outline-color": "#8057b6" } }, visitedPlaceLayer);
+      paint: { "fill-color": visitColor, "fill-opacity": 0.7, "fill-outline-color": visitPinColour() } }, visitedPlaceLayer);
     paintRegions();
     syncPresetLayers();
     updateSidebar();
@@ -408,7 +454,7 @@ function paintCityPins() {
       : village ? "visited-village-pins"
         : row.id.startsWith("prg:") ? "visited-polish-city-pins" : "visited-city-pins";
     features.push({ type: "Feature", geometry: { type: "Point", coordinates: position },
-      properties: { id: row.id, name: row.nazwa, pinLayer, planned: row.tryb === "plan" } });
+      properties: { id: row.id, name: row.nazwa, pinLayer, planned: usesPlannedColour(row) } });
   }
   source.setData({ type: "FeatureCollection", features });
 }
@@ -503,6 +549,28 @@ function currentWorldOutlineLevel() {
   return worldOutlineLevel(cityMap ? cityMap.getZoom() : Math.log2(view.zoom), layout.map_simple === 'on');
 }
 
+function worldOutlineKey(level=currentWorldOutlineLevel()) {
+  return level+(layout.hide_antarctica==='on'?':no-antarctica':'');
+}
+function visibleWorldOutlines(data) {
+  if(layout.hide_antarctica!=='on')return data;
+  const country=places.panstwo.find(place=>place.code==='AQ')?.id;
+  return {
+    countries:{...data.countries,features:data.countries.features.filter(feature=>feature.properties.country_id!==country)},
+    continents:{...data.continents,features:data.continents.features.filter(feature=>feature.properties.id!=='antarctica')},
+  };
+}
+function worldPlaceVisible(place) {
+  return layout.hide_antarctica!=='on' || place.code!=='AQ' && place.id!=='antarctica';
+}
+
+function syncWorldCameraBounds() {
+  if (!cityMap || areaFocusActive()) return;
+  // MapLibre wraps both exact ±180° endpoints to the same x (a zero-width range).
+  if(layout.hide_antarctica==='on')cityMap.setMaxBounds([[-179.999999,-60],[179.999999,85.051129]]);
+  else if(cityMap.getMaxBounds())cityMap.setMaxBounds(null);
+}
+
 function loadWorldOutlines(level) {
   if (!worldOutlineRequests.has(level)) {
     const urls = level === 'detail' ? ['/api/podklad?kind=country', '/kontynenty-obrysy.json']
@@ -515,25 +583,25 @@ function loadWorldOutlines(level) {
 }
 
 async function syncWorldOutlines() {
-  const level = currentWorldOutlineLevel();
-  const needsMap = basemapReady && worldOutlineApplied !== level;
-  const needsFallback = !hasInteractiveMap() && fallbackOutlineApplied !== level;
+  const level = currentWorldOutlineLevel(),key=worldOutlineKey(level);
+  const needsMap = basemapReady && worldOutlineApplied !== key;
+  const needsFallback = !hasInteractiveMap() && fallbackOutlineApplied !== key;
   if (!needsMap && !needsFallback) return;
   try {
-    const data = await loadWorldOutlines(level);
+    const data = visibleWorldOutlines(await loadWorldOutlines(level));
     // A late response must not overwrite a newer zoom or checkbox choice.
-    if (level !== currentWorldOutlineLevel()) return;
-    if (basemapReady && worldOutlineApplied !== level) {
+    if (key !== worldOutlineKey()) return;
+    if (basemapReady && worldOutlineApplied !== key) {
       cityMap.getSource('basemap').setData(data.countries);
       cityMap.getSource('continents').setData(data.continents);
-      worldOutlineApplied = level;
+      worldOutlineApplied = key;
     }
-    if (!hasInteractiveMap() && fallbackOutlineApplied !== level) {
+    if (!hasInteractiveMap() && fallbackOutlineApplied !== key) {
       const countries = new Map(data.countries.features.map((f) => [f.properties.country_id, f.geometry]));
       const continents = new Map(data.continents.features.map((f) => [f.properties.id, f.geometry]));
       for (const place of places.panstwo) if (countries.has(place.id)) place.path = projectedPolygon(countries.get(place.id));
       for (const place of places.kontynent) if (continents.has(place.id)) place.path = projectedPolygon(continents.get(place.id));
-      fallbackOutlineApplied = level;
+      fallbackOutlineApplied = key;
       scheduleDraw();
     }
   } catch (error) { console.error(error); }
@@ -575,7 +643,7 @@ function capitalLocations() {
 
 function capitalPointData() {
   return { type: "FeatureCollection", features: capitalLocations().map((place) => ({
-    type: "Feature", properties: { id: place.id, name: place.name, hasOutline: capitalOutlines.has(place.id) },
+    type: "Feature", properties: { id: place.id, name: place.name, country: place.country, hasOutline: capitalOutlines.has(place.id) },
     geometry: { type: "Point", coordinates: place.getPosition() },
   })) };
 }
@@ -680,6 +748,7 @@ function updatePresetDistanceWarnings() {
 
 function syncPresetLayers() {
   const focused = areaFocusActive();
+  const detailedFocus = focused && focusDetailedActive();
   const details = densityState();
   const onlyMajor = activePreset === "major" && !focused && details.major;
   const onlyCapitals = activePreset === "capital-cities" && !focused;
@@ -704,9 +773,9 @@ function syncPresetLayers() {
     [continentFillLayer]: activePreset === "continents" && !focused,
     [continentOutlineLayer]: activePreset === "continents" && !focused,
     [warningLayer]: !focused && visibility.warnings && !visited && activePreset !== "continents",
-    [capitalLayer]: visibility.capitals && (onlyMajor || onlyCapitals || showCities || visited || focusShowsRegions()),
-    "area-capital-fill": onlyCapitals || (focused && focusShowsRegions()),
-    "area-capital-pins": onlyCapitals || (focused && focusShowsRegions()),
+    [capitalLayer]: !detailedFocus && visibility.capitals && (onlyMajor || onlyCapitals || showCities || visited || focusShowsRegions()),
+    "area-capital-fill": !detailedFocus && (onlyCapitals || (focused && focusShowsRegions())),
+    "area-capital-pins": !detailedFocus && (onlyCapitals || (focused && focusShowsRegions())),
     [regionLayer]: showRegions,
     [subregionLayer]: wantedSubregions && (focused && focusShowsRegions() ? details.regions : details.subregions),
     [visitedRegionLayer]: visited || wantedRegions || wantedSubregions,
@@ -737,7 +806,7 @@ function syncPresetLayers() {
     ...(focusShowsSubregions() && areaFocus.area.category === "rejon" ? [["==", ["get", "parent_id"], areaFocus.area.id]] : [])]);
   if (cityMap.getLayer("area-capital-pins")) {
     cityMap.setLayerZoomRange("area-capital-pins", 0, cityZoom);
-    cityMap.setFilter("area-capital-pins", null);
+    cityMap.setFilter("area-capital-pins", focused ? ["==",["get","country"],areaFocus.area.country || ""] : null);
   }
   if (cityMap.getLayer(capitalLayer)) cityMap.setLayerZoomRange(capitalLayer, onlyCapitals ? 0 : 4, 24);
   for (const [id, minimum] of [[regionLayer, renderZoom("regions")], [subregionLayer, renderZoom(focused && focusShowsRegions() ? "regions" : "subregions")], [polishCityLayer, renderZoom("cities")], [cityLayer, renderZoom("cities")],
@@ -1036,7 +1105,7 @@ function updateCityView(collect = false) {
     byId("map-hint").textContent = isSavedPreset()
       ? activePreset === "visited-only" ? tr("Wyświetlane są tylko odwiedzone miejsca.", "Only visited places are shown.")
         : activePreset === "planned-only" ? tr("Wyświetlane są tylko zaplanowane miejsca.", "Only planned places are shown.")
-          : tr("Fioletowe miejsca są odwiedzone, pomarańczowe są w planach.", "Purple places are visited. Orange places are planned.")
+          : tr("Kolory oznaczają miejsca odwiedzone i zaplanowane. Sprawdź legendę.", "Colours show visited and planned places. See the legend.")
       : activePreset === "subregions" ? tr("Kliknij podregion, aby otworzyć jego szczegóły.", "Click a subregion to open its details.")
         : adminRegions.size ? tr("Kliknij lewym przyciskiem rejon, aby otworzyć jego szczegóły.", "Left-click a region to open its details.")
         : tr("Wczytywanie granic rejonów…", "Loading region boundaries…");
@@ -1265,8 +1334,8 @@ async function openCityMap() {
   }));
   // HTTP validation reuses cached geography and detects coastline updates.
   const outlineLevel = currentWorldOutlineLevel();
-  const geography = await loadWorldOutlines(outlineLevel);
-  worldOutlineApplied = outlineLevel;
+  const geography = visibleWorldOutlines(await loadWorldOutlines(outlineLevel));
+  worldOutlineApplied = worldOutlineKey(outlineLevel);
   cityMap = new maplibregl.Map({
     container: cityContainer,
     center: cityPosition(view.x, view.y),
@@ -1309,6 +1378,7 @@ async function openCityMap() {
     },
   });
   cityMap.touchZoomRotate.disableRotation();
+  registerThemedMap(cityMap);
   cityMap.boxZoom.disable();
   cityMap.doubleClickZoom.disable();
   cityMap.on("load", () => {
@@ -1326,17 +1396,17 @@ async function openCityMap() {
       paint: { "fill-color": "#fff", "fill-outline-color": "#8a8194" } }, "river-2");
     addVillageMarkers(villageSource);
     cityMap.addLayer({ id: visitedCountryLayer, type: "fill", source: "basemap",
-      paint: { "fill-color": "#b695e5", "fill-opacity": 0.45, "fill-outline-color": "#8057b6" } }, "river-2");
+      paint: { "fill-color": visitColor, "fill-opacity": 0.45, "fill-outline-color": visitPinColour() } }, "river-2");
     syncVisitedCountries();
     cityMap.addSource(visitedPlaceLayer, { type: "geojson", data: emptyFeatures(), maxzoom: 14, tolerance: 0 });
     cityMap.addLayer({ id: visitedPlaceLayer, type: "fill", source: visitedPlaceLayer,
-      paint: { "fill-color": "#b695e5", "fill-outline-color": "#8057b6" } }, "river-2");
+      paint: { "fill-color": visitColor, "fill-outline-color": visitPinColour() } }, "river-2");
     cityMap.addSource(visitedCitiesSource, {
       type: "geojson", data: { type: "FeatureCollection", features: [] },
     });
-    cityMap.addImage("visited-pin", pinImage("#8057b6"), { pixelRatio: 2 });
-    cityMap.addImage("planned-pin", pinImage("#ba7428"), { pixelRatio: 2 });
-    cityMap.addImage("capital-pin", pinImage("#c33e4f"), { pixelRatio: 2 });
+    cityMap.addImage("visited-pin", pinImage(visitPinColour()), { pixelRatio: 2 });
+    cityMap.addImage("planned-pin", pinImage(visitPinColour(true)), { pixelRatio: 2 });
+    cityMap.addImage("capital-pin", pinImage(mapBorderColor('capital')), { pixelRatio: 2 });
     const pinLayout = { "icon-image": ["case", ["get", "planned"], "planned-pin", "visited-pin"],
       "icon-anchor": "bottom", "icon-allow-overlap": true };
     Object.entries(pinZoom).forEach(([id, zoom]) => cityMap.addLayer({
@@ -1353,9 +1423,10 @@ async function openCityMap() {
     cityMap.addLayer({ id: "area-capital-pins", type: "symbol", source: "area-capital-points", maxzoom: cityZoom,
       layout: { visibility: "none", "icon-image": "capital-pin", "icon-anchor": "bottom", "icon-allow-overlap": true } });
     cityMap.addLayer({ id: capitalLayer, type: "line", source: capitalLayer, minzoom: 4,
-      paint: { "line-color": "#c33e4f", "line-width": 1.4 } });
+      paint: { "line-color": mapBorderColor('capital'), "line-width": 1.4 } });
     syncCapitalOutlines();
     basemapReady = true;
+    syncWorldCameraBounds();
     if(typeof syncPersonalBorders==='function')syncPersonalBorders();
     syncWorldOutlines();
     syncPresetLayers();
@@ -1419,15 +1490,6 @@ async function openCityMap() {
     if (continentId) return continentsById.get(continentId);
     return places.panstwo.find((place) => place.id === countryId);
   };
-  cityMap.on("mousemove", landLayers, (event) => {
-    const place = landPlace(event.features);
-    showHover(place, event.point.x, event.point.y);
-    cityMap.getCanvas().style.cursor = place ? "pointer" : "";
-  });
-  cityMap.on("mouseleave", landLayers, () => {
-    showHover(null);
-    cityMap.getCanvas().style.cursor = "";
-  });
   cityMap.on("error", (event) => {
     console.error(event.error);
     if (event.sourceId === "world-water") {
@@ -1438,36 +1500,10 @@ async function openCityMap() {
   });
   const cityLayers = [polishCityLayer, polishMajorLayer, cityLayer, majorCityLayer, villageLayer,
     overviewCities, overviewVillages, markerLayer(villageSource), markerLayer(overviewVillages), visitedPlaceLayer, "area-capital-fill"];
-  cityMap.on("mousemove", cityLayers, (event) => {
-    const place = cityFromFeature(event.features.find(eligibleCityFeature));
-    if (place) showHover(place, event.point.x, event.point.y);
-    cityMap.getCanvas().style.cursor = place ? "pointer" : "";
-  });
-  cityMap.on("mouseleave", cityLayers, () => {
-    showHover(null);
-    cityMap.getCanvas().style.cursor = "";
-  });
   const regionLayers = [regionLayer, subregionLayer, visitedRegionLayer];
-  cityMap.on("mousemove", regionLayers, (event) => {
-    const place = adminRegions.get(event.features[0].properties.id);
-    showHover(place, event.point.x, event.point.y);
-    cityMap.getCanvas().style.cursor = place ? "pointer" : "";
-  });
-  cityMap.on("mouseleave", regionLayers, () => {
-    showHover(null);
-    cityMap.getCanvas().style.cursor = "";
-  });
-  cityMap.on("mousemove", pinLayers, (event) => {
-    const { id, name } = event.features[0].properties;
-    showHover(capitalOutlines.get(id) || capitalRecords.get(id) || { id, category: "miasto", name }, event.point.x, event.point.y);
-    cityMap.getCanvas().style.cursor = "pointer";
-  });
-  cityMap.on("mouseleave", pinLayers, () => {
-    showHover(null);
-    cityMap.getCanvas().style.cursor = "";
-  });
   function placeAt(event) {
-    if (!focusContains(event.lngLat.wrap().toArray())) return {};
+    const position=event.lngLat.wrap().toArray();
+    if (!focusContains(position)) return {place:focusNeighborAt(position)};
     const layers = [...cityLayers, ...pinLayers, ...regionLayers, ...landLayers]
       .filter((layer) => cityMap.getLayer(layer) && cityMap.getLayoutProperty(layer, "visibility") !== "none");
     const features = cityMap.queryRenderedFeatures(mapQueryPoint(event.point), { layers });
@@ -1486,6 +1522,12 @@ async function openCityMap() {
     if (region) return { place: adminRegions.get(region.properties.id) };
     return { place: landPlace(features) };
   }
+  cityMap.on("mousemove", event => {
+    const place=placeAt(event).place;
+    showHover(place,event.point.x,event.point.y);
+    cityMap.getCanvas().style.cursor=place ? "pointer" : "";
+  });
+  cityMap.on("mouseout",()=>showHover(null));
   cityMap.on("click", (event) => {
     selectMapPlace(event.originalEvent, placeAt(event).place, event.lngLat.wrap().toArray());
   });
@@ -1525,29 +1567,37 @@ function geographicDistance([lon1, lat1], [lon2, lat2]) {
   return 12742000 * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
-function updateMapScale() {
-  const stage = byId("map-stage");
+function updateDistanceScale(stage, pointAt, bar, label) {
   const width = stage.clientWidth;
   const height = stage.clientHeight;
   if (!width || !height) return;
-  const usingCityMap = hasInteractiveMap();
   const pixels = Math.min(110, width / 2);
-  const pointAt = (x) => usingCityMap
-    ? cityMap.unproject([x, height / 2]).toArray()
-    : cityPosition(...world(x, height / 2));
   const distance = geographicDistance(pointAt((width - pixels) / 2), pointAt((width + pixels) / 2));
   if (!Number.isFinite(distance) || distance <= 0) return;
   const magnitude = 10 ** Math.floor(Math.log10(distance));
   const mark = magnitude * (distance >= 5 * magnitude ? 5 : distance >= 2 * magnitude ? 2 : 1);
   const formatter = scaleNumbers[document.documentElement.lang] || scaleNumbers.en;
   const scaleText = mark >= 1000 ? formatter.format(mark / 1000) + " km" : formatter.format(mark) + " m";
-  if (byId("scale-distance").textContent !== scaleText) byId("scale-distance").textContent = scaleText;
-  byId("scale-bar").style.width = Math.round(pixels * mark / distance) + "px";
+  if (label.textContent !== scaleText) label.textContent = scaleText;
+  bar.style.width = Math.round(pixels * mark / distance) + "px";
+}
+
+function updateMapScale() {
+  const stage = byId("map-stage");
+  const usingCityMap = hasInteractiveMap();
+  const pointAt = (x) => usingCityMap
+    ? cityMap.unproject([x, stage.clientHeight / 2]).toArray()
+    : cityPosition(...world(x, stage.clientHeight / 2));
+  updateDistanceScale(stage, pointAt, byId("scale-bar"), byId("scale-distance"));
 }
 
 function keepInBounds() {
   view.x = Math.min(1000, Math.max(0, view.x));
   view.y = Math.min(520, Math.max(0, view.y));
+  if (layout.hide_antarctica==='on' && !areaFocusActive() && scale()>0) {
+    const bottom=project(0,-60)[1],half=size().h/(2*scale());
+    view.y=Math.min(view.y,Math.max(0,bottom-half));
+  }
 }
 
 function project(lon, lat) {
@@ -1590,10 +1640,8 @@ function draw() {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  if (visibility.seas) {
-    ctx.fillStyle = mapColors.lake;
-    ctx.fillRect(0, 0, w, h);
-  }
+  ctx.fillStyle = themeMapColour(visibility.seas ? mapColors.lake : '#fff');
+  ctx.fillRect(0, 0, w, h);
   ctx.save();
   ctx.translate(left, top);
   ctx.scale(s, s);
@@ -1602,13 +1650,13 @@ function draw() {
   const continents = activePreset === "continents" && !areaFocusActive();
   const visited = isSavedPreset() && !areaFocusActive();
   if (!continents && visibility.seas) {
-    ctx.fillStyle = "#fff";
-    for (const place of places.panstwo) ctx.fill(place.path, "evenodd");
+    ctx.fillStyle = themeMapColour('#fff');
+    for (const place of places.panstwo.filter(worldPlaceVisible)) ctx.fill(place.path, "evenodd");
   }
   if (continents) {
-    for (const place of places.kontynent) {
-      ctx.fillStyle = !markingsHidden && continents && marked.has(key(place)) ? visitColor
-        : !markingsHidden && continents && planned.has(key(place)) ? planColor : "#fff";
+    for (const place of places.kontynent.filter(worldPlaceVisible)) {
+      ctx.fillStyle = !markingsHidden && (marked.has(key(place)) || planned.has(key(place)))
+        ? usesPlannedColour(savedPlaces.get(key(place))) ? planColor : visitColor : themeMapColour('#fff');
       ctx.fill(place.path, "evenodd");
       if (continents) {
         ctx.strokeStyle = "#8b8498";
@@ -1616,7 +1664,7 @@ function draw() {
       }
     }
   }
-  for (const place of continents ? [] : places.panstwo) {
+  for (const place of continents ? [] : places.panstwo.filter(worldPlaceVisible)) {
     const countryStatus = activePreset === "countries" || visited || (activePreset === "regions" && compactCountries.has(place.code));
     const active = !markingsHidden && !areaFocusActive() && countryStatus && marked.has(key(place))
       && (!visited || rowInSavedPreset({ kategoria: "panstwo", tryb: "" }));
@@ -1624,10 +1672,11 @@ function draw() {
       && (!visited || rowInSavedPreset({ kategoria: "panstwo", tryb: "plan" }));
     const warning = visibility.warnings && !visited && warningCountries.has(place.code);
     if (active || inPlans || place === hovered || warning) {
-      ctx.fillStyle = active ? visitColor : inPlans ? planColor : place === hovered ? "#eee5fb" : "#fae1e6";
+      ctx.fillStyle = active || inPlans ? usesPlannedColour(savedPlaces.get(key(place))) ? planColor : visitColor
+        : place === hovered ? "#eee5fb" : themeMapColour('#fae1e6');
       ctx.fill(place.path, "evenodd");
     }
-    ctx.strokeStyle = active ? "#8057b6" : "#8b8498";
+    ctx.strokeStyle = active ? visitPinColour(usesPlannedColour(savedPlaces.get(key(place)))) : "#8b8498";
     ctx.stroke(place.path);
   }
   drawAreaFocusOverlay();
@@ -1642,11 +1691,12 @@ function scheduleDraw() {
 }
 
 function findAt(x, y) {
-  if (!focusContains(cityPosition(...world(x, y)))) return null;
+  const position=cityPosition(...world(x,y));
+  if (!focusContains(position)) return focusNeighborAt(position);
   const [px, py] = world(x, y);
   ctx.save();
   ctx.resetTransform();
-  const hit = (place) => ctx.isPointInPath(place.path, px, py, "evenodd");
+  const hit = (place) => worldPlaceVisible(place) && ctx.isPointInPath(place.path, px, py, "evenodd");
   const place = (activePreset === "continents" && !areaFocusActive() ? places.kontynent : places.panstwo).find(hit);
   ctx.restore();
   return place;
@@ -1655,7 +1705,7 @@ function findAt(x, y) {
 function showHover(place, x, y) {
   if (place && areaFocusActive() && Number.isFinite(x) && Number.isFinite(y)) {
     const position = hasInteractiveMap() ? cityMap.unproject([x, y]).wrap().toArray() : cityPosition(...world(x, y));
-    if (!focusContains(position)) place = null;
+    if (!focusContains(position) && !place.focusNeighbor) place = null;
   }
   if (hovered !== place) {
     hovered = place;
@@ -1784,6 +1834,7 @@ function mapQueryPoint(point) {
 function selectMapPlace(event, place, position) {
   if (event.button !== 0) return;
   if (placePinAt(event, position)) return;
+  if (place?.focusNeighbor) { selectFocusArea(place); return; }
   if (focusDetailedActive()) {
     if (areaFocus.selecting && place) consumeFocusSelection(place);
     return;
@@ -2016,15 +2067,7 @@ function queuePlaceClick(place, select) {
     pendingMapClick.select();
     pendingMapClick = undefined;
   }
-  if (savedPlaces.has(key(place))) {
-    select();
-    return;
-  }
-  const timer = setTimeout(() => {
-    pendingMapClick = undefined;
-    select();
-  }, 550);
-  pendingMapClick = { key: key(place), timer, select };
+  select();
 }
 
 function cancelPlaceClick(place) {
@@ -2075,6 +2118,7 @@ function bindUncertainDate(date, checkbox, prefix) {
 }
 
 function updateUncertainDateLabels() {
+  for(const text of document.querySelectorAll("[data-repeat-status]"))text.textContent=tr("Zaplanowane","Planned");
   for (const label of document.querySelectorAll(".visit-arrival-label")) label.textContent = tr("Data przyjazdu", "Arrival date");
   for (const label of document.querySelectorAll(".visit-departure-label")) label.textContent = tr("Data odjazdu", "Departure date");
   for (const text of document.querySelectorAll("[data-uncertain-date-label]")) text.textContent = tr("Około", "Approximate");
@@ -2085,6 +2129,7 @@ function readVisitDates(container) {
   return [...container.querySelectorAll('input[type="date"][data-visit-id]')].map((date) => ({
     id: date.dataset.visitId, data: date.value, data_niepewna: date.uncertaintyInput.checked,
     data_konca: date.departureInput?.value || "", data_konca_niepewna: date.departureInput?.uncertaintyInput.checked || false,
+    ...(date.modeExplicit?{tryb:date.modeInput.checked?"plan":""}:{}),
   }));
 }
 
@@ -2130,7 +2175,7 @@ function visitDateField(date, labelText, approximate, labelClass) {
   return field;
 }
 
-function appendVisitDate({ id = crypto.randomUUID(), data = "", data_niepewna = "", data_konca = "", data_konca_niepewna = "" } = {}, container = placeVisitDates, addButton = addPlaceVisit) {
+function appendVisitDate({ id = crypto.randomUUID(), data = "", data_niepewna = "", data_konca = "", data_konca_niepewna = "", tryb } = {}, container = placeVisitDates, addButton = addPlaceVisit) {
   const row = document.createElement("div");
   row.className = "place-return-visit";
   const pair = document.createElement("div");
@@ -2159,7 +2204,12 @@ function appendVisitDate({ id = crypto.randomUUID(), data = "", data_niepewna = 
     addButton.disabled = false;
     addButton.focus();
   });
-  row.append(pair, remove);
+  const planningLabel=document.createElement('label');planningLabel.className='repeat-visit-planning';
+  const planning=document.createElement('input');planning.type='checkbox';planning.checked=tryb==='plan' || tryb===undefined && container===placeVisitDates && placePlanned.checked;
+  const planningText=document.createElement('span');planningText.textContent=tr('Zaplanowane','Planned');planningText.dataset.repeatStatus='';planningLabel.append(planning,planningText);
+  date.modeInput=planning;date.modeExplicit=tryb!==undefined;date.required=!planning.checked;
+  planning.addEventListener('change',()=>{date.modeExplicit=true;date.required=!planning.checked;});
+  row.append(pair, planningLabel, remove);
   container.append(row);
   addButton.disabled = container.childElementCount >= 100;
   return date;
@@ -2196,6 +2246,10 @@ async function openPlace(place, { planning = false, focus = false, fromJournal =
   if (!ready) return;
   if (!fromJournal && consumeFocusSelection(place)) return;
   if (editedPlace && key(editedPlace.place) === key(place)) {
+    if (planning && !placePlanned.checked) {
+      placePlanned.checked = true;
+      savePlacePlanning();
+    }
     if (focus) byId("place-details-title").focus({ preventScroll: true });
     return;
   }
@@ -2620,6 +2674,19 @@ placeRemove.addEventListener("click", () => {
 async function saveVisit(place, change) {
   const {personal,...visitChange}=change;
   status.textContent = "";
+  const previousRows = savedRows;
+  const previous = savedPlaces.get(key(place));
+  const optimistic = !(change.tylko_nowe && previous) && (!previous || !change.odwiedzone || (previous.tryb === 'plan') !== Boolean(change.planowane));
+  let confirmed = false;
+  if (optimistic) {
+    const rows = savedRows.filter(row => row.kategoria !== place.category || row.id !== place.id);
+    if (change.odwiedzone) rows.push({...previous,kategoria:place.category,id:place.id,nazwa:place.name,
+      panstwo_id:place.country,tryb:change.planowane?'plan':'',...Object.fromEntries(
+        ['data','data_niepewna','data_konca','data_konca_niepewna','ocena','notatka','zdjecia','kolejne_wizyty']
+          .filter(field => change[field] !== undefined).map(field => [field,change[field]]))});
+    readMarked(rows);
+    scheduleDraw();
+  }
   try {
     const rows = await request("/api/odwiedzone", {
       method: "POST",
@@ -2628,6 +2695,7 @@ async function saveVisit(place, change) {
         pozycja: change.odwiedzone ? place.getPosition?.() || undefined : undefined, ...visitChange }),
     });
     readMarked(rows);
+    confirmed = true;
     if(personal)await savePersonalPlace(place,personal);
     visitUpdates?.postMessage("updated");
     showHover(null);
@@ -2635,6 +2703,7 @@ async function saveVisit(place, change) {
     scheduleDraw();
     return true;
   } catch {
+    if (optimistic && !confirmed) { readMarked(previousRows); updateSidebar(); scheduleDraw(); }
     status.textContent = tr("Zapis CSV się nie powiódł. Zamknij plik w edytorze i spróbuj ponownie.", "Could not save the CSV. Close it in your editor and try again.");
     return false;
   }
@@ -2803,8 +2872,22 @@ function openVisibilitySettings(parkLayersOnly = false) {
   if (!ready) return;
   setToolbarPanel(null);
   visibilityDialog.classList.toggle("park-layer-options", parkLayersOnly);
+  syncCustomizeTheme();
   visibilityDialog.showModal();
 }
+function syncCustomizeTheme() {
+  const button=byId('customize-dark-mode');
+  if(button.disabled!==!ready)button.disabled=!ready;
+  const pressed=String(layout.dark_mode==='on');
+  if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+}
+byId('customize-dark-mode').addEventListener('click',()=>{
+  if(!ready)return;
+  saveLayout('dark_mode',layout.dark_mode==='on'?'off':'on');
+  applyTheme(layout.dark_mode==='on');
+  syncMainSettings();
+});
+document.addEventListener('atlas-theme-change',syncCustomizeTheme);
 
 byId("open-visibility-settings").addEventListener("click", () => openVisibilitySettings());
 byId("close-visibility-settings").addEventListener("click", () => visibilityDialog.close());
@@ -2907,7 +2990,7 @@ function syncLanguageOptions() {
   }
   languageSelect.value = value;
 }
-let layout = { language: "en", sidebar: "auto", online_details: "on", achievement_notifications: "on", editor_auto_close: "on" };
+let layout = { language: "en", sidebar: "auto", dark_mode: "on", online_details: "on", achievement_notifications: "on", editor_auto_close: "on", mixed_visits_planned_color: "off" };
 const renderDistanceInputs = new Map();
 for (const kind of ["regions", "subregions", "cities", "villages"]) {
   const input = document.createElement("input");
@@ -3010,16 +3093,17 @@ function syncMarkingsButton() {
   const button = byId("toggle-marks");
   button.hidden = isSavedPreset();
   if (button.hidden) markingsHidden = false;
-  const label = (markingsHidden ? tr("Pokaż zaznaczenia", "Show markings") : tr("Ukryj zaznaczenia", "Hide markings")) + " (H)";
+  const label = (markingsHidden ? tr("Pokaż zaznaczenia", "Show markings") : tr("Ukryj zaznaczenia", "Hide markings")) +
+    (shortcutActive('marks') ? ' ('+shortcutKeyLabel('marks')+')' : '');
   button.setAttribute("aria-pressed", String(markingsHidden));
   button.setAttribute("aria-label", label);
   button.title = label;
-  for (const [id, shortcut] of [["add-pin", "P"], ["focus-area", "F"]]) {
+  for (const [id, action] of [["add-pin", "pin"], ["focus-area", "focus"]]) {
     const tool = byId(id);
-    tool.title = tool.getAttribute("aria-label") + ` (${shortcut}) — ` + tr("wybierz miejsce lewym przyciskiem", "left-click a place");
-    tool.setAttribute("aria-keyshortcuts", shortcut);
+    tool.title = tool.getAttribute("aria-label") + (shortcutActive(action)?' ('+shortcutKeyLabel(action)+')':'') + ' — ' + tr("wybierz miejsce lewym przyciskiem", "left-click a place");
+    if(shortcutActive(action))tool.setAttribute('aria-keyshortcuts',shortcutKey(action));else tool.removeAttribute('aria-keyshortcuts');
   }
-  button.setAttribute("aria-keyshortcuts", "H");
+  if(shortcutActive('marks'))button.setAttribute('aria-keyshortcuts',shortcutKey('marks'));else button.removeAttribute('aria-keyshortcuts');
 }
 
 function toggleMapMarkings() {
@@ -3053,8 +3137,9 @@ document.addEventListener("keydown", (event) => {
 }, { capture: true });
 
 document.addEventListener("keydown", (event) => {
-  if (!canUseMapShortcuts(event)) return;
-  if (event.key === "Escape") {
+  if (!canUseMapShortcuts(event) && !(!workspace.hidden && !document.querySelector('dialog[open]') && shortcutMatches(event,'close'))) return;
+  if (shortcutMatches(event,'close')) {
+    event.preventDefault();
     if (openToolbarPanel) {
       const button = byId("toggle-" + openToolbarPanel);
       setToolbarPanel(null);
@@ -3063,28 +3148,61 @@ document.addEventListener("keydown", (event) => {
       setPinPlacement(false);
       addPinButton.focus();
     } else if (!sidebar.hidden) {
-      if (layout.editor_auto_close !== "off") {
-        if (editedPin) closePinEditor(true);
-        else closePlaceDetails(true);
-      }
+      if (editedPin) closePinEditor(true);
+      else closePlaceDetails(true);
     }
     return;
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const tool = { p: "add-pin", f: "focus-area", h: "toggle-marks" }[event.key.toLowerCase()];
+  const action=['pin','focus','marks'].find(action=>shortcutMatches(event,action));
+  const tool=action && {pin:'add-pin',focus:'focus-area',marks:'toggle-marks'}[action];
   if (tool) {
     if (event.repeat || event.shiftKey || !ready) return;
     const button = byId(tool);
     if (button.hidden || button.disabled) return;
     button.click();
-  } else if (event.key === "0") resetMapView();
+  } else if (shortcutMatches(event,'reset')) resetMapView();
   else if (!cityContainer.contains(event.target) && (event.key === "+" || event.key === "-")) {
     changePresetZoom(event.key === "+" ? 1 : -1);
   } else return;
   event.preventDefault();
 });
 
+function syncSidebarTiles() {
+  const tiles=[...document.querySelectorAll('[data-sidebar-setting]')];
+  for(const tile of tiles)tile.hidden=layout[tile.dataset.sidebarSetting]==='off';
+  byId('sidebar-links').hidden=tiles.every(tile=>tile.hidden);
+}
+
+async function copyFeedbackEmail() {
+  const email='mailbiznesowypike@gmail.com';
+  try {
+    if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
+    await navigator.clipboard.writeText(email);
+  } catch {
+    const active=document.activeElement,field=document.createElement('textarea');
+    field.value=email;field.readOnly=true;
+    field.style.cssText='position:fixed;left:-9999px;top:0;';document.body.append(field);
+    try {field.select();if(!document.execCommand('copy'))throw new Error('Copy failed');}
+    finally {field.remove();active?.focus({preventScroll:true});}
+  }
+}
+let feedbackStatusTimer;
+byId('sidebar-feedback').addEventListener('click',async()=>{
+  const button=byId('sidebar-feedback'),message=byId('sidebar-feedback-status');
+  if(button.disabled)return;
+  clearTimeout(feedbackStatusTimer);button.disabled=true;
+  try {
+    await copyFeedbackEmail();
+    message.textContent=tr('Skopiowano adres e-mail.','Email address copied.');
+    feedbackStatusTimer=setTimeout(()=>{message.hidden=true;},3500);
+  } catch {
+    message.textContent=tr('Nie udało się skopiować. Adres: ','Could not copy. Email: ')+'mailbiznesowypike@gmail.com';
+  } finally {message.hidden=false;button.disabled=false;}
+});
+
 function syncSidebar() {
+  syncSidebarTiles();
   const open = layout.sidebar === "auto" ? !narrowLayout.matches : layout.sidebar === "open";
   setMapSidebarOpen(open);
 }
@@ -3133,6 +3251,7 @@ function saveLayout(key, value) {
     }
   });
 }
+document.addEventListener('atlas-theme-change',scheduleDraw);
 
 byId("toggle-sidebar").addEventListener("click", () => {
   if (ready) saveLayout("sidebar", sidebar.hidden ? "open" : "closed");
@@ -3187,6 +3306,8 @@ async function start() {
     renderCustomPins(pins);
     ready = true;
     layout = { ...layout, ...settings.layout };
+    applyTheme(layout.dark_mode==='on');
+    syncVisitColours();
     mapSimpleInput.checked = layout.map_simple === 'on';
     savedOnline = Object.fromEntries(Object.keys(onlineLabels).map((key) => [key, layout[key] || "on"]));
     document.dispatchEvent(new CustomEvent("atlas-settings-loaded", { detail: settings }));
@@ -3203,14 +3324,15 @@ async function start() {
       byId("map-hint").textContent = tr("WebGL jest niedostępny. Wyświetlam lokalny podkład państw.", "WebGL is unavailable. Showing the local country map.");
     }
     scheduleDraw();
-  } catch {
+  } catch (error) {
+    console.error(error);
     status.textContent = tr("Nie udało się wczytać mapy lub plików CSV. Odśwież stronę i spróbuj ponownie.", "Could not load the map or CSV files. Refresh the page to try again.");
   }
 }
 
 // Main settings use the same controls and save handlers as the map and challenges.
 let mainSettingsMirrors = [];
-const developerFillState = { preset: "countries", percentage: "10", status: "visited", busy: false, result: null, error: false, refreshFailed: false };
+const developerFillState = { preset: "countries", percentage: "10", status: "visited", arrivalFrom: null, arrivalUntil: null, stayMin: null, stayMax: null, allowRepeats: null, busy: false, result: null, error: false, refreshFailed: false };
 const developerProgressState = { loaded: false, loading: false, busy: false, achievementsUnlocked: false,
   challenge: "all", last: null, error: false };
 function renderDeveloperTools(panel) {
@@ -3248,7 +3370,9 @@ function renderDeveloperTools(panel) {
   const select = document.createElement("select");
   for (const [value, pl, en] of [["all", "Wszystkie wyzwania", "All challenges"], ["parks", "Polskie Parki Narodowe", "Polish National Parks"],
     ["bliza", "Wyzwanie Bliza", "Bliza Challenge"], ["islands", "Greckie wyspy", "Greek Islands"], ["hewelion", "Hewelion", "Hewelion"],
-    ["castles", "Polskie zamki", "Polish Castles"], ["seas", "Morza świata", "World Seas"]]) select.add(new Option(tr(pl, en), value));
+    ["castles", "Zamki", "Castles"], ["seas", "Morza świata", "World Seas"], ["mountains", "Górskie szczyty", "Mountain summits"], ["buildings", "Ikony architektury", "Architectural Icons"],
+    ["boars", "Dziki Krynicy Morskiej", "Krynica Morska boars"], ["calvary", "Kalwaria Wejherowska", "Wejherowo Calvary"],
+    ["dwarfs", "Wrocławskie krasnale", "Wrocław dwarfs"], ["underground", "Kopalnie i jaskinie", "Mines and caves"]]) select.add(new Option(tr(pl, en), value));
   select.value = developerProgressState.challenge;
   select.addEventListener("change", () => { developerProgressState.challenge = select.value; });
   label.append(labelText, select);
@@ -3326,8 +3450,8 @@ function renderDeveloperFill(panel) {
   heading.textContent = tr("Wypełnij mapę", "Fill map");
   const hint = document.createElement("p");
   hint.className = "developer-fill-hint";
-  hint.textContent = tr("Procent dotyczy wybranego statusu. Dodawane są tylko puste miejsca.",
-    "The percentage applies to the selected status. Only empty places are filled.");
+  hint.textContent = tr("Każde kliknięcie losuje podany procent wolnych miejsc lub wszystkich miejsc po włączeniu powtórzeń. Zakres dat dotyczy przyjazdów; odjazd następuje po wybranej liczbie dni.",
+    "Each click fills the selected percentage of empty places, or all places when repeats are enabled. Arrival dates use the chosen range; departures follow after the chosen stay.");
   const fields = document.createElement("fieldset");
   fields.disabled = developerFillState.busy || developerProgressState.busy || !ready;
   const preset = document.createElement("select");
@@ -3342,7 +3466,7 @@ function renderDeveloperFill(panel) {
   status.add(new Option(tr("Zaplanowane", "Planned"), "planned"));
   status.value = developerFillState.status;
   for (const [input, text, key] of [[preset, tr("Widok mapy", "Map view"), "preset"],
-    [percentage, tr("Docelowe wypełnienie (%)", "Target fill (%)"), "percentage"],
+    [percentage, tr("Losowane miejsca (%)", "Places to draw (%)"), "percentage"],
     [status, tr("Status miejsc", "Place status"), "status"]]) {
     const label = document.createElement("label");
     const name = document.createElement("span");
@@ -3351,6 +3475,37 @@ function renderDeveloperFill(panel) {
     fields.append(label);
     input.addEventListener("input", () => { developerFillState[key] = input.value; });
   }
+  const reference=layout.current_date || new Date().toLocaleDateString('sv-SE');
+  const [year,month,day]=reference.split('-').map(Number),pastYear=Math.max(1,year-30);
+  const leap=pastYear%4===0 && (pastYear%100!==0 || pastYear%400===0);
+  const defaultFrom=String(pastYear).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(month===2 && day===29 && !leap?28:day).padStart(2,'0');
+  for(const [key,value] of Object.entries({arrivalFrom:layout.developer_arrival_from || defaultFrom,arrivalUntil:layout.developer_arrival_until || reference,stayMin:layout.developer_stay_min || '1',stayMax:layout.developer_stay_max || '7',allowRepeats:layout.developer_allow_repeats==='on'})){
+    if(developerFillState[key]===null && ready)developerFillState[key]=value;
+  }
+  const inputs={};
+  for(const [group,pl,en,definitions] of [
+    ['arrival','Zakres dat przyjazdu','Arrival date range',[
+      ['arrivalFrom','developer_arrival_from','Od','From','date',defaultFrom],['arrivalUntil','developer_arrival_until','Do','Until','date',reference]]],
+    ['stay','Długość pobytu (dni)','Length of stay (days)',[
+      ['stayMin','developer_stay_min','Minimum','Minimum','number','1'],['stayMax','developer_stay_max','Maksimum','Maximum','number','7']]],
+  ]){
+    const section=document.createElement('section');section.className='developer-date-settings';
+    const title=document.createElement('h5');title.textContent=tr(pl,en);section.append(title);
+    const pair=document.createElement('div');pair.className='developer-date-pair';section.append(pair);
+    for(const [key,setting,pl,en,type,fallback] of definitions){
+      const label=document.createElement('label'),text=document.createElement('span'),input=document.createElement('input');
+      text.textContent=tr(pl,en);input.type=type;input.required=true;input.value=developerFillState[key] ?? fallback;
+      input.min=type==='date'?'0001-01-01':'1';input.max=type==='date'?'9999-12-31':'3652058';if(type==='number')input.step='1';
+      input.addEventListener('input',()=>{developerFillState[key]=input.value;inputs.arrivalUntil?.setCustomValidity('');inputs.stayMax?.setCustomValidity('');});
+      input.addEventListener('change',()=>{if(input.checkValidity())saveLayout(setting,input.value);});
+      label.append(text,input);pair.append(label);inputs[key]=input;
+    }
+    fields.append(section);
+  }
+  const repeatLabel=document.createElement('label');repeatLabel.className='developer-repeat-option';
+  const repeatText=document.createElement('span'),repeat=document.createElement('input');repeat.type='checkbox';repeat.checked=Boolean(developerFillState.allowRepeats);
+  repeatText.textContent=tr('Miejsca mogą się powtarzać','Places may repeat');repeatLabel.append(repeatText,repeat);fields.append(repeatLabel);
+  repeat.addEventListener('change',()=>{developerFillState.allowRepeats=repeat.checked;saveLayout('developer_allow_repeats',repeat.checked?'on':'off');});
   const button = document.createElement("button");
   button.type = "submit";
   button.textContent = developerFillState.busy ? tr("Wypełnianie…", "Filling…") : tr("Wypełnij", "Fill");
@@ -3362,23 +3517,21 @@ function renderDeveloperFill(panel) {
   if (developerFillState.error) message.textContent = tr("Nie udało się wypełnić mapy.", "Could not fill the map.");
   else if (result) {
     const format = new Intl.NumberFormat(document.documentElement.lang);
-    const statusLabel = result.status === "planned" ? tr("Zaplanowane", "Planned") : tr("Odwiedzone", "Visited");
-    message.textContent = result.added
-      ? tr(`Dodano: ${format.format(result.added)}. ${statusLabel}: ${format.format(result.filled)} / ${format.format(result.total)}.`,
-        `Added: ${format.format(result.added)}. ${statusLabel}: ${format.format(result.filled)} / ${format.format(result.total)}.`)
-      : result.remaining === 0 ? tr("Brak wolnych miejsc.", "No empty places left.")
-        : tr("Docelowe wypełnienie już osiągnięte.", "Target fill already reached.");
-    if (result.added && result.filled < result.target && result.remaining === 0) {
-      message.textContent += tr(" Brak wolnych miejsc.", " No empty places left.");
-    }
+    message.textContent=tr(`Dodano wizyt: ${format.format(result.added)}. Nowe miejsca: ${format.format(result.added_places)}. Powtórne wizyty: ${format.format(result.repeat_visits)}.`,
+      `Visits added: ${format.format(result.added)}. New places: ${format.format(result.added_places)}. Repeat visits: ${format.format(result.repeat_visits)}.`);
+    if(result.dates_exhausted)message.textContent+=' '+tr('Brakuje indywidualnych terminów. Zmień zakres dat przyjazdu lub długość pobytu.','Not enough unique dates. Change the arrival date range or length of stay.');
+    else if(!result.added && result.remaining===0)message.textContent+=' '+tr('Brak wolnych miejsc.','No available places.');
     if (developerFillState.refreshFailed) message.textContent += tr(" Odśwież stronę, aby zobaczyć zmiany.", " Refresh the page to see the changes.");
   }
   form.append(heading, hint, fields, message);
   panel.append(form);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    if(inputs.arrivalFrom.value>inputs.arrivalUntil.value)inputs.arrivalUntil.setCustomValidity(tr('Data końca musi być nie wcześniejsza niż początek.','End date must not precede start date.'));
+    if(Number(inputs.stayMin.value)>Number(inputs.stayMax.value))inputs.stayMax.setCustomValidity(tr('Maksimum musi być nie mniejsze niż minimum.','Maximum must not be less than minimum.'));
     if (developerFillState.busy || !form.reportValidity()) return;
-    const change = { preset: preset.value, percentage: Number(percentage.value), status: status.value };
+    const change = { preset: preset.value, percentage: Number(percentage.value), status: status.value,
+      arrival_from:inputs.arrivalFrom.value,arrival_until:inputs.arrivalUntil.value,stay_min:Number(inputs.stayMin.value),stay_max:Number(inputs.stayMax.value),allow_repeats:repeat.checked };
     Object.assign(developerFillState, { preset: preset.value, percentage: percentage.value, status: status.value,
       busy: true, result: null, error: false, refreshFailed: false });
     renderDeveloperTools(panel);
@@ -3411,6 +3564,7 @@ let userNameTimer;
 const settingsPages = {
   user: ["Użytkownik", "User"],
   general: ["Ustawienia główne", "General settings"],
+  shortcuts: ["Skróty klawiszowe", "Keyboard shortcuts"],
   transfer: ["Import i eksport", "Import and export"],
   data: ["Dane", "Data"],
   information: ["Informacje", "Information"],
@@ -3440,6 +3594,12 @@ function scheduleSettingsCategory() {
 window.addEventListener("scroll", scheduleSettingsCategory, { passive: true });
 window.addEventListener("resize", scheduleSettingsCategory);
 function syncMainSettings() {
+  syncVisitColours();
+  syncCustomizeTheme();
+  for(const input of document.querySelectorAll('[data-layout-setting]')){
+    input.checked=layout[input.dataset.layoutSetting]!=='off';input.disabled=!ready;
+  }
+  document.documentElement.style.setProperty('--capital-border-color',mapBorderColor('capital'));
   mapSimpleInput.checked = layout.map_simple === 'on';
   syncJournalUser();
   const userNameInput = byId("settings-user-name");
@@ -3461,6 +3621,7 @@ function syncMainSettings() {
     if (input.disabled !== disabled) input.disabled = disabled;
     if (text && text.textContent !== label()) text.textContent = label();
   }
+  describeSettings();
   const messages = ["visibility-message", "island-options-status", "castle-options-status"]
     .map((id) => byId(id).textContent).filter(Boolean);
   if (messages.length) byId("main-settings-status").textContent = messages.join(" ");
@@ -3559,6 +3720,10 @@ function renderProgressTransfer(section) {
   journalButton.type = "button";
   journalButton.id = "export-journal";
   journalButton.textContent = tr("Pobierz dziennik", "Download journal");
+  const journalActions=document.createElement('div');journalActions.className='journal-export-actions';
+  const journalPreview=document.createElement('button');journalPreview.type='button';journalPreview.id='preview-journal';journalPreview.textContent=tr('Podgląd PDF','Preview PDF');
+  const journalShare=document.createElement('button');journalShare.type='button';journalShare.id='share-journal';journalShare.textContent=tr('Udostępnij','Share');
+  journalActions.append(journalButton,journalPreview,journalShare);
   const fileLabel = document.createElement("label");
   fileLabel.className = "transfer-file";
   const fileText = document.createElement("span");
@@ -3583,8 +3748,9 @@ function renderProgressTransfer(section) {
   status.setAttribute("role", "status");
   function sync() {
     photosButton.disabled = !ready || transferState.busy;
+    for(const button of document.querySelectorAll('.journal-icon-action'))button.disabled=transferState.busy;
     format.disabled = file.disabled = exportButton.disabled = !ready || transferState.busy;
-    journalPlanned.disabled = journalTitle.disabled = journalFormat.disabled = journalButton.disabled = !ready || transferState.busy;
+    journalPlanned.disabled = journalTitle.disabled = journalFormat.disabled = journalButton.disabled = journalPreview.disabled = journalShare.disabled = !ready || transferState.busy;
     importButton.disabled = !ready || transferState.busy || !transferState.file;
   }
   transferState.sync = sync;
@@ -3622,24 +3788,9 @@ function renderProgressTransfer(section) {
       transferState.sync();
     }
   });
-  journalButton.addEventListener("click", async () => {
-    if (transferState.busy) return;
-    transferState.busy = true;
-    sync();
-    status.textContent = tr("Tworzenie pamiętnika…", "Creating your journal…");
-    try {
-      await visitQueue;
-      const params = new URLSearchParams({ format: transferState.journalFormat, language: exportLanguage(),
-        title: transferState.journalTitle.trim(), include_planned: transferState.journalPlanned ? "1" : "0" });
-      await downloadFile("/api/eksport-dziennika?" + params, "travel-journal." + transferState.journalFormat);
-      status.textContent = tr("Dziennik gotowy do pobrania.", "Your journal is ready to download.");
-    } catch {
-      status.textContent = tr("Nie udało się utworzyć dziennika. Spróbuj ponownie.", "Could not create your journal. Please try again.");
-    } finally {
-      transferState.busy = false;
-      transferState.sync();
-    }
-  });
+  journalButton.addEventListener('click',()=>runJournalAction('download',status,transferState.journalFormat));
+  journalPreview.addEventListener('click',()=>runJournalAction('preview',status));
+  journalShare.addEventListener('click',()=>runJournalAction('share',status));
   importButton.addEventListener("click", async () => {
     if (transferState.busy || !transferState.file) return;
     transferState.busy = true;
@@ -3676,7 +3827,7 @@ function renderProgressTransfer(section) {
   }
   card("Kopia postępu", "Progress backup", "transfer-backup", hint, exportLabel, exportButton);
   card("Import postępu", "Import progress", "transfer-import", warning, fileLabel, filename, importButton);
-  card("Dziennik podróży", "Travel journal", "transfer-journal", journalHint, titleLabel, journalFormatLabel, plannedLabel, journalButton);
+  card("Dziennik podróży", "Travel journal", "transfer-journal", journalHint, titleLabel, journalFormatLabel, plannedLabel, journalActions);
   card("Zdjęcia", "Photos", "transfer-photos", photosHint, photosButton);
   body.append(status);
   section.append(body);
@@ -3741,6 +3892,83 @@ function renderSettingsUser(section, dateCard) {
   const dateBody=document.createElement('div');dateBody.className='settings-user-form settings-user-date';dateBody.append(dateSection);dateCard.append(dateBody);syncDate();
   section.append(body);
 }
+
+const journalPreviewState={file:null,url:null,sharing:false};
+
+function journalExportUrl(format='pdf') {
+  const params=new URLSearchParams({format,language:exportLanguage(),title:transferState.journalTitle.trim(),include_planned:transferState.journalPlanned?'1':'0'});
+  return '/api/eksport-dziennika?'+params;
+}
+
+function saveJournalFile(file) {
+  const url=URL.createObjectURL(file),link=document.createElement('a');
+  link.href=url;link.download=file.name;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+function canShareJournal(file) {
+  try {return typeof navigator.share==='function' && (!navigator.canShare || navigator.canShare({files:[file]}));}
+  catch {return false;}
+}
+
+function openJournalPreview(file,message='') {
+  const dialog=byId('journal-preview-dialog');
+  if(journalPreviewState.url)URL.revokeObjectURL(journalPreviewState.url);
+  journalPreviewState.file=file;journalPreviewState.url=URL.createObjectURL(file);
+  byId('journal-preview-frame').src=journalPreviewState.url;
+  byId('journal-preview-status').textContent=message;
+  byId('journal-preview-share').hidden=!canShareJournal(file);
+  if(!dialog.open)dialog.showModal();
+}
+
+async function shareJournalFile(file) {
+  if(journalPreviewState.sharing)return;
+  if(!canShareJournal(file)) {
+    openJournalPreview(file,tr('Pobierz PDF, aby załączyć go do wiadomości. Ta przeglądarka nie obsługuje systemowego udostępniania plików.','Download the PDF to attach it to a message. This browser does not support system file sharing.'));
+    return;
+  }
+  journalPreviewState.sharing=true;byId('journal-preview-share').disabled=true;
+  try {await navigator.share({files:[file],title:transferState.journalTitle.trim() || tr('Dziennik podróży','Travel journal')});}
+  catch(error) {
+    if(error.name==='AbortError')return;
+    openJournalPreview(file,tr('Plik jest gotowy. Kliknij Udostępnij lub pobierz PDF do wiadomości.','Your file is ready. Click Share or download the PDF to attach it to a message.'));
+  } finally {journalPreviewState.sharing=false;byId('journal-preview-share').disabled=false;}
+}
+
+function syncJournalActions() {
+  transferState.sync?.();
+  for(const button of document.querySelectorAll('.journal-icon-action'))button.disabled=transferState.busy;
+}
+
+async function runJournalAction(action,status,format='pdf') {
+  if(transferState.busy)return;
+  transferState.busy=true;syncJournalActions();
+  status.textContent=tr('Tworzenie pamiętnika…','Creating your journal…');
+  try {
+    await visitQueue;await layoutQueue;
+    const response=await fetch(journalExportUrl(format));if(!response.ok)throw new Error('Journal export failed');
+    const blob=await response.blob();
+    const name=response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'travel-journal.'+format;
+    const file=new File([blob],name,{type:blob.type});
+    if(action==='preview')openJournalPreview(file);
+    else if(action==='share')await shareJournalFile(file);
+    else saveJournalFile(file);
+    status.textContent='';
+  } catch(error) {if(error.name!=='AbortError')status.textContent=tr('Nie udało się utworzyć dziennika. Spróbuj ponownie.','Could not create your journal. Please try again.');}
+  finally {transferState.busy=false;syncJournalActions();}
+}
+
+for(const button of document.querySelectorAll('.journal-icon-actions [data-journal-action]')) {
+  button.addEventListener('click',()=>runJournalAction(button.dataset.journalAction,byId('diary-status')));
+}
+byId('journal-preview-close').addEventListener('click',()=>byId('journal-preview-dialog').close());
+byId('journal-preview-dialog').addEventListener('close',()=>{
+  byId('journal-preview-frame').removeAttribute('src');
+  if(journalPreviewState.url)URL.revokeObjectURL(journalPreviewState.url);
+  journalPreviewState.url=null;journalPreviewState.file=null;
+});
+byId('journal-preview-download').addEventListener('click',()=>{if(journalPreviewState.file)saveJournalFile(journalPreviewState.file);});
+byId('journal-preview-share').addEventListener('click',()=>{if(journalPreviewState.file)shareJournalFile(journalPreviewState.file);});
 
 async function downloadFile(url, fallback) {
   const response = await fetch(url);
@@ -3891,6 +4119,12 @@ function renderLanguageImport(section) {
 function renderSettingsInformation(section) {
   const body = document.createElement("div");
   body.className = "settings-information";
+  const introTitle=document.createElement('h3');introTitle.className='settings-app-pitch';
+  introTitle.textContent=tr('Google Maps, ale pamiętnik','Google Maps, but a diary');
+  const intro=document.createElement('p');
+  intro.textContent=tr('IKE Travel Tracker pozwala zaznaczać na mapie świata odwiedzone i planowane miejsca oraz zapisywać przy nich daty, oceny, notatki i zdjęcia. Wizyty łączysz w wycieczki i dziennik, który możesz pobrać lub udostępnić, a wyzwania podpowiadają kolejne miejsca do odkrycia; Twoje dane pozostają zapisane lokalnie na urządzeniu.',
+    'IKE Travel Tracker lets you mark visited and planned places on a world map and add dates, ratings, notes and photos. Group visits into trips and a journal you can download or share, discover more places through challenges, and keep your data saved locally on your device.');
+  body.append(introTitle,intro);
   const heading = document.createElement("h4");
   heading.textContent = "IKE Travel Tracker";
   const copyright = document.createElement("p");
@@ -3907,31 +4141,44 @@ function renderSettingsInformation(section) {
     const link = document.createElement("a");link.textContent = label;link.href = url;link.target = "_blank";link.rel = "noopener";links.append(link);
   }
   body.append(heading, copyright, terms, thirdParty, links);
-  const islandAttribution=document.createElement('p');
-  islandAttribution.textContent=tr('Obrysy szkockich wysp: Office for National Statistics, przez geoBoundaries. Zawiera informacje sektora publicznego na licencji Open Government Licence v3.0.', 'Scottish island boundaries: Office for National Statistics, via geoBoundaries. Contains public sector information licensed under the Open Government Licence v3.0.');
-  const islandLicence=document.createElement('a');islandLicence.href='https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/';islandLicence.textContent='Open Government Licence v3.0';islandLicence.target='_blank';islandLicence.rel='noopener';
-  body.append(islandAttribution,islandLicence);
-  const cloneContent = (selector, reveal = false) => {
-    const source = document.querySelector(selector);
-    if (!source) return;
-    const copy = source.cloneNode(true);
-    for (const node of [copy, ...copy.querySelectorAll("*")]) {
-      node.removeAttribute("id");
-      if (reveal) node.hidden = false;
-    }
-    body.append(copy);
-  };
-  for (const [label, selector] of [[tr("Biblioteki i źródła danych", "Libraries and data sources"), "#libraries-panel .library-links"],
-    [tr("Wyzwania", "Challenges"), "#challenge-sources .library-links"]]) {
-    const title = document.createElement("h4");title.textContent = label;body.append(title);
-    cloneContent(selector, selector.includes("challenge-sources"));
-  }
-  const software = document.createElement("div");software.className = "library-links";
-  for (const [name, href] of [["ReportLab", "https://www.reportlab.com/"], ["python-docx", "https://python-docx.readthedocs.io/"], ["Pillow", "https://python-pillow.org/"]]) {
-    const link = document.createElement("a");link.textContent = name;link.href = href;link.target = "_blank";link.rel = "noopener";software.append(link);
-  }
-  body.append(software);
   section.append(body);
+}
+
+function dataSourceKey(source) {
+  if(!source.url)return 'text:'+(source.name || '').trim().toLowerCase().replace(/\s+/g,' ');
+  try {
+    const url=new URL(source.url);
+    if(!['http:','https:'].includes(url.protocol))return '';
+    return url.hostname.toLowerCase().replace(/^www\./,'')+url.pathname.replace(/\/+$/,'')+url.search;
+  }catch{return '';}
+}
+
+function renderDataSources(section) {
+  const body=document.createElement('div');body.className='settings-information';section.append(body);
+  const seen=new Set();
+  request('/zrodla-wyzwan.json').then(groups=>{
+    if(!body.isConnected)return;
+    for(const entry of groups) {
+      const references=entry.sources.filter(source=>{
+        const key=dataSourceKey(source);
+        if(!key || seen.has(key))return false;
+        seen.add(key);return true;
+      });
+      if(!references.length)continue;
+      const group=document.createElement('details');group.className='settings-source-group';
+      const summary=document.createElement('summary');summary.textContent=tr(entry.name,entry.english);group.append(summary);
+      const links=document.createElement('div');links.className='library-links';
+      for(const source of references) {
+        const item=document.createElement(source.url?'a':'span');item.textContent=source.name;
+        if(source.url){item.href=source.url;item.target='_blank';item.rel='noopener noreferrer';}
+        links.append(item);
+      }
+      group.append(links);body.append(group);
+    }
+  }).catch(()=>{
+    if(!body.isConnected)return;
+    const error=document.createElement('p');error.textContent=tr('Nie udało się wczytać źródeł.','Sources could not be loaded.');body.append(error);
+  });
 }
 
 function renderAdditionalDataRemoval(section) {
@@ -4029,11 +4276,92 @@ function setupCollectionSorting(filters,onChange) {
   for(const [current,other] of [[filters,sorting],[sorting,filters]])current.addEventListener('toggle',()=>{if(current.open)other.open=false;});
 }
 
+function addSettingDescription(row,description) {
+  if(!description || row.querySelector('small') || row.querySelector('.settings-section-description'))return;
+  const name=[...row.children].find(node=>node.tagName==='SPAN');
+  const copy=document.createElement('span');copy.className='settings-field-copy';
+  if(name){name.replaceWith(copy);copy.append(name);}else return;
+  const hint=document.createElement('small');hint.textContent=description;copy.append(hint);
+}
+
+function describeSettings() {
+  const descriptions=[
+    ['Tryb ciemny','Dark mode','Zmienia kolory interfejsu i map na ciemne.','Uses dark colours for the interface and maps.'],
+    ['Ukryj Antarktydę','Hide Antarctica','Ukrywa kontynent i ogranicza przesuwanie mapy na południe.','Hides the continent and limits how far south you can pan.'],
+    ['Uproszczone obrysy','Simplified outlines','Upraszcza obrysy mórz, aby mapa działała płynniej.','Uses simpler sea outlines to keep the map responsive.'],
+    ['Ogranicz renderowanie sąsiednich miejsc','Limit rendering of neighboring places','W lupce i wyzwaniach ukrywa obrysy poza wybranym obszarem.','Hides outlines outside the selected area in focused maps and challenges.'],
+    ['Zamykaj edytor po kliknięciu mapy','Close the editor when clicking the map','Zapisuje szczegóły i zamyka panel po kliknięciu poza nim.','Saves details and closes the editor when you click outside it.'],
+    ['Kolor planowania ma pierwszeństwo przy obu rodzajach wizyt','Prefer planned colour for places with both visit types','Wybiera kolor miejsca z wizytami odwiedzonymi i planowanymi.','Chooses the colour of places with both visited and planned visits.'],
+    ['Przyszła data przyjazdu automatycznie zaznacza Planowane','Automatically mark future arrivals as Planned','Porównuje datę przyjazdu z aktualną datą w Użytkowniku.','Compares arrival with the current date in User settings.'],
+    ['Obrys miejsca urodzenia','Birthplace border','Pokazuje wyróżnienie wybranego miejsca urodzenia.','Highlights your chosen birthplace on the map.'],
+    ['Obrysy miejsc zamieszkania','Residence borders','Wyróżnia miejsca zamieszkania; dawne oznacza kreskowaną linią.','Highlights residences; past residences use dashed lines.'],
+    ['Obrysy ważnych miejsc','Important place borders','Wyróżnia ważne miejsca; przeszłe oznacza kreskowaną linią.','Highlights important places; past places use dashed lines.'],
+    ['Odwiedzone miejsca','Visited places','Ustawia kolor odwiedzonych miejsc na mapach.','Sets the colour of visited places on maps.'],
+    ['Zaplanowane miejsca','Planned places','Ustawia kolor planowanych miejsc na mapach.','Sets the colour of planned places on maps.'],
+    ['Zatrzymaj automatyczną aktualizację daty','Pause automatic date updates','Zatrzymuje datę aplikacji i pozwala zmienić ją ręcznie.','Freezes the app date and lets you change it manually.'],
+    ['Język','Language','Wybiera język całego interfejsu aplikacji.','Chooses the language used throughout the app.'],
+    ['Więcej aplikacji','More apps','Pokazuje kafelek Więcej aplikacji na dole panelu bocznego.','Shows More apps at the bottom of the sidebar.'],
+    ['Feedback','Feedback','Pokazuje kafelek kopiujący adres e-mail do kontaktu.','Shows the tile that copies the contact email address.'],
+    ['Wesprzyj rozwój','Support development','Pokazuje kafelek wsparcia na dole panelu bocznego.','Shows Support development at the bottom of the sidebar.'],
+    ['Tytuł pamiętnika','Journal title','Pojawia się na okładce eksportowanego dziennika.','Appears on the cover of your exported journal.'],
+    ['Format dziennika','Journal format','Wybiera plik PDF lub edytowalny dokument Word.','Chooses a PDF or an editable Word document.'],
+    ['Format eksportu','Export format','Wybiera format kopii postępu lub mapy dla Google My Maps.','Chooses a progress backup or Google My Maps format.'],
+    ['Uwzględnij zaplanowane miejsca i wycieczki','Include planned places and trips','Dodaje plany do eksportowanego dziennika.','Includes plans in the exported journal.'],
+    ['Miejsca mogą się powtarzać','Places may repeat','Pozwala generatorowi dopisywać kolejne wizyty do tego samego miejsca.','Allows the generator to add more visits to the same place.'],
+  ];
+  for(const row of byId('main-settings-categories').querySelectorAll('label')) {
+    if(row.querySelector('small') || row.querySelector('.settings-section-description'))continue;
+    const input=row.querySelector('input,select,textarea');if(!input)continue;
+    const name=[...row.children].find(node=>node.tagName==='SPAN');if(!name)continue;
+    const label=name.textContent.trim();const match=descriptions.find(item=>label===tr(item[0],item[1]));
+    let text=match && tr(match[2],match[3]);
+    if(!text && input.type==='color')text=tr('Wybiera kolor tego elementu na mapie.','Chooses this map element’s colour.');
+    if(!text && input.type==='file')text=tr('Wybierz plik z urządzenia do importu.','Choose a file on your device to import.');
+    if(!text && row.closest('.smart-rule'))text=tr('Określa, kiedy nowa wizyta otrzyma wybrany tag.','Defines when a new visit receives the selected tag.');
+    if(!text && row.closest('.developer-fill'))text=tr('Określa dane wizyt dodawanych przez generator.','Controls the visits added by the generator.');
+    if(!text && input.type==='checkbox')text=tr('Pokazuje lub ukrywa ten element na mapie.','Shows or hides this map element.');
+    if(!text && input.tagName==='SELECT')text=tr('Wybierz sposób wyświetlania tej funkcji.','Choose how this feature is displayed.');
+    if(!text && input.type==='date')text=tr('Ustawia datę używaną przez tę funkcję.','Sets the date used by this feature.');
+    if(!text && input.type==='number')text=tr('Ustawia wartość używaną przez tę funkcję.','Sets the value used by this feature.');
+    addSettingDescription(row,text);
+  }
+}
+
 function settingsToggle(section,key,pl,en,onChange=()=>{}) {
   const row=document.createElement('label'),text=document.createElement('span'),input=document.createElement('input');
-  text.textContent=tr(pl,en);input.type='checkbox';input.checked=layout[key]!=='off';input.disabled=!ready;
+  text.textContent=tr(pl,en);input.type='checkbox';input.dataset.layoutSetting=key;input.checked=layout[key]!=='off';input.disabled=!ready;
   input.addEventListener('change',()=> {saveLayout(key,input.checked?'on':'off');onChange();});
   row.append(text,input);section.append(row);return input;
+}
+function addBorderColour(section,row,role,pl,en) {
+  const group=document.createElement('div');group.className='settings-border-row';
+  row.replaceWith(group);group.append(row);
+  const colour=document.createElement('input');colour.type='color';colour.value=mapBorderColor(role);colour.disabled=!ready;
+  colour.setAttribute('aria-label',tr('Kolor obrysu: ','Border colour: ')+tr(pl,en));
+  colour.title=tr('Kolor obrysu','Border colour');
+  colour.addEventListener('input',()=>{layout[role+'_border_color']=colour.value;refreshMapColours();});
+  colour.addEventListener('change',()=>saveLayout(role+'_border_color',colour.value));
+  group.append(colour);
+}
+function renderVisitColours(section) {
+  settingsToggle(section,'mixed_visits_planned_color','Kolor planowania ma pierwszeństwo przy obu rodzajach wizyt','Prefer planned colour for places with both visit types',refreshMapColours);
+  const inputs=new Map();
+  for(const [key,pl,en] of [['visited_color','Odwiedzone miejsca','Visited places'],['planned_color','Zaplanowane miejsca','Planned places']]) {
+    const row=document.createElement('label');row.className='settings-visit-colour';
+    const text=document.createElement('span');text.textContent=tr(pl,en);
+    const input=document.createElement('input');input.type='color';input.value=layout[key] || defaultVisitColours[key];input.disabled=!ready;
+    input.addEventListener('input',()=>{layout[key]=input.value;refreshMapColours();});
+    input.addEventListener('change',()=>saveLayout(key,input.value));
+    row.append(text,input);section.append(row);inputs.set(key,input);
+  }
+  const reset=document.createElement('button');reset.type='button';reset.disabled=!ready;
+  reset.className='settings-standard-action';
+  reset.textContent=tr('Przywróć domyślne kolory','Restore default colours');
+  reset.addEventListener('click',()=>{
+    for(const [key,colour] of Object.entries(defaultVisitColours)){inputs.get(key).value=colour;saveLayout(key,colour);}
+    refreshMapColours();
+  });
+  section.append(reset);
 }
 function renderSmartSettings(section) {
   settingsToggle(section,'smart_planned','Przyszła data przyjazdu automatycznie zaznacza Planowane','Automatically mark future arrivals as Planned');
@@ -4094,6 +4422,7 @@ function renderMainSettings() {
     navigation.append(button);
   }
   const icons = {
+    colours: '<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-4c-1-1 0-3 2-3h2a3 3 0 0 0 3-3c0-5-4-8-9-8Z"/><circle cx="7" cy="10" r="1"/><circle cx="10" cy="6" r="1"/><circle cx="15" cy="7" r="1"/>',
     general: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c5 5 5 11 0 16-5-5-5-11 0-16Z"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',
     rendering: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M6 10h8M10 6v8"/>',
@@ -4139,6 +4468,8 @@ function renderMainSettings() {
     return section;
   }
   function mirror(section, source, label, description = "") {
+    if(!description && [...visibilityInputs].some(([key,input])=>input===source && key in presets))description=tr('Pokazuje ten widok na liście widoków mapy.','Adds this view to the map view list.');
+    if(!description && source.closest('#castle-options-categories'))description=tr('Pokazuje tę kategorię na polskiej mapie zamków.','Shows this category on the Polish castle map.');
     const row = document.createElement("label");
     const input = source.cloneNode(true);
     input.removeAttribute("id");
@@ -4170,6 +4501,10 @@ function renderMainSettings() {
     renderSpecialMapImport(transferGrid);
     syncMainSettings();return;
   }
+  if(settingsPage==='shortcuts') {
+    renderShortcutSettings(category('shortcuts','Skróty klawiszowe','Keyboard shortcuts','',''));
+    syncMainSettings();return;
+  }
   if (settingsPage === "data") {
     const journalTags=category('journal-tags','Tagi dziennika','Journal tags','','');
     const galleryTags=category('gallery-tags','Tagi galerii','Gallery tags','','');
@@ -4192,6 +4527,7 @@ function renderMainSettings() {
   }
   if (settingsPage === "information") {
     renderDataDates();renderSettingsInformation(category("information", ...settingsPages.information, "", ""));
+    renderDataSources(category("sources","Źródła","Sources","",""));
     syncMainSettings();return;
   }
   if (settingsPage === "user") {
@@ -4202,6 +4538,8 @@ function renderMainSettings() {
     languageHint.textContent = tr('Własny język dodasz w zakładce Import i eksport.',
       'Add custom languages in Import and export.');
     user.append(languageHint);
+    const appearance=category('appearance','Wygląd','Appearance','','');
+    settingsToggle(appearance,'dark_mode','Tryb ciemny','Dark mode',()=>applyTheme(layout.dark_mode==='on'));
     const dateCard=category('user-date','Aktualna data','Current date','','');
     if(typeof renderBirthplaceSettings==='function')renderBirthplaceSettings(category('birthplace','Miejsce urodzenia','Birthplace','',''));
     renderSettingsUser(category('journal-user','Dostosuj dziennik','Customize journal','',''),dateCard);
@@ -4210,23 +4548,14 @@ function renderMainSettings() {
   const notifications = category("notifications", "Powiadomienia", "Notifications", "", "");
   mirror(notifications, achievementNotificationInput, () => tr("Powiadomienia o osiągnięciach", "Achievement notifications"),
     tr("Pokazuj zdobyte osiągnięcia w prawym górnym rogu.", "Show newly unlocked achievements in the top-right corner."));
-  const general = category("general", "Układ", "Layout", "", "");
-  const sidebarLabel = document.createElement("label");
-  const sidebarText = document.createElement("span");
-  sidebarText.textContent = tr("Panel boczny mapy", "Map sidebar");
-  const sidebarSetting = document.createElement("select");
-  for (const [value, pl, en] of [["auto", "Automatycznie", "Automatic"], ["open", "Otwarty", "Open"], ["closed", "Schowany", "Hidden"]]) {
-    sidebarSetting.add(new Option(tr(pl, en), value));
-  }
-  sidebarSetting.value = layout.sidebar;
-  sidebarSetting.disabled = !ready;
-  sidebarSetting.addEventListener("change", () => {
-    byId("main-settings-status").textContent = "";
-    saveLayout("sidebar", sidebarSetting.value);
-    syncSidebar();
+  const optimization=category('optimization','Optymalizacja','Optimization','','');
+  settingsToggle(optimization,'hide_antarctica','Ukryj Antarktydę','Hide Antarctica',()=>{syncWorldOutlines();syncWorldCameraBounds();keepInBounds();scheduleDraw();});
+  settingsToggle(optimization,'limit_neighbors','Ogranicz renderowanie sąsiednich miejsc','Limit rendering of neighboring places',()=>{
+    if(basemapReady)syncAreaFocusLayers();scheduleDraw();document.dispatchEvent(new Event('atlas-context-change'));
   });
-  sidebarLabel.append(sidebarText, sidebarSetting);
-  general.append(sidebarLabel);
+  mirror(optimization, mapSimpleInput, () => tr('Uproszczone obrysy lądów', 'Simplified land outlines'),
+    tr('Upraszcza kontury państw i kontynentów, aby przyspieszyć mapę.', 'Simplifies country and continent outlines to speed up maps.'));
+  const general = category("general", "Układ", "Layout", "", "");
   const autoCloseLabel = document.createElement("label");
   const autoCloseText = document.createElement("span");
   autoCloseText.textContent = tr("Zamykaj edytor po kliknięciu mapy", "Close the editor when clicking the map");
@@ -4261,11 +4590,13 @@ function renderMainSettings() {
     mirror(internet, input, () => tr(...onlineLabels[key]), description);
   }
   const layers = category("layers", "Warstwy mapy", "Map layers", "", "");
-  const views = category("views", "Widoki mapy", "Map views", "", "");
+  const views = category("views", "Panel boczny", "Sidebar", "", "");
   const deprecatedPresets = new Map([["regions", "regions"], ["subregions", "subregions"], ["cities", "cities"], ["settlements", "villages"]]);
   for (const [key, input] of visibilityInputs) {
     if (deprecatedPresets.has(key) || key === 'capitals') continue;
-    mirror(key in layerLabels ? layers : views, input, () => visibilityLabels.get(key).textContent);
+    mirror(key in layerLabels ? layers : views, input, () => visibilityLabels.get(key).textContent,
+      key==='warnings' ? tr('Różowe tło oznacza państwa z ostrzeżeniem Departamentu Stanu USA poziomu 4 („nie podróżuj”), według zapisanego odczytu.',
+        'Pink shading marks countries with a U.S. Department of State Level 4 (“Do Not Travel”) advisory in the saved snapshot.') : '');
   }
   const deprecated = document.createElement("section");
   deprecated.className = "settings-deprecated";
@@ -4286,13 +4617,16 @@ function renderMainSettings() {
     mirror(group, renderDistanceInputs.get(kind), () => tr("Zasięg generowania", "Render distance"),
       tr("Niższa wartość pokazuje obrysy z większej odległości.", "Lower values show boundaries from farther away."));
   }
+  for(const [key,pl,en] of [['sidebar_link_support','Wesprzyj rozwój','Support development'],['sidebar_link_apps','Więcej aplikacji','More apps'],['sidebar_link_feedback','Feedback','Feedback']])
+    settingsToggle(views,key,pl,en,syncSidebarTiles);
+  renderVisitColours(category('colours','Kolory mapy','Map colours','',''));
   const rendering = category("rendering", "Obrysy mapy", "Map outlines", "", "");
-  for(const [key,pl,en] of [['birthplace_border','Obrys miejsca urodzenia','Birthplace border'],['residence_borders','Obrysy miejsc zamieszkania','Residence borders'],['important_borders','Obrysy ważnych miejsc','Important place borders']]) {
-    settingsToggle(rendering,key,pl,en,()=> {if(typeof personalPlacesChanged==='function')personalPlacesChanged();});
+  for(const [key,role,pl,en] of [['birthplace_border','birth','Obrys miejsca urodzenia','Birthplace border'],['residence_borders','residence','Obrysy miejsc zamieszkania','Residence borders'],['important_borders','important','Obrysy ważnych miejsc','Important place borders']]) {
+    const input=settingsToggle(rendering,key,pl,en,()=> {if(typeof personalPlacesChanged==='function')personalPlacesChanged();});
+    addBorderColour(rendering,input.parentElement,role,pl,en);
   }
   mirror(rendering, visibilityInputs.get('capitals'), () => visibilityLabels.get('capitals').textContent);
-  mirror(rendering, mapSimpleInput, () => tr('Uproszczone obrysy lądów', 'Simplified land outlines'),
-    tr('Uproszczone kontury państw i kontynentów.', 'Simplified country and continent outlines.'));
+  addBorderColour(rendering,rendering.lastElementChild,'capital','Obrysy stolic','Capital boundaries');
   const other = category("other", "Wyzwania", "Challenges", "", "");
   const seasHeading = document.createElement('h4');
   seasHeading.className = 'settings-subheading';
@@ -4324,6 +4658,9 @@ byId("settings-code-form").addEventListener("submit", (event) => {
   const button = byId("settings-code-unlock");
   const message = byId("settings-code-message");
   if (!ready || button.disabled) return;
+  if (!input.value.trim()) {
+    saveLayout('developer_panel','off');renderMainSettings();message.textContent='';return;
+  }
   if (input.value.trim() !== "Travel Tracker") {
     message.textContent = tr("Nieprawidłowy kod.", "Incorrect code.");
     return;
@@ -4365,6 +4702,12 @@ for (const button of document.querySelectorAll("[data-main-settings]")) {
   });
 }
 document.addEventListener("atlas-settings-sync", syncMainSettings);
+let settingsDescriptionQueued=false;
+new MutationObserver(()=>{
+  if(settingsDescriptionQueued || byId('settings-view').hidden)return;
+  settingsDescriptionQueued=true;
+  queueMicrotask(()=>{settingsDescriptionQueued=false;describeSettings();});
+}).observe(byId('main-settings-categories'),{childList:true,subtree:true});
 document.addEventListener("atlas-language-change", renderMainSettings);
 document.addEventListener("atlas-language-change", syncJournalUser);
 document.addEventListener("atlas-settings-loaded", syncJournalUser);

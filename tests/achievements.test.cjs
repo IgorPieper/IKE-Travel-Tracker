@@ -21,7 +21,7 @@ class Element {
   append(...children) {
     for (const child of children) {
       if (child.tagName === 'fragment') { this.append(...child.children); child.children = []; }
-      else { this.children.push(child); child.parent = this; }
+      else { if(child.parent)child.remove();this.children.push(child); child.parent = this; }
     }
   }
   replaceChildren(...children) { this.children = []; this.append(...children); }
@@ -37,7 +37,7 @@ function setup() {
   const timers = new Map();
   let timerId = 0;
   const context = vm.createContext({
-    document: { createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment') },
+    document: { documentElement:{lang:'en'},createElement: tag => new Element(tag), createDocumentFragment: () => new Element('fragment') },
     byId: id => elements[id], tr: (pl, en) => en,
     picker: {querySelector:()=>({textContent:'Polish National Parks'})},
     setTimeout: (callback, delay) => { timers.set(++timerId, { callback, delay }); return timerId; },
@@ -59,6 +59,33 @@ function setup() {
   vm.runInContext(production, context);
   return { context, elements, timers };
 }
+
+test('developer unlock sends one summary and never queues individual achievement notifications',async()=>{
+  for(const enabled of [true,false]) {
+    const {context:c,elements}=setup();
+    c.notificationsEnabled=enabled;c.achievementsView.hidden=true;
+    c.loadProgress=()=>Promise.resolve();c.renderChallengeCards=()=>{};c.activeCatalogue=null;
+    const source=fs.readFileSync(path.join(__dirname,'../web/js/wyzwania.js'),'utf8');
+    vm.runInContext(source.slice(source.indexOf('  function refreshDeveloperProgress('),source.indexOf('  document.addEventListener("atlas-developer-progress-change"')),c);
+    const tasks=[];c.refreshDeveloperProgress({detail:{kind:'achievements',action:'unlock',changed:1,achievementsUnlocked:true,tasks}});
+    await Promise.all(tasks);c.checkAchievementUnlocks(c.metrics);
+    assert.equal(elements['achievement-notifications'].children.length,enabled?1:0);
+    assert.equal(c.achievementToastQueue.length,0);
+    if(enabled)assert.equal(elements['achievement-notifications'].children[0].children[1].children[1].textContent,'All achievements unlocked');
+  }
+});
+
+test('main achievements sort by title; challenge achievements sort by challenge name before title',()=>{
+  const {context:c,elements}=setup();
+  const definition=(id,rule,title)=>({id,rule,title:[title,title],levels:[{target:1,goal:['Goal','Goal'],description:['','']}]});
+  c.achievementDefinitions=[definition('p','parks','Zebra'),definition('b','bliza','Apple'),definition('z','z','Zulu'),definition('a','a','Alpha')];
+  c.metrics={parks:{count:0},bliza:{count:0},z:{count:0},a:{count:0}};
+  c.picker.querySelector=selector=>({textContent:selector.includes('parks')?'Alpha Challenge':'Zulu Challenge'});
+  c.renderAchievements();
+  const group=elements['achievement-cards'].children[0];
+  assert.deepEqual(group.children[2].children[1].children.map(card=>card.dataset.achievement),['a','z']);
+  assert.deepEqual(group.children[3].children[1].children.map(card=>card.dataset.achievement),['p','b']);
+});
 
 test('long achievement lists are collapsed, toggle their labels and remain open after progress refresh', () => {
   const {context:c,elements}=setup();
@@ -206,4 +233,18 @@ test('the two-city secret stays invisible at one city and appears in Hidden only
  c.metrics['hiroshima-nagasaki'].count=2;c.renderAchievements();
  const hidden=elements['achievement-cards'].children[1].children[4];assert.equal(hidden.dataset.achievementGroup,'hidden-completed');assert.equal(find(hidden),true);
  c.metrics['hiroshima-nagasaki'].count=1;c.renderAchievements();assert.equal(find(elements['achievement-cards']),false);
+});
+
+test('new point achievements appear under challenges and dwarf tiers stay in progress until all are found',()=>{
+ const {context:c,elements}=setup();
+ const rules=['boars','calvary','dwarfs','underground-polish-mines','underground-poland','underground-world'];
+ c.achievementDefinitions=rules.map(rule=>({id:rule,rule,title:[rule,rule],icon:'★',levels:(rule==='dwarfs'?[25,100,250,500,1000,1177]:[1]).map(target=>({target,label:[String(target),String(target)],goal:['Cel '+target,'Find '+target],description:['Opis','Description']}))}));
+ for(const rule of rules)c.metrics[rule]={count:0};c.metrics.dwarfs.count=1000;
+ const find=(node,id)=>node.dataset.achievement===id?node:node.children.map(child=>find(child,id)).find(Boolean);
+ c.renderAchievements();
+ for(const rule of rules)assert.ok(find(elements['achievement-cards'],rule).classes.has('is-challenge-achievement'));
+ assert.equal(find(elements['achievement-cards'],'dwarfs').classes.has('is-complete'),false);
+ assert.equal(find(elements['achievement-cards'],'dwarfs').children[2].textContent,'Find 1177');
+ c.metrics.dwarfs.count=1177;c.renderAchievements();assert.equal(find(elements['achievement-cards'],'dwarfs').classes.has('is-complete'),true);
+ c.metrics.dwarfs.count=1176;c.renderAchievements();assert.equal(find(elements['achievement-cards'],'dwarfs').classes.has('is-complete'),false);
 });

@@ -33,7 +33,7 @@ test('a late special-map save never overwrites progress of a subsequently opened
 const specialMapNode = () => ({children:[],attributes:{},textContent:'',hidden:false,
   append(...nodes){this.children.push(...nodes);},replaceChildren(){this.children=[];},
   setAttribute(name,value){this.attributes[name]=value;},addEventListener(){}});
-test('special-map search lists every match beyond the former 200-result limit',()=>{
+test('special-map list retains every pin without a search control',()=>{
   const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,specialMapNode());return elements.get(id);};
   element('special-map-search').value='';
   const pins=Array.from({length:320},(_,i)=>({id:'pin-'+i,name:'Place '+i}));
@@ -41,24 +41,19 @@ test('special-map search lists every match beyond the former 200-result limit',(
     document:{createElement:specialMapNode},selected:undefined,selectPin(){},tr:(_,en)=>en});
   vm.runInContext(source.slice(source.indexOf('  function renderPins()'),source.indexOf('  function selectPin')),context);
   context.renderPins();assert.equal(element('special-map-pins').children.length,320);
-  element('special-map-search').value='Place 319';context.renderPins();
-  assert.equal(element('special-map-pins').children.length,1);
-  assert.equal(element('special-map-pins').children[0].children[0].textContent,'Place 319');
+  assert.ok(!source.includes('special-map-search'));
 });
-test('sources appear only on maps with citations and use text plus explicit links',()=>{
-  const elements=new Map(),element=id=>{if(!elements.has(id))elements.set(id,specialMapNode());return elements.get(id);};
-  const context=vm.createContext({element,active:{},document:{createElement:specialMapNode},tr:(_,en)=>en});
-  vm.runInContext(source.slice(source.indexOf('  function renderSources()'),source.indexOf('  async function openMap')),context);
-  context.renderSources();assert.equal(element('special-map-toggle-sources').hidden,true);
-  context.active={sources:[{name:'Book citation'},{name:'<b>Register</b>',url:'https://example.org/'}]};
+test('special map sources stay in the active map and never carry over to another map',()=>{
+  const elements=new Map();const element=id=>{if(!elements.has(id))elements.set(id,{...specialMapNode(),dataset:{}});return elements.get(id);};
+  const context=vm.createContext({element,active:{id:'first',sources:[{name:'Map one',url:'https://example.com/one'}]},document:{createElement:specialMapNode},dataSourceKey:s=>s.url});
+  vm.runInContext(source.slice(source.indexOf('  function renderSources()'),source.indexOf('  function renderMapText')),context);
   context.renderSources();assert.equal(element('special-map-toggle-sources').hidden,false);
-  const rows=element('special-map-sources').children[1].children;
-  assert.equal(rows[0].textContent,'Book citation');
-  assert.equal(rows[1].children[0].textContent,'<b>Register</b>');
-  assert.equal(rows[1].children[0].href,'https://example.org/');
-  assert.equal(rows[1].children[0].rel,'noopener noreferrer');
-  context.active={sources:[]};context.renderSources();
-  assert.equal(element('special-map-toggle-sources').hidden,true);
   assert.equal(element('special-map-sources').hidden,true);
-  assert.equal(element('special-map-sources').children.length,0);
+  assert.equal(element('special-map-sources').children[0].children[0].href,'https://example.com/one');
+  element('special-map-sources').hidden=false;context.renderSources();assert.equal(element('special-map-sources').hidden,false);
+  context.active={id:'second',sources:[]};context.renderSources();
+  assert.equal(element('special-map-toggle-sources').hidden,true);assert.equal(element('special-map-sources').hidden,true);
+  assert.equal(element('special-map-sources').children[0].children.length,0);
+  const legend=source.slice(source.indexOf('  function renderLegend('),source.indexOf('  function renderSources()'));
+  assert.ok(!legend.includes('Natural Earth'));
 });

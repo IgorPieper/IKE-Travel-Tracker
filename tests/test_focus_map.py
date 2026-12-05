@@ -4,6 +4,15 @@ from src.focus_map import focus_area, search_area, contains, bounds
 
 
 class FocusMapTests(unittest.TestCase):
+    def test_region_context_includes_navigable_neighbors_at_the_same_level(self):
+        area=focus_area('rejon','ne:POL-3140')
+        neighbors=[f for f in area['context']['features'] if f['properties'].get('category')=='rejon']
+        self.assertTrue(neighbors)
+        for feature in neighbors:
+            self.assertNotEqual(feature['properties']['id'],area['id'])
+            self.assertEqual(feature['properties']['country'],'PL')
+            self.assertEqual(feature['properties'].get('level','region'),'region')
+
     def test_denmark_includes_greenland_and_russia_uses_a_compact_frame(self):
         denmark=focus_area('panstwo','1159320547')
         self.assertTrue(contains(denmark['feature']['geometry'],-42,72))
@@ -62,7 +71,9 @@ class FocusMapTests(unittest.TestCase):
     def test_country_context_has_only_simple_country_outlines(self):
         area = focus_area('panstwo', '1159321179')
         for feature in area['context']['features']:
-            self.assertEqual(set(feature['properties']), {'country_id'})
+            self.assertEqual(feature['properties']['category'], 'panstwo')
+            self.assertEqual(feature['properties']['id'],feature['properties']['country_id'])
+            self.assertTrue(feature['properties']['name'])
             self.assertNotEqual(feature['properties']['country_id'], area['id'])
             self.assertTrue(all(len(rings) == 1 for rings in feature['geometry']['coordinates']))
 

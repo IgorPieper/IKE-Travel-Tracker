@@ -156,8 +156,11 @@ def focus_area(category, id):
     nearby = [max(-180,west-dx), max(-85,south-dy), min(180,east+dx), min(85,north+dy)]
     context = []
     tolerance = max(.005, max(east-west, north-south)*.002)
-    # Only coarse country silhouettes surround the focus, never foreign provinces or towns.
-    for feature in local_features('podklad.json.gz'):
+    country_names={row[0]:row[1] for row in json.loads(atlas.static_bytes('mapa.json'))['panstwo']}
+    continent_names={row['id']:row['name'] for row in json.loads(atlas.static_bytes('kontynenty.json'))} if category=='kontynent' else {}
+    # Context is simplified and navigable; full detail belongs only to the selection.
+    surrounding = local_features('kontynenty-obrysy.json.gz') if category=='kontynent' else local_features('podklad.json.gz')
+    for feature in surrounding:
         if feature['geometry']['type'] not in ('Polygon','MultiPolygon'):
             continue
         if category == 'panstwo' and feature['properties'].get('country_id') in ({id, '1159320551'} if code == 'DK' else {id}):
@@ -165,11 +168,40 @@ def focus_area(category, id):
         if category == 'panstwo' and code == 'RU':
             neighbors = {row[0] for row in countries if row[5] in ('NO','FI','EE','LV','LT','PL','BY','UA','GE','AZ','KZ','CN','MN','KP')}
             if feature['properties'].get('country_id') not in neighbors:continue
+        context_id=feature['properties'].get('id') if category=='kontynent' else feature['properties'].get('country_id')
+        if not context_id:continue
+        if category=='kontynent' and context_id==id:continue
         neighbor_extent = bounds(feature['geometry'])
         if (neighbor_extent[0] <= nearby[2] and neighbor_extent[2] >= nearby[0]
                 and neighbor_extent[1] <= nearby[3] and neighbor_extent[3] >= nearby[1]):
-            context.append({'type':'Feature','properties':{'country_id':feature['properties'].get('country_id')},
+            context.append({'type':'Feature','properties':{'id':context_id,'name':feature['properties'].get('name') or continent_names.get(context_id) or country_names.get(context_id,''),
+                            'country_id':feature['properties'].get('country_id'),'category':'kontynent' if category=='kontynent' else 'panstwo'},
                             'geometry':simplify_outline(feature['geometry'], tolerance)})
+    if category=='rejon':
+        selected=next(f['properties'] for f in regions if f['properties']['id']==id)
+        from .admin_boundaries import database_path, decode_geometry as decode_admin_geometry
+        from contextlib import closing
+        import sqlite3
+        nearby_lazy={}
+        if database_path().exists():
+            with closing(sqlite3.connect(database_path().as_uri()+'?mode=ro',uri=True)) as db:
+                nearby_lazy=dict(db.execute('''SELECT id,geometry FROM boundary_bounds JOIN boundaries ON boundaries.rowid=boundary_bounds.place
+                    WHERE min_lon<=? AND max_lon>=? AND min_lat<=? AND max_lat>=?''',
+                    (nearby[2],nearby[0],nearby[3],nearby[1])).fetchall())
+        for neighbor in regions:
+            props=neighbor['properties'];shape=neighbor['geometry']
+            if props['id']==id or props['country']!=code or props.get('level','region')!=selected.get('level','region'):continue
+            # Metadata bounds avoid fetching unrelated boundaries from disk.
+            extent_hint=props.get('bounds')
+            if extent_hint and not (extent_hint[0]<=nearby[2] and extent_hint[2]>=nearby[0] and extent_hint[1]<=nearby[3] and extent_hint[3]>=nearby[1]):continue
+            if shape is None:
+                blob=nearby_lazy.get(props['id'])
+                if blob is None:continue
+                shape=decode_admin_geometry(blob)
+            if not shape:continue
+            w,s,e,n=bounds(shape)
+            if w<=nearby[2] and e>=nearby[0] and s<=nearby[3] and n>=nearby[1]:
+                context.append({'type':'Feature','properties':{**props,'category':'rejon'},'geometry':simplify_outline(shape,tolerance)})
     if category == 'miasto':
         # Locality neighbours remain as outlines outside the focus mask.
         seen = {id}
@@ -177,7 +209,7 @@ def focus_area(category, id):
             if key in seen:
                 return
             seen.add(key)
-            context.append({'type':'Feature','properties':{'id':key,'name':label,'kind':'locality'},
+            context.append({'type':'Feature','properties':{'id':key,'name':label,'kind':'locality','category':'miasto'},
                             'geometry':simplify_outline(shape, max(.00002, max(east-west,north-south)*.0003))})
         if code == 'PL':
             for neighbor in local_features('miasta-polska.json.gz'):

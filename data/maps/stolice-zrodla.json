@@ -2584,11 +2584,12 @@
     ]
   },
   "coastline_alignment": {
-    "date": "2026-11-26",
+    "date": "2026-12-04",
     "countries": [
       "PT",
       "DZ",
-      "MC"
+      "MC",
+      "TR"
     ],
     "source": "Natural Earth administrative boundaries; geoBoundaries Monaco land quartiers",
     "note": "The ocean land mask follows country coastlines rather than simplified continent silhouettes."

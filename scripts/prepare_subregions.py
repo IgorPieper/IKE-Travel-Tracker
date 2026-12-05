@@ -75,6 +75,11 @@ def main():
             'id':'gb:PL:ADM2:'+props['shapeID'], 'name':props['shapeName'], 'alias':props['shapeName'],
             'country':'PL','lon':round(point.x,6),'lat':round(point.y,6),'level':'subregion','parent_id':parent},
             'geometry':mapping(geometry)})
+    try:
+        from .prepare_region_holes import remove_unlabeled_round_holes
+    except ImportError:
+        from prepare_region_holes import remove_unlabeled_round_holes
+    remove_unlabeled_round_holes(data)
     target.write_bytes(gzip.compress(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),mtime=0))
     sources = {'classification': {'localCountries':sorted(LOCAL_COUNTRIES),'groupedCountries':GROUPED_COUNTRIES},
                'sources':[{'name':'Natural Earth','url':'https://www.naturalearthdata.com/','license':'Public domain'},

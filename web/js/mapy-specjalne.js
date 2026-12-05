@@ -1,7 +1,8 @@
 "use strict";
 
 // This module owns its map, camera, selection and progress. Imported text never
-// becomes HTML, a resource URL, executable code or an atlas operation.
+// becomes HTML, executable code or an atlas operation. Only validated photo URLs
+// can be used as image resources.
 const specialMapsUI = (() => {
   const element = id => document.getElementById(id);
   const root = element('special-maps-view');
@@ -108,6 +109,7 @@ const specialMapsUI = (() => {
           {id:'streets',type:'raster',source:'streets',layout:{visibility:'none'},paint:{'raster-saturation':-.55}},
           {id:'borders',type:'line',source:'land',paint:{'line-color':'#bcb7c5','line-width':.8}},
         ]}});
+      registerThemedMap(map);
       await new Promise((resolve, reject) => {
         map.on('load', resolve);map.once('error', event => { if (!map.loaded()) reject(event.error); });
       });
@@ -150,7 +152,7 @@ const specialMapsUI = (() => {
   }
   function changeView(id) {
     const view = active?.views.find(item => item.id === id);if (!view) return;
-    viewId = id;selected = undefined;element('special-map-search').value = '';popup?.remove();
+    viewId = id;selected = undefined;popup?.remove();
     for (const button of element('special-map-views').children) button.setAttribute('aria-pressed',String(button.dataset.view === id));
     frameView(view);
     syncDetails();updateSource();renderPins();renderSelection();
@@ -170,8 +172,7 @@ const specialMapsUI = (() => {
   }
   function renderPins() {
     if (!active) return;
-    const pins = viewPins(), query = element('special-map-search').value.trim().toLocaleLowerCase();
-    const shown = pins.filter(pin => !query || pin.name.toLocaleLowerCase().includes(query));
+    const shown = viewPins();
     const list = element('special-map-pins');list.replaceChildren();
     for (const pin of shown) {
       const item = document.createElement('li'), button = document.createElement('button');button.type = 'button';
@@ -190,6 +191,11 @@ const specialMapsUI = (() => {
     const pin = active?.pins.find(item => item.id === selected);
     if (!pin) { panel.textContent = tr('Wybierz pinezkę z mapy lub listy.', 'Choose a pin on the map or list.');return; }
     const state = stateOf(pin.id), heading = document.createElement('h3');heading.textContent = pin.name;panel.append(heading);
+    if (pin.photo) {
+      const photo = document.createElement('img');photo.className = 'building-photo';
+      photo.alt = pin.photo.caption || pin.name;photo.loading = 'lazy';photo.decoding = 'async';
+      photo.referrerPolicy = 'no-referrer';photo.src = pin.photo.url;panel.append(photo);
+    }
     if (pin.description) { const description = document.createElement('p');description.textContent = pin.description;panel.append(description); }
     const fields = document.createElement('fieldset');fields.disabled = saving;
     const legend = document.createElement('legend');legend.textContent = tr('Wymagania', 'Requirements');fields.append(legend);
@@ -236,27 +242,22 @@ const specialMapsUI = (() => {
       row.append(swatch,document.createTextNode(category.name));panel.append(row);
     }
     const found = document.createElement('p');found.textContent = tr('✓ Fioletowy znacznik — znalezione.', '✓ Purple marker — found.');panel.append(found);
-    const credit = document.createElement('p');credit.className = 'settings-section-description';
-    credit.textContent = 'Natural Earth · OpenStreetMap contributors (ODbL)' + (active.author ? ' · ' + active.author : '');panel.append(credit);
   }
   function renderSources() {
-    const panel = element('special-map-sources'), button = element('special-map-toggle-sources');
-    const sources = active?.sources || [];
-    panel.replaceChildren();panel.hidden = true;button.hidden = !sources.length;
-    button.setAttribute('aria-expanded','false');
-    if (!sources.length) return;
-    const heading = document.createElement('h3');heading.textContent = tr('Źródła', 'Sources');panel.append(heading);
-    const list = document.createElement('ul');
-    for (const source of sources) {
-      const item = document.createElement('li');
-      if (source.url) {
-        const link = document.createElement('a');link.textContent = source.name;link.href = source.url;
-        link.target = '_blank';link.rel = 'noopener noreferrer';item.append(link);
-      } else item.textContent = source.name;
-      list.append(item);
+    const button=element('special-map-toggle-sources'),panel=element('special-map-sources');
+    const sameMap=panel.dataset.mapId===active?.id,wasOpen=sameMap && !panel.hidden;
+    panel.replaceChildren();panel.dataset.mapId=active?.id || '';
+    const links=document.createElement('div');links.className='library-links';panel.append(links);
+    const sources=active?.sources || [],seen=new Set();
+    for(const source of sources) {
+      const key=dataSourceKey(source);if(!key || seen.has(key))continue;seen.add(key);
+      const link=document.createElement(source.url?'a':'span');link.textContent=source.name;
+      if(source.url){link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';}links.append(link);
     }
-    panel.append(list);
+    button.hidden=seen.size===0;panel.hidden=!seen.size || !wasOpen;
+    button.setAttribute('aria-expanded',String(!panel.hidden));
   }
+
   function renderMapText(result) {
     element('special-map-name').textContent = active.name;
     element('special-map-description').textContent = active.description || '';
@@ -432,7 +433,6 @@ const specialMapsUI = (() => {
   }
   element('special-map-back').addEventListener('click', showPicker);
   document.querySelector('[data-section="special-maps-view"]').addEventListener('click', showPicker);
-  element('special-map-search').addEventListener('input', renderPins);
   element('special-map-details').addEventListener('change', event => { if (currentView()) detailOverrides.set(viewId,event.target.checked);syncDetails(); });
   element('special-map-toggle-sidebar').addEventListener('click', event => {
     const sidebar = element('special-map-sidebar');sidebar.hidden = !sidebar.hidden;

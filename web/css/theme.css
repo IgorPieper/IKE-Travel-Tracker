@@ -1,0 +1,128 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e9eaf4;
+  --muted: #b0b5c8;
+  --line: #373d51;
+  --accent: #bd9bff;
+  --tint: #342b49;
+  --dark-page: #141722;
+  --dark-surface: #1e2231;
+  --dark-raised: #282d40;
+  --dark-field: #191d2b;
+  color: var(--ink);
+  background: var(--dark-page);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] body { background: var(--dark-page); }
+:root[data-theme="dark"] a { color: var(--accent); }
+:root[data-theme="dark"] #sidebar-links .sidebar-link-card { background: var(--dark-field); color: var(--ink); }
+:root[data-theme="dark"] #sidebar-links .sidebar-link-card:not(:disabled):hover { background: var(--dark-raised); }
+:root[data-theme="dark"] .shortcut-conflict { color: #ff9caf; }
+:root[data-theme="dark"] .brand { color: var(--ink); }
+:root[data-theme="dark"] :is(h1,h2,h3,h4,h5,legend) { color: var(--ink); }
+
+:root[data-theme="dark"] :is(.card,.top,.atlas-nav-overflow,.main-settings-category,.challenge-choice,.achievement-card,.diary-card,.gallery-card,.transfer-card,.special-map-legend,.maplibregl-popup-content,dialog) {
+  color: var(--ink); background: var(--dark-surface); border-color: var(--line); box-shadow: none;
+}
+:root[data-theme="dark"] .main-settings-panel.card { background: transparent; border: 0; }
+:root[data-theme="dark"] :is(.settings-deprecated,.settings-smart-tags,.settings-icon,.settings-section-heading > .settings-icon,.settings-data-tag-row,.collection-sort-panel,.diary-filters,.gallery-filters,.personal-options,.personal-role-fields,.toolbar-panel,.map-controls,.challenge-controls) {
+  background: var(--dark-raised); color: var(--ink); border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.settings-section-heading,.settings-border-row,.settings-deprecated-preset,.developer-progress-tools,.developer-date-settings,.achievement-group,.achievement-subgroup,.place-return-visit,.settings-code-form) { border-color: var(--line); }
+:root[data-theme="dark"] .main-settings-category label + label { border-color: var(--line); }
+:root[data-theme="dark"] :is(.settings-section-description,.settings-intro,.settings-field-copy small,.diary-date,.diary-rating,.achievement-count,.achievement-requirement,.challenge-choice > span:not(.challenge-choice-icon),.result small,.developer-fill-hint,.developer-fill-message) { color: var(--muted); }
+
+:root[data-theme="dark"] :is(button,input,select,textarea) { color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] :is(button,input:not([type="checkbox"]):not([type="radio"]),select,textarea) { background: var(--dark-field); }
+:root[data-theme="dark"] input::placeholder, :root[data-theme="dark"] textarea::placeholder { color: #9199b0; }
+:root[data-theme="dark"] input[type="checkbox"] { accent-color: var(--accent); }
+:root[data-theme="dark"] .main-settings-category input[type="checkbox"] { background: #41475c; border-color: #5b627a; }
+:root[data-theme="dark"] .main-settings-category input[type="checkbox"]:checked { background: #7751b5; border-color: #a889df; }
+:root[data-theme="dark"] .main-settings-category input[type="checkbox"]::after { background: #f4efff; }
+:root[data-theme="dark"] :is(.main-settings-category button,.main-settings-link,.settings-actions button,.special-map-sidebar button,.place-detail-actions button) { color: var(--accent); background: var(--dark-field); }
+:root[data-theme="dark"] button:hover:not(:disabled) { background-color: var(--dark-raised); }
+:root[data-theme="dark"] .atlas-nav button { background: transparent; }
+:root[data-theme="dark"] :is(.atlas-nav button[aria-current="page"],.atlas-nav button:hover,.settings-category-nav button[aria-current],.settings-category-nav button:hover,.challenge-switch button[aria-pressed="true"],.special-map-switch button[aria-pressed="true"],.result[aria-pressed="true"],.result:hover,.challenge-choice:hover) {
+  background: var(--tint); color: var(--accent); border-color: #62517e;
+}
+:root[data-theme="dark"] .settings-category-nav { background: var(--dark-page); }
+:root[data-theme="dark"] .settings-category-nav button { background: transparent; }
+:root[data-theme="dark"] .settings-saved { background: #233b32; border-color: #416452; color: #b1dec7; }
+:root[data-theme="dark"] :is(.transfer-primary,.developer-fill-form button) { background: #7650b6; border-color: #a785e2; color: #fff; }
+:root[data-theme="dark"] :is(.reset-progress,.developer-reset,.gallery-delete,.diary-delete,.settings-birthplace button,.settings-data-tag-row button,#remove-place,#remove-pin) {
+  color: #ff9caf; background: #3e2734; border-color: #744656;
+}
+:root[data-theme="dark"] :is(.challenge-choice.is-complete,.achievement-card.is-complete,.achievement-toast) { background: #342e22; border-color: #967739; color: var(--ink); }
+:root[data-theme="dark"] :is(.challenge-pin[aria-pressed="true"],.bliza-goal,.bliza-rules-list) { background: #3c3323; border-color: #987638; color: #f4d18a; }
+:root[data-theme="dark"] .achievement-card.is-challenge-achievement { border-color: #537291; }
+:root[data-theme="dark"] .achievement-challenge { color: #9ac3e9; }
+:root[data-theme="dark"] :is(.diary-card.is-planned,.diary-planned-label) { background: #393222; color: #f1d89a; }
+:root[data-theme="dark"] :is(.achievement-group > summary,.achievement-subgroup > summary,.collection-tools > details > summary) { color: var(--ink); background: transparent; }
+:root[data-theme="dark"] :is(#diary-trip-tags,#diary-trip-fields,.diary-tag-editor,.gallery-photo-details,.photo-picker,.photo-picker-actions) { background: var(--dark-field); border-color: var(--line); color: var(--ink); }
+:root[data-theme="dark"] #challenge-selection.mountain-detail-card { background: var(--dark-raised); border-color: var(--line); }
+:root[data-theme="dark"] .mountain-detail-card .mountain-elevation { background: #3a304e; color: #ddcafa; }
+:root[data-theme="dark"] .mountain-detail-card .mountain-description { color: var(--muted); }
+:root[data-theme="dark"] #challenge-selection.mountain-detail-card label { border-color: var(--line); }
+:root[data-theme="dark"] :is(.map-heading,.map-toolbar,.challenge-map-toolbar,.special-map-toolbar,.legend,.shortcut-panel,.map-scale) { background: var(--dark-surface); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] :is(#map-stage,#challenge-map-stage,#special-map-canvas,#city-map) { background: #1b2230; }
+:root[data-theme="dark"] .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--dark-surface); }
+:root[data-theme="dark"] .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--dark-surface); }
+:root[data-theme="dark"] dialog::backdrop { background: #06080dc9; }
+:root[data-theme="dark"] .maplibregl-ctrl-group { background: var(--dark-raised); }
+:root[data-theme="dark"] .maplibregl-ctrl-icon { filter: invert(1); }
+:root[data-theme="dark"] .result .planned-icon { color: #f5c689; }
+:root[data-theme="dark"] .map-footer { background: var(--dark-surface); border-color: var(--line); }
+:root[data-theme="dark"] .map-heading-tools button { background: var(--dark-field); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] :is(.gallery-tag,.gallery-tag.is-trip,.gallery-tag-filters) { background: var(--dark-raised); color: var(--ink); }
+:root[data-theme="dark"] .gallery-tag.is-trip { border-color: #b393d9; }
+:root[data-theme="dark"] #diary-view .diary-open-place,
+:root[data-theme="dark"] #diary-view .diary-open-place:hover { background: transparent; }
+:root[data-theme="dark"] .settings-local { background: #253e34; color: #b6dfc7; }
+:root[data-theme="dark"] :is(#focus-area,#focus-back,#add-pin,#toggle-marks,#pin-placement-hint) { background: var(--dark-field); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] [data-preset] strong { background: var(--dark-raised); color: var(--ink); }
+:root[data-theme="dark"] .controls { background: var(--dark-field); border-color: var(--line); }
+
+/* ID-based component styles must not restore white backgrounds in dark mode. */
+:root[data-theme="dark"] :is(#challenge-list,#special-map-pins,#place-return-visits,#pin-return-visits,#area-focus-banner,#challenge-list-note,#diary-trip-tags) button,
+:root[data-theme="dark"] :is(.challenge-switch,.diary-panel,.import-manager,.diary-tag-editor,.controls) button:where(:not(.gallery-delete,.diary-delete,.diary-open-place)) {
+  background: var(--dark-field); color: var(--ink); border-color: #515a73;
+}
+:root[data-theme="dark"] :is(#challenge-list,#special-map-pins,.challenge-switch,.categories) button[aria-pressed="true"],
+:root[data-theme="dark"] #challenge-list button[aria-current="location"],
+:root[data-theme="dark"] .tool-buttons button[aria-expanded="true"] {
+  background: #403153; color: #ead9ff; border-color: #9c7bc6;
+}
+:root[data-theme="dark"] :is(.main-settings-category .developer-fill-form button,.main-settings-category .transfer-primary) {
+  background: #7650b6; color: #fff; border-color: #ad8ce4;
+}
+:root[data-theme="dark"] button:disabled { opacity: 1; color: #9299ac; background-color: #232735; border-color: #3d4355; }
+:root[data-theme="dark"] button:hover:enabled { border-color: #a38ac5; }
+:root[data-theme="dark"] input::file-selector-button { background: #403153; color: #ead9ff; }
+:root[data-theme="dark"] .photo-upload { background: var(--dark-field); color: var(--ink); border-color: #7d6a97; }
+:root[data-theme="dark"] .photo-upload > span { color: var(--ink); }
+:root[data-theme="dark"] .personal-options { background: var(--dark-field); border-color: #515a73; }
+:root[data-theme="dark"] .personal-options > summary { color: #ead9ff; background: #30283f; }
+:root[data-theme="dark"] .personal-options > summary:hover { background: #403153; }
+:root[data-theme="dark"] #settings-view input[type="file"] { background: var(--dark-field); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] #settings-view input[type="file"]::file-selector-button { background: #403153; color: #ead9ff; border-color: #81649f; }
+:root[data-theme="dark"] .challenge-choice-icon { background: #2c3245; border: 1px solid #6c748e; box-shadow: inset 0 0 0 1px #ffffff08; }
+:root[data-theme="dark"] :is(#export-progress,#export-journal,#export-photos) { background: #7650b6; color: #fff; border-color: #ad8ce4; }
+:root[data-theme="dark"] #journal-export-title { background: var(--dark-field); color: var(--ink); }
+:root[data-theme="dark"] .achievement-place-list > summary {
+  background: var(--dark-field); color: #dec8ff; border-color: #726086;
+}
+:root[data-theme="dark"] .achievement-place-list > summary:hover,
+:root[data-theme="dark"] .achievement-place-list > summary:focus-visible {
+  background: #403153; color: #f0e5ff; border-color: #b393d9;
+}
+:root[data-theme="dark"] .achievement-tiers li {
+  background: var(--dark-field); color: #bec4d5; border-color: #515a73;
+}
+:root[data-theme="dark"] .achievement-tiers li[aria-current="step"] {
+  background: #403153; color: #ead9ff; border-color: #b393d9;
+}
+:root[data-theme="dark"] .achievement-tiers li.is-reached {
+  background: #3c3323; color: #f4d18a; border-color: #987638;
+}
+
+:root[data-theme="dark"] .diary-panel button.journal-icon-action { background: var(--dark-field); color: var(--accent); }

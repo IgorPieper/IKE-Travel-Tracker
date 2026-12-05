@@ -42,6 +42,22 @@ def save(user_data,record,values):
     return data
 
 
+def clear_visit_roles(user_data, keys):
+    """Removing the last visit clears birth/residence, preserving important places."""
+    if not keys or not (Path(user_data)/'personal-places.json').exists():return
+    data=read(user_data);changed=False
+    for key in keys:
+        if data['birth'] and data['birth']['key']==key:
+            data['birth']=None;changed=True
+        place=data['places'].get(key)
+        if not place:continue
+        if place['residence']['enabled']:
+            place['residence']={'enabled':False,'from':'','to':''};changed=True
+        if not place['important']['enabled']:
+            data['places'].pop(key);changed=True
+    if changed:write(user_data,data)
+
+
 def manage_birth(user_data,change):
     data=read(user_data)
     if change.get('action')=='hide-birth':

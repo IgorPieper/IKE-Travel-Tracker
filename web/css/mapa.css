@@ -233,6 +233,16 @@ h1 { font-size: 24px; letter-spacing: -.045em; }
 }
 .challenge-picker { padding: clamp(20px, 4vw, 44px); }
 .challenge-picker h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.035em; }
+.challenge-group { margin-top: 24px; }
+.challenge-group[hidden] { display: none !important; }
+.challenge-group > summary { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; list-style: none; }
+.challenge-group > summary::-webkit-details-marker { display: none; }
+.challenge-group > summary::before { content: "›"; color: var(--muted); font-size: 22px; line-height: 1; }
+.challenge-group[open] > summary::before { transform: rotate(90deg); }
+.challenge-group > summary h3 { margin: 0; font-size: 18px; }
+.challenge-group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.building-photo { display: block; width: 100%; max-height: 210px; object-fit: contain; border-radius: 9px; margin: 8px 0 12px; background: var(--tint); }
+img[hidden] { display: none !important; }
 .challenge-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 14px; margin-top: 20px; }
 .challenge-card { position: relative; }
 .challenge-choice { display: grid; align-content: start; justify-items: start; gap: 10px; width: 100%; height: 100%; min-height: 190px; padding: clamp(16px, 3vw, 28px); text-align: left; border-radius: 12px; border: 1px solid var(--line); background: #faf9fc; }
@@ -420,6 +430,20 @@ h1 { font-size: 24px; letter-spacing: -.045em; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 14px #30204408; }
 .sidebar { min-width: 0; padding: 22px 18px 16px; display: flex; flex-direction: column; height: var(--panel-height); }
 .sidebar[hidden], .toolbar-panel[hidden] { display: none; }
+.sidebar-links { display: grid; flex-shrink: 0; gap: 7px; margin-top: auto; padding-top: 18px; }
+.sidebar-links[hidden], .sidebar-link-card[hidden] { display: none; }
+.sidebar-link-card { display: flex; align-items: center; gap: 10px; min-height: 42px; width: 100%; padding: 10px 12px; text-align: left; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.sidebar-link-card svg { flex: 0 0 18px; width: 18px; height: 18px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#sidebar-links a.sidebar-link-card { color: var(--ink); text-decoration: none; }
+.sidebar-link-card:not(:disabled):hover { border-color: var(--accent); }
+.sidebar-link-card:disabled { opacity: .6; }
+.shortcut-setting { display: grid; grid-template-columns: minmax(0,1fr) 100px; align-items: center; gap: 6px 20px; margin-block: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.main-settings-category .shortcut-setting label { padding: 0; min-height: 46px; }
+.main-settings-category .shortcut-key { width: 100%; margin: 0; padding: 10px; text-align: center; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: var(--tint); font: inherit; cursor: pointer; }
+.shortcut-setting.has-conflict { border-color: #da5b6d; }
+.shortcut-setting.has-conflict .shortcut-key { border-color: #da5b6d; }
+.shortcut-conflict { grid-column: 1/-1; color: #b5314c; font-size: 12px; }
+#sidebar-feedback-status { color: var(--muted); font-size: 11px; line-height: 1.5; padding: 2px 3px; }
 h2, .places label { font-size: 14px; font-weight: 700; }
 .map-views { flex-shrink: 0; }
 .map-views summary { padding: 0 5px; cursor: pointer; font-size: 14px; font-weight: 650; }
@@ -511,6 +535,7 @@ input { width: 100%; border: 1px solid #ded8e8; border-radius: 8px; padding: 9px
 .settings-actions #confirm-progress-reset { background: #9b2642; border-color: #9b2642; color: #fff; }
 .option-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; font-size: 13px; }
 .option-row select { font: inherit; color: var(--ink); border: 1px solid var(--line); background: white; border-radius: 7px; padding: 6px 8px; }
+#customize-dark-mode[aria-pressed="true"] { background: var(--tint); border-color: var(--accent); color: var(--accent); }
 .csv-workspace { display: grid; gap: 16px; padding-block: 24px; }
 .csv-preview { min-width: 0; padding: 18px; }
 .csv-preview pre { margin: 12px 0 0; padding: 12px; border-radius: 7px; background: #f8f6fc; overflow: auto; max-height: 45vh; font-size: 12px; }
@@ -577,12 +602,12 @@ canvas.target { cursor: pointer; }
 .legend, .legend span { display: flex; align-items: center; gap: 7px; }
 .legend { gap: 13px; flex-wrap: wrap; }
 .legend i { width: 12px; height: 12px; border: 1px solid #8d829e; border-radius: 3px; background: white; }
-.legend .visited-key i { background: #ac8cde; border-color: #8659c7; }
+.legend .visited-key i { background: var(--visited-colour, #ac8cde); border-color: var(--visited-border-colour, #8659c7); }
 .legend .water-key i { background: #dceef8; border-color: #8dbad5; }
 .legend .forest-key i { background: #deefdf; border-color: #9cbfa0; }
-.legend .capital-key i { background: white; border-color: #c33e4f; }
+.legend .capital-key i { background: white; border-color: var(--capital-border-color, #c33e4f); }
 .legend .warning-key i { background: #fae1e6; border-color: #e3aeb9; }
-.legend .plan-key i { background: #f5c689; border-color: #be8135; }
+.legend .plan-key i { background: var(--planned-colour, #f5c689); border-color: var(--planned-border-colour, #be8135); }
 .result .planned-icon { color: #9a560b; }
 .legend [hidden] { display: none; }
 #tooltip { position: absolute; z-index: 2; pointer-events: none; background: #342448; color: #fff; border-radius: 7px; padding: 6px 9px; font-size: 12px; max-width: calc(100% - 30px); overflow-wrap: anywhere; }
@@ -663,6 +688,9 @@ canvas.target { cursor: pointer; }
 .photo-picker-editing > .photo-upload { order: -1; margin-bottom: 10px; }
 .photo-upload-status { font-size: 12px; color: #a03e42; }
 .photo-upload-status:empty { display: none; }
+/* One file picker style for every import, including language and map files. */
+#settings-view input[type="file"] { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #faf9fc; color: var(--ink); font: inherit; font-size: 13px; }
+#settings-view input[type="file"]::file-selector-button { box-sizing: border-box; min-height: 36px; margin: 0 10px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--accent); font: inherit; font-size: 13px; line-height: 18px; cursor: pointer; }
 .diary-member .photo-gallery { max-width: 240px; }
 .gallery-page { padding-block: 30px 50px; }
 .gallery-page[hidden], #gallery-metadata[hidden] { display: none; }
@@ -758,9 +786,12 @@ canvas.target { cursor: pointer; }
 .settings-data-tag-row .gallery-tag { gap: 10px; }
 .settings-data-tag-row button { flex-shrink: 0; border: 1px solid #efd3da; border-radius: 7px; padding: 8px 12px; color: #9b2642; background: #fff7f8; font: inherit; font-size: 12px; cursor: pointer; }
 
-.personal-options { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 14px; }
+.personal-options { border: 1px solid var(--line); border-radius: 10px; margin-top: 12px; padding: 0; overflow: hidden; }
+.personal-options > summary { padding: 12px; }
+.personal-options > .personal-toggle { margin-inline: 12px; }
+.personal-options > .personal-role-fields { margin: 8px 12px 12px; }
 .personal-options summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
-.personal-options .personal-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; margin: 14px 0 8px; font-size: 13px; }
+.personal-options .personal-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; margin: 14px 12px 8px; font-size: 13px; }
 .personal-toggle input[type="checkbox"] { width: 16px; height: 16px; margin: 0; padding: 0; }
 .personal-role-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .personal-role-fields[hidden],.personal-toggle[hidden] { display: none; }
@@ -812,7 +843,7 @@ canvas.target { cursor: pointer; }
 .settings-smart-tags { margin-top: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #faf9fc; }
 @media (max-width: 800px) { #diary-trip-tags .diary-tag-form { grid-template-columns: 1fr max-content; } }
 
-.main-settings-category .settings-smart-tags .settings-standard-action { font: inherit; font-size: 13px; line-height: 1.5; padding: 8px 12px; }
+.main-settings-category .settings-standard-action { font: inherit; font-size: 13px; line-height: 1.5; padding: 8px 12px; }
 .main-settings-category .settings-smart-tags .reset-progress { margin: 0; color: #9b2642; background: #fff7f8; border-color: #efd3da; }
 .settings-user-date .settings-current-date { border: 0; margin: 0; padding: 0; }
 .main-settings-category[data-settings-category="language"] > label { padding-bottom: 5px; }
@@ -831,3 +862,59 @@ canvas.target { cursor: pointer; }
 .achievement-subgroup > summary .achievement-group-count { background: transparent; color: var(--muted); font-weight: 500; }
 .achievement-category-empty { grid-column: 1 / -1; margin: 4px 0; color: var(--muted); font-size: 13px; }
 @media (max-width: 600px) { .achievement-group:not(.achievement-subgroup) { padding: 8px; } .achievement-group.achievement-subgroup { margin-left: 5px; padding-left: 10px; } }
+
+.developer-date-settings { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.developer-date-settings h5 { margin: 0 0 10px; font-size: 13px; }
+.developer-date-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.main-settings-category .developer-date-pair label { display: grid; min-height: 0; gap: 6px; padding: 0; border: 0; }
+.main-settings-category .developer-date-pair input { width: 100%; max-width: 100%; min-width: 0; }
+.place-return-visit .repeat-visit-planning { grid-column: auto; display: flex; align-items: center; gap: 6px; margin: 0; }
+.repeat-visit-planning input { width: auto; margin: 0; }
+.settings-border-row { display: flex; align-items: center; gap: 16px; border-top: 1px solid #f1eef5; }
+.main-settings-category .settings-border-row > label { flex: 1; min-width: 0; }
+.main-settings-category .settings-border-row > input[type="color"] { flex: 0 0 42px; width: 42px; height: 30px; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+.main-settings-category .settings-visit-colour > input[type="color"] { flex: 0 0 42px; width: 42px; height: 30px; margin: 0; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+.mountains-icon { color: #287b7b; background: #e7f2ef; }
+.mountain-elevation { color: var(--muted); font-weight: 600; }
+#challenge-selection.mountain-detail-card { margin-top: 16px; padding: 18px; border: 1px solid #e3dbea; border-radius: 12px; background: #faf8fd; box-shadow: 0 3px 12px #30204505; }
+#challenge-selection.mountain-detail-card h4 { margin: 0 0 8px; font-size: 17px; line-height: 1.35; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.mountain-detail-card .mountain-elevation { display: inline-block; margin: 0; padding: 4px 9px; border-radius: 6px; background: #eee8f5; color: #665777; font-size: 12px; }
+.mountain-detail-card .mountain-description { margin: 14px 0; font-size: 13px; line-height: 1.65; color: #675f73; }
+.mountain-detail-card .mountain-country { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.challenge-category-counters { display: grid; gap: 7px; }
+.challenge-category-counter { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 12px; line-height: 1.45; }
+.challenge-category-counter > span { min-width: 0; }
+.challenge-category-counter > strong { flex-shrink: 0; font-size: inherit; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#challenge-list-note button { margin: 7px 0; font: inherit; font-size: 12px; padding: 7px 10px; color: var(--accent); border: 1px solid var(--line); background: #fff; border-radius: 7px; }
+#challenge-selection.mountain-detail-card label { margin-top: 14px; padding: 13px 0 0; border-top: 1px solid #e3dbea; font-size: 13px; font-weight: 600; align-items: center; }
+#challenge-selection.mountain-detail-card input { margin-top: 0; }
+.mountain-list-heading::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; background: var(--mountain-category-colour); clip-path: polygon(50% 0,100% 100%,0 100%); }
+.castle-marker-key.mountain-marker-key { border-radius: 0; clip-path: polygon(50% 0,100% 100%,0 100%); padding-top: 4px; font-size: 10px; }
+#castle-legend-keys .mountain-legend-note { display: block; max-width: 470px; color: var(--muted); line-height: 1.5; }
+
+.challenge-detail-option { display:flex; align-items:center; gap:7px; width:fit-content; margin:9px 0 3px; font-size:13px; }
+.challenge-detail-option input { margin:0; accent-color:var(--accent); }
+.challenge-detail-option[hidden] { display:none; }
+.challenge-detail-option:has(input:disabled) { opacity:.5; cursor:not-allowed; }
+
+#challenge-selection .challenge-place-country { display:table; margin:4px 0 15px; padding:5px 9px; border:1px solid var(--line); border-radius:6px; font-size:12px; font-weight:600; color:var(--muted); }
+#challenge-selection .challenge-place-description { display:block; margin:0 0 14px; padding-top:12px; border-top:1px solid var(--line); font-size:13px; line-height:1.6; }
+
+.settings-source-group { padding: 10px 0; border-top: 1px solid var(--line); }
+.settings-source-group > summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.settings-source-group[open] > summary { margin-bottom: 12px; }
+
+.diary-heading-actions, .journal-icon-actions, .journal-export-actions, .journal-preview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.diary-heading-actions { margin-left: auto; }
+.diary-panel button.journal-icon-action { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 7px; border: 1px solid var(--line); border-radius: 8px; color: var(--accent); background: var(--card, white); }
+.journal-icon-action svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.journal-icon-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.journal-export-actions > button { min-height: 34px; padding: 7px 12px; font-size: 13px; }
+.journal-preview-dialog { width: min(1120px, 96vw); max-width: 96vw; height: 92dvh; max-height: 94dvh; padding: 18px; }
+.journal-preview-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.journal-preview-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.journal-preview-toolbar h2 { font-size: 20px; margin: 0; }
+.journal-preview-actions button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
+#journal-preview-status { margin: 0; font-size: 13px; color: var(--muted); }
+#journal-preview-status:empty { display: none; }
+#journal-preview-frame { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #e9e9ed; }

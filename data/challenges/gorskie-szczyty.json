@@ -1,0 +1,2212 @@
+{
+  "type": "FeatureCollection",
+  "checked": "2026-12-03",
+  "sources": [
+    {
+      "title": "Seven Summits — lists and variants",
+      "url": "https://7summits.com/finishers/"
+    },
+    {
+      "title": "US National Park Service — Denali",
+      "url": "https://www.nps.gov/dena/"
+    },
+    {
+      "title": "Australian Antarctic Data Centre — Mount Vinson",
+      "url": "https://data.aad.gov.au/aadc/gaz/display_name.cfm?gaz_id=136397"
+    },
+    {
+      "title": "Indonesia Travel — Puncak Jaya",
+      "url": "https://www.indonesia.travel/id/id/destination/maluku-papua/papua/gunung-carstensz-pyramid"
+    },
+    {
+      "title": "Korona Gór Polski — wykaz szczytów",
+      "url": "https://kgp.info.pl/wykaz-szczytow/"
+    },
+    {
+      "title": "Nepal Department of Tourism — mountaineering permits",
+      "url": "https://www.tourismdepartment.gov.np/pages/mountaineering-fee/"
+    },
+    {
+      "title": "Pakistan Tourism Development Corporation — mountaineering",
+      "url": "https://tourism.gov.pk/advertisements/Mountaineering%20and%20Trekking%20in%20Pakistan%20PTDC.pdf"
+    },
+    {
+      "title": "Mount Rainier National Park — climbing",
+      "url": "https://www.nps.gov/mora/planyourvisit/climbing.htm/index.htm"
+    },
+    {
+      "title": "Mount Fuji — official climbing information",
+      "url": "https://www.fujisan-climb.jp/en/"
+    },
+    {
+      "title": "Teide National Park — summit access",
+      "url": "https://www.gobiernodecanarias.org/parquesnacionales/teide/tramites/reservas/"
+    },
+    {
+      "title": "Tatra National Park — visitor information",
+      "url": "https://tpn.gov.pl/"
+    },
+    {
+      "title": "Cho Oyu / Shishapangma — 2026 closure report",
+      "url": "https://explorersweb.com/cho-oyu-and-shisha-pangma-closed-again/"
+    }
+  ],
+  "access_note": "Entry may require a permit, guide or open season. Check local rules before travel.",
+  "excluded_eight_thousanders": [
+    "Cho Oyu",
+    "Shishapangma"
+  ],
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "everest",
+        "name": "Mount Everest",
+        "english": "Mount Everest",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8849,
+        "description": "Nepal / Chiny. Najwyższy szczyt Ziemi. Wejście od strony Nepalu wymaga pozwolenia.",
+        "description_en": "Nepal / China. Earth’s highest summit. A Nepal-side ascent requires an expedition permit.",
+        "countries": [
+          "NP",
+          "CN"
+        ],
+        "continental_top": true,
+        "continent": "asia"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          86.925,
+          27.9881
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "k2",
+        "name": "K2",
+        "english": "K2",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8611,
+        "description": "Pakistan / Chiny. Karakorum; techniczna wyprawa za pozwoleniem od strony Pakistanu.",
+        "description_en": "Pakistan / China. Karakoram; a technical expedition requiring a Pakistan-side permit.",
+        "countries": [
+          "PK",
+          "CN"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.5133,
+          35.8808
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kangchenjunga",
+        "name": "Kanczendzonga",
+        "english": "Kangchenjunga",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8586,
+        "description": "Nepal / Indie. Wyprawy od strony Nepalu; strona indyjska jest zamknięta dla wspinaczki.",
+        "description_en": "Nepal / India. Expeditions approach from Nepal; climbing from India is prohibited.",
+        "countries": [
+          "NP",
+          "IN"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          88.1475,
+          27.7025
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lhotse",
+        "name": "Lhotse",
+        "english": "Lhotse",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8516,
+        "description": "Nepal / Chiny. Sąsiad Everestu; wyprawa od strony Nepalu za pozwoleniem.",
+        "description_en": "Nepal / China. Everest’s neighbour; Nepal-side expeditions require a permit.",
+        "countries": [
+          "NP",
+          "CN"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          86.933,
+          27.9617
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "makalu",
+        "name": "Makalu",
+        "english": "Makalu",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8485,
+        "description": "Nepal / Chiny. Wyraźna piramida Himalajów; pozwolenie na wyprawę z Nepalu.",
+        "description_en": "Nepal / China. A distinctive Himalayan pyramid; permit required for expeditions from Nepal.",
+        "countries": [
+          "NP",
+          "CN"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          87.0883,
+          27.8897
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "dhaulagiri",
+        "name": "Dhaulagiri I",
+        "english": "Dhaulagiri I",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8167,
+        "description": "Nepal. Samotny masyw nad doliną Kali Gandaki; wymagane pozwolenie.",
+        "description_en": "Nepal. A great massif above the Kali Gandaki valley; expedition permit required.",
+        "countries": [
+          "NP"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          83.4875,
+          28.6967
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "manaslu",
+        "name": "Manaslu",
+        "english": "Manaslu",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8163,
+        "description": "Nepal. Popularny cel wypraw jesiennych; wymagane pozwolenie.",
+        "description_en": "Nepal. A popular autumn expedition objective; permit required.",
+        "countries": [
+          "NP"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          84.5617,
+          28.55
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nanga-parbat",
+        "name": "Nanga Parbat",
+        "english": "Nanga Parbat",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8126,
+        "description": "Pakistan. Zachodni kraniec Himalajów; wyprawa za pozwoleniem.",
+        "description_en": "Pakistan. The western Himalaya; expedition permit required.",
+        "countries": [
+          "PK"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          74.5892,
+          35.2378
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "annapurna",
+        "name": "Annapurna I",
+        "english": "Annapurna I",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8091,
+        "description": "Nepal. Rozległy masyw Himalajów; wymagane pozwolenie wyprawowe.",
+        "description_en": "Nepal. A vast Himalayan massif; expedition permit required.",
+        "countries": [
+          "NP"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          83.8203,
+          28.5958
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gasherbrum-i",
+        "name": "Gaszerbrum I",
+        "english": "Gasherbrum I",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8080,
+        "description": "Pakistan / Chiny. Karakorum, Hidden Peak; wejście z Pakistanu za pozwoleniem.",
+        "description_en": "Pakistan / China. The Karakoram’s Hidden Peak; Pakistan-side permit required.",
+        "countries": [
+          "PK",
+          "CN"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.6961,
+          35.7247
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "broad-peak",
+        "name": "Broad Peak",
+        "english": "Broad Peak",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8051,
+        "description": "Pakistan / Chiny. Długa grań w sąsiedztwie K2; pozwolenie od strony Pakistanu.",
+        "description_en": "Pakistan / China. A long summit ridge near K2; Pakistan-side permit required.",
+        "countries": [
+          "PK",
+          "CN"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.565,
+          35.8117
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gasherbrum-ii",
+        "name": "Gaszerbrum II",
+        "english": "Gasherbrum II",
+        "group": "eight_thousand",
+        "scope": "world",
+        "height": 8035,
+        "description": "Pakistan / Chiny. Ośmiotysięcznik Karakorum; pozwolenie od strony Pakistanu.",
+        "description_en": "Pakistan / China. A Karakoram eight-thousander; Pakistan-side permit required.",
+        "countries": [
+          "PK",
+          "CN"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          76.6533,
+          35.7583
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mont-blanc",
+        "name": "Mont Blanc",
+        "english": "Mont Blanc",
+        "group": "training",
+        "scope": "world",
+        "height": 4806,
+        "description": "Alpy. Aklimatyzacja i długi wysiłek na lodowcu; wymagane doświadczenie alpinistyczne.",
+        "description_en": "Alps. Acclimatisation and long glacier ascents; mountaineering experience required.",
+        "countries": [
+          "FR",
+          "IT"
+        ],
+        "continental_top": true,
+        "continent": "europe"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.865,
+          45.8326
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gran-paradiso",
+        "name": "Gran Paradiso",
+        "english": "Gran Paradiso",
+        "group": "training",
+        "scope": "world",
+        "height": 4061,
+        "description": "Włochy. Klasyczny cel szkolenia lodowcowego i pierwszych wejść na czterotysięcznik.",
+        "description_en": "Italy. A classic glacier-training objective and first Alpine four-thousander.",
+        "countries": [
+          "IT"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.2736,
+          45.5181
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "breithorn",
+        "name": "Breithorn Zachodni",
+        "english": "Breithorn (western summit)",
+        "group": "training",
+        "scope": "world",
+        "height": 4164,
+        "description": "Alpy. Nauka poruszania się w zespole linowym na lodowcu; szczeliny wymagają umiejętności.",
+        "description_en": "Alps. Roped glacier travel practice; crevasses require appropriate skills.",
+        "countries": [
+          "CH",
+          "IT"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.7472,
+          45.9408
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "allalinhorn",
+        "name": "Allalinhorn",
+        "english": "Allalinhorn",
+        "group": "training",
+        "scope": "world",
+        "height": 4027,
+        "description": "Szwajcaria. Lodowcowy czterotysięcznik wykorzystywany podczas szkoleń alpejskich.",
+        "description_en": "Switzerland. A glaciated four-thousander used for Alpine training.",
+        "countries": [
+          "CH"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.8947,
+          46.0461
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "grossglockner",
+        "name": "Grossglockner",
+        "english": "Grossglockner",
+        "group": "training",
+        "scope": "world",
+        "height": 3798,
+        "description": "Austria. Lodowiec i eksponowana grań; ćwiczenie łączenia technik alpejskich.",
+        "description_en": "Austria. Glacier travel and an exposed ridge combine several Alpine skills.",
+        "countries": [
+          "AT"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.6939,
+          47.0742
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rainier",
+        "name": "Mount Rainier",
+        "english": "Mount Rainier",
+        "group": "training",
+        "scope": "world",
+        "height": 4392,
+        "description": "USA. Silnie zlodowacony wulkan; szkolenia linowe, lodowcowe i wysokościowe.",
+        "description_en": "USA. A heavily glaciated volcano used for rope, glacier and altitude training.",
+        "countries": [
+          "US"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -121.7603,
+          46.8523
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "baker",
+        "name": "Mount Baker",
+        "english": "Mount Baker",
+        "group": "training",
+        "scope": "world",
+        "height": 3286,
+        "description": "USA. Popularny teren kursów ratownictwa szczelinowego i turystyki lodowcowej.",
+        "description_en": "USA. A popular setting for crevasse-rescue courses and glacier travel.",
+        "countries": [
+          "US"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -121.8144,
+          48.7767
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mera",
+        "name": "Mera Peak",
+        "english": "Mera Peak",
+        "group": "training",
+        "scope": "world",
+        "height": 6476,
+        "description": "Nepal. Długi wysiłek wysokościowy i lodowiec; wymagane pozwolenie na szczyt.",
+        "description_en": "Nepal. Altitude endurance and glacier travel; peak permit required.",
+        "countries": [
+          "NP"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          86.9247,
+          27.7092
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "island-peak",
+        "name": "Island Peak / Imja Tse",
+        "english": "Island Peak / Imja Tse",
+        "group": "training",
+        "scope": "world",
+        "height": 6189,
+        "description": "Nepal. Lodowiec i strome odcinki z poręczówkami; trening wyprawowy, nie zwykły trekking.",
+        "description_en": "Nepal. Glacier travel and steep fixed-rope sections; expedition practice, not an ordinary trek.",
+        "countries": [
+          "NP"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          86.9375,
+          27.9211
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lobuche-east",
+        "name": "Lobuche East",
+        "english": "Lobuche East",
+        "group": "training",
+        "scope": "world",
+        "height": 6119,
+        "description": "Nepal. Techniczny szczyt treningowy nad Khumbu; wymagane pozwolenie.",
+        "description_en": "Nepal. A technical training peak above the Khumbu; permit required.",
+        "countries": [
+          "NP"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          86.7892,
+          27.9589
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "fuji",
+        "name": "Fudżi",
+        "english": "Mount Fuji",
+        "group": "scenic",
+        "scope": "world",
+        "height": 3776,
+        "description": "Wulkan i wschód słońca ponad chmurami; wejście w oficjalnym sezonie.",
+        "description_en": "A volcano and sunrise above the clouds; climb during the official season.",
+        "countries": [
+          "JP"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          138.7274,
+          35.3606
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kilimanjaro",
+        "name": "Kilimandżaro / Uhuru Peak",
+        "english": "Kilimanjaro / Uhuru Peak",
+        "group": "scenic",
+        "scope": "world",
+        "height": 5895,
+        "description": "Najwyższy punkt Afryki i zmieniające się piętra roślinności.",
+        "description_en": "Africa’s highest point, with contrasting vegetation zones along the ascent.",
+        "countries": [
+          "TZ"
+        ],
+        "continental_top": true,
+        "continent": "africa"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.3556,
+          -3.0674
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "teide",
+        "name": "Teide",
+        "english": "Teide",
+        "group": "scenic",
+        "scope": "world",
+        "height": 3715,
+        "description": "Wulkaniczny krajobraz nad oceanem; na szczyt wymagane pozwolenie.",
+        "description_en": "Volcanic scenery above the ocean; a summit permit is required.",
+        "countries": [
+          "ES"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -16.6425,
+          28.2723
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "pico",
+        "name": "Pico",
+        "english": "Pico",
+        "group": "scenic",
+        "scope": "world",
+        "height": 2351,
+        "description": "Wulkan wyrastający z Atlantyku; wejście podlega rejestracji i limitom.",
+        "description_en": "A volcano rising from the Atlantic; registration and visitor limits apply.",
+        "countries": [
+          "PT"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -28.3992,
+          38.4689
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "acatenango",
+        "name": "Acatenango",
+        "english": "Acatenango",
+        "group": "scenic",
+        "scope": "world",
+        "height": 3976,
+        "description": "Widok na sąsiedni, aktywny wulkan Fuego; respektuj strefy zamknięte.",
+        "description_en": "Views towards active Fuego; respect closed volcanic exclusion zones.",
+        "countries": [
+          "GT"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -90.8757,
+          14.5017
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rinjani",
+        "name": "Rinjani",
+        "english": "Mount Rinjani",
+        "group": "scenic",
+        "scope": "world",
+        "height": 3726,
+        "description": "Kaldera i jezioro Segara Anak; szlaki zamykane sezonowo.",
+        "description_en": "A caldera and Lake Segara Anak; seasonal trail closures apply.",
+        "countries": [
+          "ID"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.4572,
+          -8.4113
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kinabalu",
+        "name": "Kinabalu / Low’s Peak",
+        "english": "Kinabalu / Low’s Peak",
+        "group": "scenic",
+        "scope": "world",
+        "height": 4095,
+        "description": "Granitowy szczyt Borneo; wejście z przewodnikiem i pozwoleniem.",
+        "description_en": "Borneo’s granite summit; a guide and climbing permit are required.",
+        "countries": [
+          "MY"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.5589,
+          6.0753
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "toubkal",
+        "name": "Dżabal Tubkal",
+        "english": "Jbel Toubkal",
+        "group": "scenic",
+        "scope": "world",
+        "height": 4167,
+        "description": "Najwyższy szczyt Atlasu i rozległe panoramy Afryki Północnej.",
+        "description_en": "The Atlas Mountains’ highest summit and wide North African panoramas.",
+        "countries": [
+          "MA"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -7.9189,
+          31.0597
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "olympus",
+        "name": "Olimp / Mytikas",
+        "english": "Mount Olympus / Mytikas",
+        "group": "scenic",
+        "scope": "world",
+        "height": 2918,
+        "description": "Mitologiczna siedziba bogów; finałowa grań wymaga wspinania w eksponowanym terenie.",
+        "description_en": "The mythological home of the gods; the final ridge involves exposed scrambling.",
+        "countries": [
+          "GR"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.3586,
+          40.0856
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "triglav",
+        "name": "Triglav",
+        "english": "Triglav",
+        "group": "scenic",
+        "scope": "world",
+        "height": 2864,
+        "description": "Symbol kraju i panorama Alp Julijskich; eksponowana droga z ubezpieczeniami.",
+        "description_en": "A national symbol and Julian Alps panorama; the route has exposed protected sections.",
+        "countries": [
+          "SI"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.8367,
+          46.3783
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ben-nevis",
+        "name": "Ben Nevis",
+        "english": "Ben Nevis",
+        "group": "scenic",
+        "scope": "world",
+        "height": 1345,
+        "description": "Najwyższy szczyt Wielkiej Brytanii; górski krajobraz ponad Fort William.",
+        "description_en": "Britain’s highest summit, above the Highland town of Fort William.",
+        "countries": [
+          "GB"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -5.0036,
+          56.7969
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "snowdon",
+        "name": "Yr Wyddfa / Snowdon",
+        "english": "Yr Wyddfa / Snowdon",
+        "group": "scenic",
+        "scope": "world",
+        "height": 1085,
+        "description": "Jeziora i granie Parku Narodowego Eryri.",
+        "description_en": "Lakes and ridges in Eryri National Park.",
+        "countries": [
+          "GB"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -4.0763,
+          53.0685
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "galdhopiggen",
+        "name": "Galdhøpiggen",
+        "english": "Galdhøpiggen",
+        "group": "scenic",
+        "scope": "world",
+        "height": 2469,
+        "description": "Najwyższy szczyt Skandynawii; trasa przez lodowiec wymaga zespołu i umiejętności.",
+        "description_en": "Scandinavia’s highest summit; glacier routes require a suitably skilled rope team.",
+        "countries": [
+          "NO"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          8.3125,
+          61.6364
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zugspitze",
+        "name": "Zugspitze",
+        "english": "Zugspitze",
+        "group": "scenic",
+        "scope": "world",
+        "height": 2962,
+        "description": "Najwyższy szczyt kraju i panorama Alp; wybierz trasę odpowiednią do umiejętności.",
+        "description_en": "The country’s highest summit and Alpine panoramas; choose a route suited to your skills.",
+        "countries": [
+          "DE",
+          "AT"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          10.9853,
+          47.4211
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "piz-boe",
+        "name": "Piz Boè",
+        "english": "Piz Boè",
+        "group": "scenic",
+        "scope": "world",
+        "height": 3152,
+        "description": "Skalny płaskowyż masywu Sella i widoki na Dolomity.",
+        "description_en": "The rocky Sella plateau and wide views over the Dolomites.",
+        "countries": [
+          "IT"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          11.8281,
+          46.5086
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "aconcagua",
+        "name": "Aconcagua",
+        "english": "Aconcagua",
+        "group": "scenic",
+        "scope": "world",
+        "height": 6961,
+        "description": "Najwyższy szczyt Ameryk; wyprawa wysokościowa za pozwoleniem.",
+        "description_en": "The Americas’ highest summit; a high-altitude expedition requiring a permit.",
+        "countries": [
+          "AR"
+        ],
+        "continental_top": true,
+        "continent": "south-america"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.0112,
+          -32.6532
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kosciuszko",
+        "name": "Góra Kościuszki",
+        "english": "Mount Kosciuszko",
+        "group": "scenic",
+        "scope": "world",
+        "height": 2228,
+        "description": "Najwyższy szczyt kontynentalnej Australii i alpejskie łąki.",
+        "description_en": "Mainland Australia’s highest summit and alpine meadows.",
+        "countries": [
+          "AU"
+        ],
+        "continental_top": true,
+        "continent": "australia-mainland"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          148.2633,
+          -36.4558
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "table-mountain",
+        "name": "Góra Stołowa",
+        "english": "Table Mountain",
+        "group": "scenic",
+        "scope": "world",
+        "height": 1085,
+        "description": "Skalny płaskowyż i widok na Kapsztad oraz Atlantyk.",
+        "description_en": "A rocky plateau overlooking Cape Town and the Atlantic.",
+        "countries": [
+          "ZA"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.4254,
+          -33.9628
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "roys-peak",
+        "name": "Roys Peak",
+        "english": "Roys Peak",
+        "group": "scenic",
+        "scope": "world",
+        "height": 1578,
+        "description": "Panorama jeziora Wānaka; szlak ma sezonowe zamknięcie na czas wykotów.",
+        "description_en": "Lake Wānaka panoramas; the track closes seasonally during lambing.",
+        "countries": [
+          "NZ"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          169.0428,
+          -44.6982
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "haleakala",
+        "name": "Haleakalā / Puʻu ʻUlaʻula",
+        "english": "Haleakalā / Puʻu ʻUlaʻula",
+        "group": "scenic",
+        "scope": "world",
+        "height": 3055,
+        "description": "Wulkaniczny krajobraz Maui; wjazd na wschód słońca wymaga rezerwacji.",
+        "description_en": "Maui’s volcanic landscape; sunrise vehicle access requires a reservation.",
+        "countries": [
+          "US"
+        ],
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -156.2533,
+          20.7097
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lysica",
+        "name": "Łysica",
+        "english": "Łysica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 614,
+        "description": "Góry Świętokrzyskie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Świętokrzyskie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.8964,
+          50.8908
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sleza",
+        "name": "Ślęża",
+        "english": "Ślęża",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 718,
+        "description": "Masyw Ślęży. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Masyw Ślęży. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.7086,
+          50.8644
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "skopiec",
+        "name": "Skopiec",
+        "english": "Skopiec",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 724,
+        "description": "Góry Kaczawskie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Kaczawskie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.8844,
+          50.9433
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "klodzka-gora",
+        "name": "Kłodzka Góra",
+        "english": "Kłodzka Góra",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 765,
+        "description": "Góry Bardzkie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Bardzkie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.7553,
+          50.4506
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chelmiec",
+        "name": "Chełmiec",
+        "english": "Chełmiec",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 851,
+        "description": "Góry Wałbrzyskie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Wałbrzyskie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.2119,
+          50.7797
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "biskupia-kopa",
+        "name": "Biskupia Kopa",
+        "english": "Biskupia Kopa",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 890,
+        "description": "Góry Opawskie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Opawskie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          17.4283,
+          50.2569
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lubomir",
+        "name": "Lubomir",
+        "english": "Lubomir",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 904,
+        "description": "Beskid Makowski — wykaz KGP. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Beskid Makowski — wykaz KGP. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0592,
+          49.7661
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "szczeliniec",
+        "name": "Szczeliniec Wielki",
+        "english": "Szczeliniec Wielki",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 919,
+        "description": "Góry Stołowe. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Stołowe. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.3403,
+          50.4847
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "czupel",
+        "name": "Czupel",
+        "english": "Czupel",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 930,
+        "description": "Beskid Mały. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Beskid Mały. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.1606,
+          49.7678
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "waligora",
+        "name": "Waligóra",
+        "english": "Waligóra",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 936,
+        "description": "Góry Kamienne. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Kamienne. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.2786,
+          50.6861
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "skalnik",
+        "name": "Skalnik",
+        "english": "Skalnik",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 945,
+        "description": "Rudawy Janowickie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Rudawy Janowickie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.9006,
+          50.8086
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "jagodna",
+        "name": "Jagodna",
+        "english": "Jagodna",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 977,
+        "description": "Góry Bystrzyckie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Bystrzyckie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.5647,
+          50.2522
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kowadlo",
+        "name": "Kowadło",
+        "english": "Kowadło",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 989,
+        "description": "Góry Złote. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Złote. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          17.0133,
+          50.2644
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lackowa",
+        "name": "Lackowa",
+        "english": "Lackowa",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 997,
+        "description": "Beskid Niski. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Beskid Niski. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.0953,
+          49.4256
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "wielka-sowa",
+        "name": "Wielka Sowa",
+        "english": "Wielka Sowa",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1015,
+        "description": "Góry Sowie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Sowie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.4858,
+          50.6803
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "wysoka",
+        "name": "Wysoka / Wysokie Skałki",
+        "english": "Wysoka / Wysokie Skałki",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1050,
+        "description": "Pieniny. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Pieniny. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.5556,
+          49.3803
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "orlica",
+        "name": "Orlica",
+        "english": "Orlica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1084,
+        "description": "Góry Orlickie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Orlickie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.3606,
+          50.3536
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rudawiec",
+        "name": "Rudawiec",
+        "english": "Rudawiec",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1106,
+        "description": "Góry Bialskie. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Góry Bialskie. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.9761,
+          50.2444
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "wysoka-kopa",
+        "name": "Wysoka Kopa",
+        "english": "Wysoka Kopa",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1126,
+        "description": "Góry Izerskie. Szczyt z tradycyjnej listy Korony Gór Polski. Punkt KGP zaliczaj z legalnego szlaku; nie wchodź na zamknięty wierzchołek.",
+        "description_en": "Góry Izerskie. On the traditional Crown of Polish Mountains list. Use the approved trail checkpoint; do not enter the closed summit area.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.4192,
+          50.8503
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mogielica",
+        "name": "Mogielica",
+        "english": "Mogielica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1171,
+        "description": "Beskid Wyspowy. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Beskid Wyspowy. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.2761,
+          49.6556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "skrzyczne",
+        "name": "Skrzyczne",
+        "english": "Skrzyczne",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1257,
+        "description": "Beskid Śląski. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Beskid Śląski. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.0306,
+          49.6842
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "radziejowa",
+        "name": "Radziejowa",
+        "english": "Radziejowa",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1266,
+        "description": "Beskid Sądecki. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Beskid Sądecki. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.6039,
+          49.4483
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "turbacz",
+        "name": "Turbacz",
+        "english": "Turbacz",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1310,
+        "description": "Gorce. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Gorce. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.1119,
+          49.5433
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "tarnica",
+        "name": "Tarnica",
+        "english": "Tarnica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1346,
+        "description": "Bieszczady. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Bieszczady. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.7267,
+          49.0747
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "snieznik",
+        "name": "Śnieżnik",
+        "english": "Śnieżnik",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1425,
+        "description": "Masyw Śnieżnika. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Masyw Śnieżnika. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.8475,
+          50.2072
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sniezka",
+        "name": "Śnieżka",
+        "english": "Śnieżka",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1603,
+        "description": "Karkonosze. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Karkonosze. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.7397,
+          50.7358
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "babia-gora",
+        "name": "Babia Góra / Diablak",
+        "english": "Babia Góra / Diablak",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1725,
+        "description": "Beskid Żywiecki. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Beskid Żywiecki. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.5294,
+          49.5731
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rysy",
+        "name": "Rysy / polski wierzchołek",
+        "english": "Rysy / polski wierzchołek",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 2499,
+        "description": "Tatry. Szczyt z tradycyjnej listy Korony Gór Polski.",
+        "description_en": "Tatry. On the traditional Crown of Polish Mountains list.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0881,
+          49.1794
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "giewont",
+        "name": "Giewont",
+        "english": "Giewont",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1894,
+        "description": "Tatry. Charakterystyczny masyw z krzyżem; końcowy odcinek z łańcuchami.",
+        "description_en": "Tatras. A distinctive cross-topped summit with chains on the final section.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.9344,
+          49.2514
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kasprowy",
+        "name": "Kasprowy Wierch",
+        "english": "Kasprowy Wierch",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1987,
+        "description": "Tatry. Panorama Tatr Zachodnich i Wysokich.",
+        "description_en": "Tatras. Panoramas of the Western and High Tatras.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.9817,
+          49.2317
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "koscielec",
+        "name": "Kościelec",
+        "english": "Kościelec",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 2155,
+        "description": "Tatry. Granitowa piramida nad Czarnym Stawem Gąsienicowym; trudny szlak skalny.",
+        "description_en": "Tatras. A granite pyramid above Czarny Staw Gąsienicowy; a demanding rocky trail.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0144,
+          49.2253
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kozi-wierch",
+        "name": "Kozi Wierch",
+        "english": "Kozi Wierch",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 2291,
+        "description": "Tatry. Najwyższy szczyt leżący w całości w Polsce.",
+        "description_en": "Tatras. The highest summit located entirely within Poland.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0286,
+          49.2181
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "swinica",
+        "name": "Świnica",
+        "english": "Świnica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 2301,
+        "description": "Tatry. Eksponowany szczyt graniczny; odcinki z łańcuchami.",
+        "description_en": "Tatras. An exposed border summit with chain-protected sections.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0092,
+          49.2197
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "trzy-korony",
+        "name": "Trzy Korony / Okrąglica",
+        "english": "Trzy Korony / Okrąglica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 982,
+        "description": "Pieniny. Platforma widokowa ponad przełomem Dunajca.",
+        "description_en": "Pieniny. A viewing platform above the Dunajec gorge.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.4147,
+          49.4131
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sokolica",
+        "name": "Sokolica",
+        "english": "Sokolica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 747,
+        "description": "Pieniny. Skalny punkt widokowy nad zakolem Dunajca.",
+        "description_en": "Pieniny. A rocky viewpoint above a bend in the Dunajec.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.4403,
+          49.4186
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "smerek",
+        "name": "Smerek",
+        "english": "Smerek",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1222,
+        "description": "Bieszczady. Panorama połonin i otaczających dolin.",
+        "description_en": "Bieszczady. Open mountain-meadow and valley panoramas.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.475,
+          49.1778
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "polonina-wetlinska",
+        "name": "Połonina Wetlińska / Osadzki Wierch",
+        "english": "Połonina Wetlińska / Osadzki Wierch",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1253,
+        "description": "Bieszczady. Szczyt na szlaku przez rozległą połoninę.",
+        "description_en": "Bieszczady. A trail summit along a broad mountain meadow.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.5436,
+          49.1606
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lysa-gora",
+        "name": "Łysa Góra / Święty Krzyż",
+        "english": "Łysa Góra / Święty Krzyż",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 595,
+        "description": "Góry Świętokrzyskie. Gołoborza i zabytkowy klasztor.",
+        "description_en": "Świętokrzyskie Mountains. Blockfields and a historic monastery.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.0522,
+          50.8581
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gora-parkowa",
+        "name": "Góra Parkowa w Krynicy",
+        "english": "Góra Parkowa, Krynica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 742,
+        "description": "Beskid Sądecki. Łatwiej dostępny punkt widokowy nad uzdrowiskiem.",
+        "description_en": "Beskid Sądecki. An accessible viewpoint above the spa town.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.9697,
+          49.4128
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "szrenica",
+        "name": "Szrenica",
+        "english": "Szrenica",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1362,
+        "description": "Karkonosze. Panorama ponad Szklarską Porębą i górską granicą lasu.",
+        "description_en": "Karkonosze. Views above Szklarska Poręba and the mountain treeline.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.5136,
+          50.7928
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "wysoki-kamien",
+        "name": "Wysoki Kamień",
+        "english": "Wysoki Kamień",
+        "group": "polish_peak",
+        "scope": "poland",
+        "height": 1058,
+        "description": "Góry Izerskie. Skalny punkt widokowy na Karkonosze.",
+        "description_en": "Izera Mountains. A rocky viewpoint overlooking the Karkonosze.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.4964,
+          50.8503
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "denali",
+        "name": "Denali / Mount McKinley",
+        "english": "Denali / Mount McKinley",
+        "group": "scenic",
+        "scope": "world",
+        "height": 6190,
+        "description": "Najwyższy szczyt Ameryki Północnej i wielka wyprawa lodowcowa.",
+        "description_en": "North America’s highest summit and a major glacier expedition.",
+        "countries": [
+          "US"
+        ],
+        "continental_top": true,
+        "continent": "north-america"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -151.0074,
+          63.0695
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "vinson",
+        "name": "Masyw Vinsona / Mount Vinson",
+        "english": "Mount Vinson / Vinson Massif",
+        "group": "scenic",
+        "scope": "world",
+        "height": 4892,
+        "description": "Najwyższy szczyt kontynentu w Górach Ellswortha.",
+        "description_en": "The continent’s highest summit in the Ellsworth Mountains.",
+        "countries": [
+          "AQ"
+        ],
+        "continental_top": true,
+        "continent": "antarctica"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -85.6171,
+          -78.5255
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "puncak-jaya",
+        "name": "Puncak Jaya / Piramida Carstensza",
+        "english": "Puncak Jaya / Carstensz Pyramid",
+        "group": "scenic",
+        "scope": "world",
+        "height": 4884,
+        "description": "Najwyższy szczyt Oceanii, ze skalną wspinaczką ponad lasami Nowej Gwinei.",
+        "description_en": "Oceania’s highest summit, with technical rock climbing above New Guinea’s forests.",
+        "countries": [
+          "ID"
+        ],
+        "continental_top": true,
+        "continent": "oceania"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          137.1583,
+          -4.0786
+        ]
+      }
+    }
+  ],
+  "retired_features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "wiezyca",
+        "name": "Wieżyca",
+        "english": "Wieżyca",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 329,
+        "description": "Kaszuby. Najwyższe wzniesienie Pojezierza Kaszubskiego, z wieżą widokową.",
+        "description_en": "Kashubia. The Kashubian Lakeland’s highest hill, with an observation tower.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.1275,
+          54.2231
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "dylewska-gora",
+        "name": "Dylewska Góra",
+        "english": "Dylewska Góra",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 312,
+        "description": "Mazury. Punkt widokowy w krajobrazie polodowcowym Wzgórz Dylewskich.",
+        "description_en": "Masuria. A viewpoint in the glacial landscape of the Dylewskie Hills.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.9394,
+          53.55
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "szeska-gora",
+        "name": "Szeska Góra",
+        "english": "Szeska Góra",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 309,
+        "description": "Mazury. Wzniesienie Szeskich Wzgórz i krajobraz dalekiej północy kraju.",
+        "description_en": "Masuria. A summit in the Szeskie Hills in Poland’s far north.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0206,
+          54.23
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gosan",
+        "name": "Gosań",
+        "english": "Gosań",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 93,
+        "description": "Wolin. Wysoki klif z widokiem na Bałtyk.",
+        "description_en": "Wolin. A high cliff overlooking the Baltic Sea.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          14.4883,
+          53.9614
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kawcza-gora",
+        "name": "Kawcza Góra",
+        "english": "Kawcza Góra",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 61,
+        "description": "Wolin. Nadmorski punkt widokowy w pobliżu Międzyzdrojów.",
+        "description_en": "Wolin. A coastal viewpoint near Międzyzdroje.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          14.4589,
+          53.9431
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rowokol",
+        "name": "Rowokół",
+        "english": "Rowokół",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 115,
+        "description": "Pomorze. Wzgórze z panoramą jezior i Słowińskiego Parku Narodowego.",
+        "description_en": "Pomerania. A hill overlooking lakes and Słowiński National Park.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          17.2081,
+          54.6544
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gora-chelmska",
+        "name": "Góra Chełmska / Krzyżanka",
+        "english": "Góra Chełmska / Krzyżanka",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 137,
+        "description": "Koszalin. Leśne wzgórze z wieżą widokową.",
+        "description_en": "Koszalin. A wooded hill with an observation tower.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.2267,
+          54.2056
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "dziewicza-gora",
+        "name": "Dziewicza Góra",
+        "english": "Dziewicza Góra",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 144,
+        "description": "Wielkopolska. Leśny punkt widokowy w Puszczy Zielonce.",
+        "description_en": "Greater Poland. A wooded viewpoint in the Zielonka Forest.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          17.0114,
+          52.4781
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gora-kamiensk",
+        "name": "Góra Kamieńsk",
+        "english": "Góra Kamieńsk",
+        "group": "polish_hill",
+        "scope": "poland",
+        "height": 386,
+        "description": "Łódzkie. Sztuczne, zrekultywowane wzniesienie ze szlakami rekreacyjnymi.",
+        "description_en": "Łódź region. An artificial, reclaimed hill with recreational trails.",
+        "continental_top": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.4375,
+          51.2214
+        ]
+      }
+    }
+  ]
+}

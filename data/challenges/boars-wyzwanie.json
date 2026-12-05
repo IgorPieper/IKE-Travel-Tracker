@@ -1,0 +1,145 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rodzina",
+        "name": "Rodzina dzików",
+        "english": "Boar family",
+        "country": "PL",
+        "group": "boar",
+        "description": "Przy Informacji Turystycznej, ul. Gdańska 144.",
+        "description_en": "By the tourist information office, Gdańska 144.",
+        "optional": false,
+        "lastKnown": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.443792734,
+          54.379771087
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rowerzysta",
+        "name": "Dzik Rowerzysta",
+        "english": "Cyclist boar",
+        "country": "PL",
+        "group": "boar",
+        "description": "Bulwar Słoneczny, wejście na plażę 26. Rzeźbę skradziono w 2025 r.; lokalizacja historyczna.",
+        "description_en": "Bulwar Słoneczny, beach entrance 26. Stolen in 2025; historical location.",
+        "optional": true,
+        "lastKnown": true
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.436190553,
+          54.385613235
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ratownik",
+        "name": "Dzik Ratownik",
+        "english": "Lifeguard boar",
+        "country": "PL",
+        "group": "boar",
+        "description": "Bulwar Słoneczny, okolice wejścia na plażę 27.",
+        "description_en": "Bulwar Słoneczny, near beach entrance 27.",
+        "optional": false,
+        "lastKnown": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.434475377,
+          54.38524153
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "bosman",
+        "name": "Dzik Bosman",
+        "english": "Boatswain boar",
+        "country": "PL",
+        "group": "boar",
+        "description": "Pirs w porcie jachtowym.",
+        "description_en": "Pier in the marina.",
+        "optional": false,
+        "lastKnown": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.449165494,
+          54.378606479
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "policjant",
+        "name": "Dzik Policjant",
+        "english": "Police officer boar",
+        "country": "PL",
+        "group": "boar",
+        "description": "Ulica Portowa, naprzeciw Strzechówki.",
+        "description_en": "Portowa Street, opposite Strzechówka.",
+        "optional": false,
+        "lastKnown": false
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.442493028,
+          54.38144202
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "plazowiczka",
+        "name": "Dzika Plażowiczka",
+        "english": "Beachgoer boar",
+        "country": "PL",
+        "group": "boar",
+        "description": "Okolice ul. Korczaka 7, wejście na plażę 24. Znacznik orientacyjny przy adresie.",
+        "description_en": "Near Korczaka 7, beach entrance 24. Approximate marker at the address.",
+        "position_accuracy": "approximate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.4448,
+          54.3867
+        ]
+      }
+    }
+  ],
+  "updated": "2026-12-04",
+  "sources": [
+    {
+      "title": "Mapa dzików Krynicy Morskiej",
+      "url": "https://ic2travel.pl/dziki-krynica"
+    },
+    {
+      "title": "Krynica Morska · dziki tematyczne",
+      "url": "https://krynicamorska.tv/aktualnosci/nowe-dziki-w-krynicy-morskiej/"
+    },
+    {
+      "title": "Plażowiczka · lokalizacja przy ul. Korczaka 7",
+      "url": "https://atlasphoto.app/post/ed783f58-a773-401b-a707-3f8e9a92d7de"
+    }
+  ]
+}

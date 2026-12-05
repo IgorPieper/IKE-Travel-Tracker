@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.4 — 2026-12-05
+
+### New and expanded challenges
+
+- Add Mountain Summits, Architectural Icons, Krynica Morska Boars, Wejherowo Calvary, Wrocław Dwarfs, and Mines and Caves challenges.
+- Include 1,177 dwarfs with separate Wrocław and outside-city maps; use local district outlines when the detailed map is off.
+- Expand the Castles catalogue to 399 castles and fortresses. Keep Polish landmarks synchronized between the Poland and world views, with separate fortress markers.
+- Add 66 architectural icons with compressed, offline illustrations supplied for the application.
+- Add mountain categories, triangular markers, continent-highpoint borders and subtle offline mountain relief.
+- Organize challenges into collapsible Favourites, Long, Medium, Short and Completed groups. Sort challenges and achievements alphabetically within their groups.
+- Add challenge achievements, dwarf and eight-thousander tiers, and hidden achievements for the Windows XP and Windows 10 wallpaper locations.
+
+### Maps and customization
+
+- Add a dark theme across the main map, challenges, settings and editors; enable it by default for new installations.
+- Make visited and planned colours customizable, with default-colour restoration and a preference for places containing both visit types. Add personal-place border colour controls.
+- Add configurable, independently enabled keyboard shortcuts for focus, pins, marking visibility, closing panels and restoring the map view. Highlight conflicting shortcuts and provide a reset to defaults.
+- Improve focus labels and nearby-area navigation; make neighbouring outlines subtle and add an option to hide them throughout maps and challenges.
+- Add an option to hide Antarctica and constrain the main map's southern navigation limit accordingly. Improve the map used in journal exports.
+- Remove an artificial circular gap in Kyzylorda and improve coastline alignment and focus rendering.
+- Improve immediate marking feedback, water-layer rendering, challenge loading, hover labels and dark-theme control contrast.
+
+### Journal, settings and data
+
+- Add journal PDF preview and sharing alongside download actions in the journal and Import and export settings.
+- Improve settings organization, descriptions and dark-mode controls. Add sidebar tile visibility settings, feedback email copying, and links to more applications and development support.
+- Keep app-wide Sources limited to deduplicated libraries, map datasets and aggregate catalogues. Keep imported special-map sources exclusively inside their own map.
+- Support optional images in special-map files without leaking map content into other application sections.
+- Expand the developer map generator with configurable date ranges, visit durations, repeat visits and non-overlapping dates. Report when no suitable dates remain.
+- Clear birthplace and residence flags when removing a place's final visit, while preserving important-place information.
+- Use one portable Windows package across download platforms, with empty default user data and no personal imports or photos.
+
+### Updating from an earlier release
+
+1. Close the application and back up its folder.
+2. Extract the new Windows ZIP into a new folder.
+3. Copy the entire old `data/user` folder into the new application, replacing the empty files. This preserves visits, settings, photos, tags, personal places, imported languages and special maps.
+4. Open `Tracker Wyjazdow.exe` in the new folder.
+
+If you customized `config/osiagniecia.csv`, merge your edits into the updated file to keep the new achievements and requirements.
+
 ## 1.3.1 — 2026-12-02
 
 - Use the standard purple visited colour for completed Greek islands and national parks, including their visited outlines.

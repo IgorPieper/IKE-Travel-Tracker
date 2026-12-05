@@ -27,3 +27,15 @@ test('late outline responses cannot undo a newer zoom or option; unchanged level
   c.layout.map_simple='off';await c.syncWorldOutlines();assert.equal(updates[2].data.features[0],'old-country');
   assert.equal(requests.length,4);
 });
+
+test('hiding Antarctica removes only its display geometry and restores it without refetching',async()=>{
+ const updates=[],countries={type:'FeatureCollection',features:[{properties:{country_id:'AQ-id'}},{properties:{country_id:'PL-id'}}]},continents={features:[{properties:{id:'antarctica'}},{properties:{id:'europe'}}]};let reads=0;
+ const c=vm.createContext({console,worldOutlineRequests:new Map(),worldOutlineApplied:'overview',fallbackOutlineApplied:undefined,
+ layout:{map_simple:'off',hide_antarctica:'on'},places:{panstwo:[{id:'AQ-id',code:'AQ'},{id:'PL-id',code:'PL'}]},basemapReady:true,hasInteractiveMap:()=>true,
+ cityMap:{getZoom:()=>8,getSource:id=>({setData:data=>updates.push({id,data})})},request:async url=>{reads++;return url.includes('kontynenty')?continents:countries;}});
+ vm.runInContext(block,c);await c.syncWorldOutlines();
+ assert.equal(updates[0].data.features.length,1);assert.equal(updates[1].data.features.length,1);assert.equal(countries.features.length,2);
+ assert.equal(c.worldPlaceVisible({code:'AQ'}),false);assert.equal(c.worldPlaceVisible({id:'antarctica'}),false);
+ c.layout.hide_antarctica='off';await c.syncWorldOutlines();
+ assert.equal(updates[2].data.features.length,2);assert.equal(updates[3].data.features.length,2);assert.equal(reads,2);
+});

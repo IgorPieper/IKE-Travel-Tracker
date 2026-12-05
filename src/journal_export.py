@@ -76,24 +76,49 @@ def visit_metadata(entry, model):
 
 
 def cover_map(model, shapes):
-    """A local map illustration; no tiles, remote images or geocoding."""
+    """Antialiased Natural Earth projection, including the complete polar landmass."""
+    import math
     from PIL import Image, ImageDraw
-    width, height, margin = 1600, 780, 35
-    image = Image.new("RGB", (width, height), "#ffffff")
-    draw = ImageDraw.Draw(image)
-    for _, country, rings in shapes:
-        if not rings or max(point[1] for point in rings[0]) < -60:
-            continue
-        polygon = [(margin + (lon + 180) / 360 * (width - 2 * margin),
-                    margin + (85 - min(85, max(-60, lat))) / 145 * (height - 2 * margin)) for lon, lat in rings[0]]
-        fill = "#ad96c9" if country in model["country_ids"] else "#eeebf2"
-        draw.polygon(polygon, fill=fill, outline="#ffffff", width=2)
-        for hole in rings[1:]:
-            points = [(margin + (lon+180)/360*(width-2*margin), margin+(85-min(85,max(-60,lat)))/145*(height-2*margin)) for lon,lat in hole]
-            if len(points) > 2:
-                draw.polygon(points, fill="#ffffff")
-    output = io.BytesIO()
-    image.save(output, "PNG")
+    width,height,padding,supersample=1600,780,42,2
+    canvas_size=(width*supersample,height*supersample)
+    image=Image.new('RGB',canvas_size,'#ffffff')
+    draw=ImageDraw.Draw(image)
+
+    def project(lon,lat):
+        latitude=math.radians(max(-90,min(90,lat)))
+        p2=latitude*latitude;p4=p2*p2
+        x=math.radians(lon)*(.8707-.131979*p2+p4*(-.013791+p4*(.003971*p2-.001529*p4)))
+        y=latitude*(1.007226+p2*(.015085+p4*(-.044475+.028874*p2-.005916*p4)))
+        return x,-y
+
+    half_width=project(180,0)[0];half_height=abs(project(0,90)[1])
+    scale=min((width-2*padding)/(2*half_width),(height-2*padding)/(2*half_height))*supersample
+    def point(lon,lat):
+        x,y=project(lon,lat)
+        return round(width*supersample/2+x*scale),round(height*supersample/2+y*scale)
+
+    # A quiet ocean silhouette keeps coastlines readable without stretching
+    # geographic coordinates into a rectangle or cutting the southern pole.
+    perimeter=[point(-180,lat) for lat in range(-90,91,2)]+[point(180,lat) for lat in range(90,-91,-2)]
+    draw.polygon(perimeter,fill='#f0f4f8')
+    for _,country,rings in shapes:
+        if not rings or len(rings[0])<3:continue
+        if model.get('hide_antarctica') and max(p[1] for p in rings[0])<-60:continue
+        projected=[[point(lon,lat) for lon,lat in ring] for ring in rings]
+        outer=projected[0]
+        left=min(p[0] for p in outer);top=min(p[1] for p in outer)
+        right=max(p[0] for p in outer)+1;bottom=max(p[1] for p in outer)+1
+        mask=Image.new('L',(right-left,bottom-top))
+        paint=ImageDraw.Draw(mask)
+        paint.polygon([(x-left,y-top) for x,y in outer],fill=255)
+        for hole in projected[1:]:
+            if len(hole)>2:paint.polygon([(x-left,y-top) for x,y in hole],fill=0)
+        fill='#9671c8' if country in model['country_ids'] else '#e4dfeb'
+        image.paste(fill,(left,top,right,bottom),mask)
+        for ring in projected:
+            if len(ring)>2:draw.line(ring+[ring[0]],fill='#ffffff',width=supersample,joint='curve')
+    image=image.resize((width,height),Image.Resampling.LANCZOS)
+    output=io.BytesIO();image.save(output,'PNG',optimize=True)
     return output.getvalue()
 
 

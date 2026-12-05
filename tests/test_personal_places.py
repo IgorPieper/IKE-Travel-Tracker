@@ -16,6 +16,45 @@ def values(birth=False,residence=False,important=False,end=''):
             'important':{'enabled':important,'from':'','to':end,'reason':'Parents live here'}}
 
 class PersonalPlaceTests(unittest.TestCase):
+    def test_removing_last_visit_clears_birth_and_residence_but_preserves_important(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(atlas,'CSV',Path(folder)/'odwiedzone.csv'):
+            record={field:'' for field in atlas.FIELDS}
+            record.update(kategoria='pinezka',id='one',nazwa='One',lon='18',lat='54')
+            atlas.write_visits([record])
+            personal_places.save(folder,record,values(birth=True,residence=True,important=True,end='2020-12-31'))
+            atlas.write_visits([{**record,'tryb':'plan'}])
+            self.assertTrue(personal_places.read(folder)['places']['pinezka:one']['residence']['enabled'])
+            atlas.write_visits([])
+            state=personal_places.read(folder)
+            self.assertIsNone(state['birth'])
+            self.assertEqual(state['places']['pinezka:one']['residence'],{'enabled':False,'from':'','to':''})
+            self.assertEqual(state['places']['pinezka:one']['important'],values(important=True,end='2020-12-31')['important'])
+
+    def test_map_colour_preferences_are_validated_and_saved_locally(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(atlas,'SETTINGS',Path(folder)/'settings.csv'):
+            ranges,visibility,layout=atlas.read_settings()
+            self.assertEqual(layout['mixed_visits_planned_color'],'off')
+            self.assertEqual(layout['visited_color'],'#b695e5')
+            self.assertEqual(layout['planned_color'],'#f5c689')
+            for key in ('visited_color','planned_color'):
+                self.assertTrue(atlas.valid_layout_value(key,'#abcdef'))
+                self.assertFalse(atlas.valid_layout_value(key,'invalid'))
+                layout[key]='#abcdef'
+            for role in ('birth','residence','important','capital'):
+                key=role+'_border_color'
+                self.assertTrue(atlas.valid_layout_value(key,'#12AbEF'))
+                for invalid in ('red','#fff','#12345678',None,42):
+                    self.assertFalse(atlas.valid_layout_value(key,invalid))
+                layout[key]='#12AbEF'
+            layout['mixed_visits_planned_color']='on'
+            atlas.write_settings(ranges,visibility,layout)
+            saved=atlas.read_settings()[2]
+            self.assertEqual(saved['visited_color'],'#abcdef')
+            self.assertEqual(saved['planned_color'],'#abcdef')
+            self.assertEqual(saved['mixed_visits_planned_color'],'on')
+            for role in ('birth','residence','important','capital'):
+                self.assertEqual(saved[role+'_border_color'],'#12AbEF')
+
     def test_birthplace_is_unique_and_locked_until_removed_in_user_settings(self):
         with tempfile.TemporaryDirectory() as folder:
             record={'kategoria':'panstwo','id':'one','nazwa':'One','lon':'18','lat':'54'}

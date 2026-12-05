@@ -1,0 +1,1058 @@
+[
+  {
+    "id": "petra",
+    "name": "Al-Khazneh, Petra",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      10,
+      9,
+      221,
+      134
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4104,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "angkor-wat",
+    "name": "Angkor Wat",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      229,
+      9,
+      437,
+      134
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4654,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "bagan",
+    "name": "Bagan",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      445,
+      9,
+      654,
+      134
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3654,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "st-peters",
+    "name": "St Peter’s Basilica",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      662,
+      9,
+      871,
+      134
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4674,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "big-ben",
+    "name": "Big Ben",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      879,
+      9,
+      1088,
+      134
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2160,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "borobudur",
+    "name": "Borobudur",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1096,
+      9,
+      1306,
+      134
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3224,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "blue-mosque",
+    "name": "Blue Mosque",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1314,
+      9,
+      1526,
+      134
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4858,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "christ-redeemer",
+    "name": "Christ the Redeemer",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      445,
+      185,
+      654,
+      319
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2284,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "chichen-itza",
+    "name": "El Castillo, Chichén Itzá",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      662,
+      185,
+      871,
+      319
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3836,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "hagia-sophia",
+    "name": "Hagia Sophia",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      879,
+      185,
+      1088,
+      319
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 5458,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "hallgrimskirkja",
+    "name": "Hallgrímskirkja",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1096,
+      185,
+      1306,
+      319
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 1680,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "chartres",
+    "name": "Chartres Cathedral",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1314,
+      185,
+      1526,
+      319
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2966,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "cologne",
+    "name": "Cologne Cathedral",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      10,
+      369,
+      221,
+      494
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2346,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "colosseum",
+    "name": "Colosseum",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      229,
+      369,
+      437,
+      494
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4840,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "pisa",
+    "name": "Leaning Tower of Pisa",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      445,
+      369,
+      654,
+      494
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2624,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "machu-picchu",
+    "name": "Machu Picchu",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      662,
+      369,
+      871,
+      494
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 5004,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "golden-gate",
+    "name": "Golden Gate Bridge",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      879,
+      369,
+      1088,
+      494
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 5084,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "notre-dame",
+    "name": "Notre-Dame de Paris",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1096,
+      369,
+      1306,
+      494
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4146,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "mont-saint-michel",
+    "name": "Mont-Saint-Michel Abbey",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1314,
+      369,
+      1526,
+      494
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4128,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "sydney-opera",
+    "name": "Sydney Opera House",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      10,
+      545,
+      221,
+      657
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2778,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "shwedagon",
+    "name": "Shwedagon Pagoda",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      229,
+      545,
+      437,
+      657
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2904,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "parthenon",
+    "name": "Parthenon",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      445,
+      545,
+      654,
+      657
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3390,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "louvre",
+    "name": "Louvre Palace",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      662,
+      545,
+      871,
+      657
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 5232,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "potala",
+    "name": "Potala Palace",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      879,
+      545,
+      1088,
+      657
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 5408,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "djoser",
+    "name": "Pyramid of Djoser",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1096,
+      545,
+      1306,
+      657
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 1810,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "sagrada-familia",
+    "name": "Sagrada Família",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1314,
+      545,
+      1526,
+      657
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3066,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "st-basils",
+    "name": "Saint Basil’s Cathedral",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      10,
+      707,
+      221,
+      816
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4424,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "liberty",
+    "name": "Statue of Liberty",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      229,
+      707,
+      437,
+      816
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 1984,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "stonehenge",
+    "name": "Stonehenge",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      445,
+      707,
+      654,
+      816
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2878,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "taj-mahal",
+    "name": "Taj Mahal",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      662,
+      707,
+      871,
+      816
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3470,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "terracotta-army",
+    "name": "Terracotta Army",
+    "source": "user-provided",
+    "source_file": "terracotta-army.webp",
+    "crop": [
+      8,
+      0,
+      142,
+      79
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4706,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "giza",
+    "name": "Great Pyramid of Giza",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1096,
+      707,
+      1306,
+      816
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 1682,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "abu-simbel",
+    "name": "Great Temple of Abu Simbel",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1314,
+      707,
+      1526,
+      816
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4274,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "badaling",
+    "name": "Great Wall of China",
+    "source": "user-provided",
+    "source_file": "great-wall.webp",
+    "crop": [
+      4,
+      2,
+      133,
+      71
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3512,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "sphinx",
+    "name": "Great Sphinx of Giza",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      214,
+      867,
+      370,
+      968
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3078,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "eiffel",
+    "name": "Eiffel Tower",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      378,
+      867,
+      548,
+      968
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2092,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "forbidden-city",
+    "name": "Forbidden City",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      556,
+      867,
+      741,
+      968
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4700,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "himeji",
+    "name": "Himeji Castle",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      749,
+      867,
+      945,
+      968
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4282,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "kailasa",
+    "name": "Kailasa Temple, Ellora",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      953,
+      867,
+      1148,
+      968
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3778,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "lotus-temple",
+    "name": "Lotus Temple",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1156,
+      867,
+      1341,
+      968
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 2732,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "temple-heaven",
+    "name": "Temple of Heaven",
+    "source": "user-provided",
+    "source_file": "sheet.webp",
+    "crop": [
+      1349,
+      867,
+      1526,
+      968
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 3284,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "bucharest-parliament",
+    "name": "Palace of the Parliament, Bucharest",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      11,
+      12,
+      282,
+      222
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 7316,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "budapest-parliament",
+    "name": "Hungarian Parliament Building",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      292,
+      12,
+      557,
+      222
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 6776,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "moai",
+    "name": "Moai statues",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      567,
+      12,
+      837,
+      222
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 5138,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "neuschwanstein",
+    "name": "Neuschwanstein Castle",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      847,
+      12,
+      1116,
+      222
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 6828,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "arc-triomphe",
+    "name": "Arc de Triomphe",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      1126,
+      12,
+      1393,
+      222
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 5624,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "brandenburg-gate",
+    "name": "Brandenburg Gate",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      11,
+      290,
+      282,
+      499
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 5842,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "malbork",
+    "name": "Malbork Castle",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      292,
+      290,
+      557,
+      499
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 6284,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "versailles",
+    "name": "Palace of Versailles",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      567,
+      290,
+      837,
+      499
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 8456,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "itsukushima-torii",
+    "name": "Itsukushima Great Torii",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      847,
+      290,
+      1116,
+      499
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 6702,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "bran",
+    "name": "Bran Castle",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      1126,
+      290,
+      1393,
+      499
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 7136,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "ksiaz",
+    "name": "Książ Castle",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      11,
+      570,
+      282,
+      774
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 7766,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "tower-bridge",
+    "name": "Tower Bridge",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      292,
+      570,
+      557,
+      774
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 6930,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "sphere",
+    "name": "Sphere, Las Vegas",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      567,
+      570,
+      837,
+      774
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 11638,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "mount-rushmore",
+    "name": "Mount Rushmore",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      847,
+      570,
+      1116,
+      774
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 7626,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "las-lajas",
+    "name": "Las Lajas Sanctuary",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      1126,
+      570,
+      1393,
+      774
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 8198,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "sanctuary-truth",
+    "name": "Sanctuary of Truth, Pattaya",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      11,
+      844,
+      282,
+      1048
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 7612,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "wat-rong-khun",
+    "name": "White Temple, Wat Rong Khun",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      292,
+      844,
+      557,
+      1048
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 7076,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "statue-unity",
+    "name": "Statue of Unity",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      567,
+      844,
+      837,
+      1048
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 4366,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "milan-cathedral",
+    "name": "Milan Cathedral",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      847,
+      844,
+      1116,
+      1048
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 8890,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "prambanan",
+    "name": "Prambanan Temple",
+    "source": "user-provided",
+    "source_file": "sheet-2.webp",
+    "crop": [
+      1126,
+      844,
+      1393,
+      1048
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 6564,
+    "changes": "Cropped without caption; padded and compressed to WebP."
+  },
+  {
+    "id": "african-renaissance",
+    "name": "African Renaissance Monument",
+    "source": "user-provided",
+    "source_file": "sheet-3.webp",
+    "crop": [
+      5,
+      5,
+      488,
+      505
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 6610,
+    "changes": "Cropped and compressed to WebP."
+  },
+  {
+    "id": "nidaros",
+    "name": "Nidaros Cathedral",
+    "source": "user-provided",
+    "source_file": "sheet-3.webp",
+    "crop": [
+      506,
+      5,
+      1029,
+      505
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 7668,
+    "changes": "Cropped and compressed to WebP."
+  },
+  {
+    "id": "garuda-wisnu",
+    "name": "Garuda Wisnu Kencana",
+    "source": "user-provided",
+    "source_file": "sheet-3.webp",
+    "crop": [
+      1043,
+      0,
+      1536,
+      505
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 7294,
+    "changes": "Cropped and compressed to WebP."
+  },
+  {
+    "id": "besakih",
+    "name": "Pura Besakih",
+    "source": "user-provided",
+    "source_file": "sheet-3.webp",
+    "crop": [
+      57,
+      529,
+      745,
+      1009
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 10544,
+    "changes": "Cropped and compressed to WebP."
+  },
+  {
+    "id": "meenakshi",
+    "name": "Meenakshi Temple",
+    "source": "user-provided",
+    "source_file": "sheet-3.webp",
+    "crop": [
+      786,
+      524,
+      1453,
+      1009
+    ],
+    "width": 240,
+    "height": 160,
+    "bytes": 11952,
+    "changes": "Cropped and compressed to WebP."
+  }
+]

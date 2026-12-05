@@ -1,0 +1,1749 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "wieliczka",
+        "name": "Kopalnia Soli Wieliczka",
+        "english": "Wieliczka Salt Mine",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://www.kopalnia.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.0641,
+          49.9833
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "bochnia",
+        "name": "Kopalnia Soli Bochnia",
+        "english": "Bochnia Salt Mine",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://kopalnia-bochnia.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.4185,
+          49.9686
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "guido",
+        "name": "Kopalnia Guido",
+        "english": "Guido Mine",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://kopalniaguido.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.7939,
+          50.2902
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "krolowa-luiza",
+        "name": "Sztolnia Królowa Luiza",
+        "english": "Queen Louise Adit",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://sztolnialuiza.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.803,
+          50.2998
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "tarnowskie-gory",
+        "name": "Zabytkowa Kopalnia Srebra",
+        "english": "Historic Silver Mine",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://kopalniasrebra.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.8484,
+          50.4264
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "czarny-pstrag",
+        "name": "Sztolnia Czarnego Pstrąga",
+        "english": "Black Trout Adit",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://sztolniapstrag.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.8201,
+          50.417
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zloty-stok",
+        "name": "Kopalnia Złota w Złotym Stoku",
+        "english": "Złoty Stok Gold Mine",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://kopalniazlota.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.8721,
+          50.4425
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nowa-ruda",
+        "name": "Dawna Kopalnia Nowa Ruda",
+        "english": "Nowa Ruda Mine",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://kopalnia-muzeum.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.5164,
+          50.5894
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kletno-mine",
+        "name": "Kopalnia Uranu w Kletnie",
+        "english": "Kletno Uranium Mine",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://www.kletno.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.8422,
+          50.2502
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kowary",
+        "name": "Kopalnia Podgórze w Kowarach",
+        "english": "Podgórze Mine, Kowary",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://kopalniapodgorze.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.8393,
+          50.7623
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "krzemionki",
+        "name": "Krzemionki",
+        "english": "Krzemionki Flint Mines",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://krzemionki.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.5005,
+          50.9723
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "liczyrzepa",
+        "name": "Sztolnie Kowary Liczyrzepa",
+        "english": "Liczyrzepa Adits, Kowary",
+        "country": "PL",
+        "scope": "poland",
+        "group": "mine",
+        "source": "https://sztolniekowary.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.8297,
+          50.7655
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "niedzwiedzia",
+        "name": "Jaskinia Niedźwiedzia",
+        "english": "Bear Cave",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://jaskinianiedzwiedzia.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.8475,
+          50.2348
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "raj",
+        "name": "Jaskinia Raj",
+        "english": "Paradise Cave, Poland",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://jaskiniaraj.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.5031,
+          50.8222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lokietek",
+        "name": "Jaskinia Łokietka",
+        "english": "Łokietek Cave",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://opn.gov.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.8128,
+          50.1983
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ciemna",
+        "name": "Jaskinia Ciemna",
+        "english": "Ciemna Cave",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://opn.gov.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.8296,
+          50.1951
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "wierzchowska",
+        "name": "Jaskinia Wierzchowska Górna",
+        "english": "Wierzchowska Górna Cave",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://www.jaskiniawierzchowska.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.7999,
+          50.1738
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nietoperzowa",
+        "name": "Jaskinia Nietoperzowa",
+        "english": "Bat Cave, Jerzmanowice",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://www.nietoperzowa.ojcow.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.7522,
+          50.1931
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "gleboka",
+        "name": "Jaskinia Głęboka",
+        "english": "Głęboka Cave",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://jaskiniagleboka.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.5296,
+          50.5717
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "radochowska",
+        "name": "Jaskinia Radochowska",
+        "english": "Radochów Cave",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://jaskiniaradochowska.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.8186,
+          50.3579
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mechowo",
+        "name": "Groty Mechowskie",
+        "english": "Mechowo Caves",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://gminapuck.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.2282,
+          54.7133
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mrozna",
+        "name": "Jaskinia Mroźna",
+        "english": "Mroźna Cave",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://tpn.gov.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.8701,
+          49.2446
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "smocza-jama",
+        "name": "Smocza Jama na Wawelu",
+        "english": "Wawel Dragon's Den",
+        "country": "PL",
+        "scope": "poland",
+        "group": "cave",
+        "source": "https://wawel.krakow.pl/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.9336,
+          50.0535
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mammoth",
+        "name": "Jaskinia Mamucia",
+        "english": "Mammoth Cave",
+        "country": "US",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.nps.gov/maca/planyourvisit/cave-tours.htm",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -86.101,
+          37.1871
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "carlsbad",
+        "name": "Jaskinie Carlsbad",
+        "english": "Carlsbad Caverns",
+        "country": "US",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.nps.gov/cave/planyourvisit/index.htm",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -104.4437,
+          32.1753
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "waitomo",
+        "name": "Jaskinie Waitomo",
+        "english": "Waitomo Glowworm Caves",
+        "country": "NZ",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.waitomo.com/glowworms-and-caves/waitomo-glowworm-caves",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          175.1022,
+          -38.2607
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "postojna",
+        "name": "Jaskinia Postojna",
+        "english": "Postojna Cave",
+        "country": "SI",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.postojnska-jama.eu/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          14.2038,
+          45.7826
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "skocjan",
+        "name": "Jaskinie Szkocjańskie",
+        "english": "Škocjan Caves",
+        "country": "SI",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.park-skocjanske-jame.si/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.9892,
+          45.6648
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "eisriesenwelt",
+        "name": "Eisriesenwelt",
+        "english": "Eisriesenwelt",
+        "country": "AT",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.eisriesenwelt.at/en/plan-your-visit/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.1906,
+          47.5028
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "cango",
+        "name": "Jaskinie Cango",
+        "english": "Cango Caves",
+        "country": "ZA",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.cango-caves.co.za/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.2146,
+          -33.3928
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "phong-nha",
+        "name": "Jaskinia Phong Nha",
+        "english": "Phong Nha Cave",
+        "country": "VN",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://phongnhakebang.vn/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.2839,
+          17.5835
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "paradise-vn",
+        "name": "Jaskinia Thiên Đường",
+        "english": "Paradise Cave, Vietnam",
+        "country": "VN",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://thien-duong-cave.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.223,
+          17.5191
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "batu",
+        "name": "Jaskinie Batu",
+        "english": "Batu Caves",
+        "country": "MY",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.malaysia.travel/explore/batu-caves",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          101.6839,
+          3.2379
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "turda",
+        "name": "Kopalnia Soli Turda",
+        "english": "Turda Salt Mine",
+        "country": "RO",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.salinaturda.eu/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          23.7878,
+          46.5877
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "berchtesgaden",
+        "name": "Kopalnia Soli Berchtesgaden",
+        "english": "Berchtesgaden Salt Mine",
+        "country": "DE",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.salzbergwerk.de/en",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.014,
+          47.637
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hallein",
+        "name": "Kopalnia Soli Hallein",
+        "english": "Hallein Salt Mine",
+        "country": "AT",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.salzwelten.at/en/salzburg",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.0902,
+          47.6653
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hallstatt",
+        "name": "Kopalnia Soli Hallstatt",
+        "english": "Hallstatt Salt Mine",
+        "country": "AT",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.salzwelten.at/en/hallstatt",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.6417,
+          47.5551
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "big-pit",
+        "name": "Big Pit",
+        "english": "Big Pit National Coal Museum",
+        "country": "GB",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://museum.wales/bigpit/tour/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.1024,
+          51.7738
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "rammelsberg",
+        "name": "Kopalnia Rammelsberg",
+        "english": "Rammelsberg Mine",
+        "country": "DE",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.rammelsberg.de/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          10.4182,
+          51.8919
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "falun",
+        "name": "Kopalnia Falun",
+        "english": "Falun Mine",
+        "country": "SE",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.falugruva.se/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          15.6146,
+          60.5997
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "blegny",
+        "name": "Kopalnia Blegny",
+        "english": "Blegny Mine",
+        "country": "BE",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.blegnymine.be/en",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          5.7217,
+          50.6867
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "son-doong",
+        "name": "Sơn Đoòng",
+        "english": "Sơn Đoòng Cave",
+        "country": "VN",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://oxalisadventure.com/tour/son-doong-cave-expedition-4d3n/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.2875,
+          17.45694444
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hang-en",
+        "name": "Hang Én",
+        "english": "Hang Én Cave",
+        "country": "VN",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://oxalisadventure.com/tour/hang-en-adventure-cave-camp/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.30008056,
+          17.43527778
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "deer-cave",
+        "name": "Jaskinia Jelenia",
+        "english": "Deer Cave",
+        "country": "MY",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://mulupark.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          114.9189,
+          4.1319
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "reed-flute",
+        "name": "Jaskinia Trzcinowego Fletu",
+        "english": "Reed Flute Cave",
+        "country": "CN",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.chinahighlights.com/guilin/attraction/reed-flute-cave.htm",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.27555556,
+          25.30444444
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "puerto-princesa",
+        "name": "Podziemna rzeka Puerto Princesa",
+        "english": "Puerto Princesa Underground River",
+        "country": "PH",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://whc.unesco.org/en/list/652/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          118.91666667,
+          10.16666667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "prometheus",
+        "name": "Jaskinia Prometeusza",
+        "english": "Prometheus Cave",
+        "country": "GE",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://apa.gov.ge/en/protected-areas/cattestone/prometes-mgvimis-bunebis-dzegli",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          42.60055556,
+          42.37666667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sudwala",
+        "name": "Jaskinie Sudwala",
+        "english": "Sudwala Caves",
+        "country": "ZA",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://sudwalacaves.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          30.70018611,
+          -25.36971667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "damlatas",
+        "name": "Jaskinia Damlataş",
+        "english": "Damlataş Cave",
+        "country": "TR",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://goturkiye.com/damlatas-cave",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.98822222,
+          36.54233056
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "dim",
+        "name": "Jaskinia Dim",
+        "english": "Dim Cave",
+        "country": "TR",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.dimcave.com.tr/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.109,
+          36.5401111
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "drach",
+        "name": "Jaskinie Drach",
+        "english": "Drach Caves",
+        "country": "ES",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.cuevasdeldrach.com/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          3.3304,
+          39.5359
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "verdes",
+        "name": "Cueva de los Verdes",
+        "english": "Cueva de los Verdes",
+        "country": "ES",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://cactlanzarote.com/en/centre/cueva-de-los-verdes/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -13.43888889,
+          29.16111111
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nerja",
+        "name": "Jaskinia Nerja",
+        "english": "Nerja Cave",
+        "country": "ES",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.cuevadenerja.es/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.84583333,
+          36.76166667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "el-soplao",
+        "name": "El Soplao",
+        "english": "El Soplao",
+        "country": "ES",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.elsoplao.es/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -4.41,
+          43.29638889
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "padirac",
+        "name": "Gouffre de Padirac",
+        "english": "Gouffre de Padirac",
+        "country": "FR",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.gouffre-de-padirac.com/en",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          1.75013889,
+          44.85805
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "choranche",
+        "name": "Jaskinie Choranche",
+        "english": "Choranche Caves",
+        "country": "FR",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.visites-nature-vercors.com/en/choranche-cave/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          5.39844444,
+          45.07461111
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "frasassi",
+        "name": "Jaskinie Frasassi",
+        "english": "Frasassi Caves",
+        "country": "IT",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.frasassi.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.96194444,
+          43.40083333
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "castellana",
+        "name": "Jaskinie Castellana",
+        "english": "Castellana Caves",
+        "country": "IT",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.grottedicastellana.it/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          17.14972222,
+          40.87555556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "baradla",
+        "name": "Jaskinia Baradla",
+        "english": "Baradla Cave",
+        "country": "HU",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://anp.hu/en",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.5,
+          48.46666667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "liberty-cave",
+        "name": "Demianowska Jaskinia Wolności",
+        "english": "Demänovská Cave of Liberty",
+        "country": "SK",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.ssj.sk/en/jaskyna/4-demanovska-cave-of-liberty",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.58194444,
+          48.99861111
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "dobsinska",
+        "name": "Dobszyńska Jaskinia Lodowa",
+        "english": "Dobšiná Ice Cave",
+        "country": "SK",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.ssj.sk/en/jaskyna/6-dobsinska-ice-cave",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.29472222,
+          48.87194444
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "punkva",
+        "name": "Jaskinie Punkvy",
+        "english": "Punkva Caves",
+        "country": "CZ",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.caves.cz/en/cave/punkva-caves",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.72972222,
+          49.37305556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "luray",
+        "name": "Jaskinie Luray",
+        "english": "Luray Caverns",
+        "country": "US",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://luraycaverns.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -78.48380556,
+          38.66430556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kartchner",
+        "name": "Jaskinie Kartchner",
+        "english": "Kartchner Caverns",
+        "country": "US",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://azstateparks.com/kartchner",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -110.343676,
+          31.835566
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "harrisons",
+        "name": "Jaskinia Harrisona",
+        "english": "Harrison's Cave",
+        "country": "BB",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://chukka.com/destinations/barbados/harrisons-cave/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -59.57453,
+          13.18517
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lago-azul",
+        "name": "Gruta do Lago Azul",
+        "english": "Gruta do Lago Azul",
+        "country": "BR",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.imasul.ms.gov.br/monumento-natural-gruta-do-lago-azul/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -56.5915,
+          -21.1447
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "marble-caves",
+        "name": "Marmurowe Jaskinie",
+        "english": "Marble Caves",
+        "country": "CL",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://chile.travel/en/where-to-go/destination/patagonia-and-antarctica/carretera-austral/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -72.60886445,
+          -46.64570366
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ngilgi",
+        "name": "Jaskinia Ngilgi",
+        "english": "Ngilgi Cave",
+        "country": "AU",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.margaretriverbusselton.com/attractions/caves/ngilgi-cave",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          115.0342,
+          -33.6422
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "naracoorte",
+        "name": "Jaskinie Naracoorte",
+        "english": "Naracoorte Caves",
+        "country": "AU",
+        "scope": "world",
+        "group": "cave",
+        "source": "https://www.naracoortecaves.sa.gov.au/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.79763889,
+          -37.03611111
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "zipaquira",
+        "name": "Katedra Solna w Zipaquirá",
+        "english": "Salt Cathedral of Zipaquirá",
+        "country": "CO",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.catedraldesal.gov.co/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.0093,
+          5.01876
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nemocon",
+        "name": "Kopalnia Soli Nemocón",
+        "english": "Nemocón Salt Mine",
+        "country": "CO",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.minadesal.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.87732442,
+          5.06395434
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "consolidated",
+        "name": "Consolidated Gold Mine",
+        "english": "Consolidated Gold Mine",
+        "country": "US",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://consolidatedgoldmine.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -83.97,
+          34.53833333
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "quincy",
+        "name": "Kopalnia Quincy",
+        "english": "Quincy Mine",
+        "country": "US",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://quincymine.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -88.56972222,
+          47.13833333
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "britannia",
+        "name": "Kopalnia Britannia",
+        "english": "Britannia Mine",
+        "country": "CA",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.britanniaminemuseum.ca/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -123.2044,
+          49.6233
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "bell-island",
+        "name": "Kopalnia nr 2 na Bell Island",
+        "english": "Bell Island No. 2 Mine",
+        "country": "CA",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.bellislandminetour.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -52.9474,
+          47.6457
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "central-deborah",
+        "name": "Kopalnia Central Deborah",
+        "english": "Central Deborah Gold Mine",
+        "country": "AU",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.central-deborah.com/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          144.2702,
+          -36.765
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "old-timers",
+        "name": "Old Timers Mine",
+        "english": "Old Timers Opal Mine",
+        "country": "AU",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.oldtimersmine.com.au/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          134.759531,
+          -29.0087538
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sado",
+        "name": "Kopalnia Złota Sado",
+        "english": "Sado Gold Mine",
+        "country": "JP",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.sado-kinzan.com/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          138.2560014,
+          38.0416936
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "iwami",
+        "name": "Kopalnia Srebra Iwami Ginzan",
+        "english": "Iwami Ginzan Silver Mine",
+        "country": "JP",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.ginzan-wm.jp/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          132.4375,
+          35.10722222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "idrija",
+        "name": "Kopalnia Rtęci Idrija",
+        "english": "Idrija Mercury Mine",
+        "country": "SI",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.cudhg-idrija.si/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          14.022603,
+          45.999639
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mezica",
+        "name": "Podziemia Peca w Mežicy",
+        "english": "Podzemlje Pece Mine",
+        "country": "SI",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.podzemljepece.com/en",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          14.84895759,
+          46.51293656
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kongsberg",
+        "name": "Kopalnie Srebra Kongsberg",
+        "english": "Kongsberg Silver Mines",
+        "country": "NO",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://norskbergverksmuseum.no/en/",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          9.591,
+          59.6291
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "bex",
+        "name": "Kopalnia Soli Bex",
+        "english": "Bex Salt Mine",
+        "country": "CH",
+        "scope": "world",
+        "group": "mine",
+        "source": "https://www.salz.ch/en/salz-erleben/bex-salt-mines",
+        "description": "Turystyczna trasa podziemna. Sprawdź terminy i rezerwacje u operatora.",
+        "description_en": "Tourist underground route. Check dates and reservations with the operator."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          7.0266153,
+          46.2778513
+        ]
+      }
+    }
+  ],
+  "updated": "2026-12-04"
+}

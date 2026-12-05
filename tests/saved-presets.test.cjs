@@ -15,6 +15,7 @@ function setup(preset, focusCategory = null, villages = false) {
     activePreset: preset, markingsHidden:false, compactCountries:new Set(['SM']), places:{panstwo:[]}, savedRows: rows, tr:(pl,en)=>en, layout:{},tabs:[],byId:()=>({classList:{toggle:()=>{}}}), visitColor: 'purple', planColor: 'orange',
     ensurePolishCities:()=>{},
     areaFocusActive: () => Boolean(focusCategory), syncAreaFocusLayers: () => {}, syncRegionViewport: () => {},
+    focusDetailedActive: () => false,areaFocus:{area:{country:'PL'}},
     focusShowsCountries: () => focusCategory === 'kontynent', focusShowsSubregions: () => false,
     focusShowsRegions: () => focusCategory === 'panstwo',
     focusShowsCities: () => ['rejon','miasto'].includes(focusCategory),
@@ -179,4 +180,14 @@ test('distant city and village views keep saved places while hiding bulk outline
     assert.equal(shown.visitedPinLayer,true);
     assert.ok(filters.visitedPlaceLayer);
   }
+});
+
+test('focused countries filter capital markers by country and detailed focus hides all capital overlays',()=>{
+  const {context:c,shown,filters}=setup('countries','panstwo');
+  c.syncPresetLayers();c.syncCapitalOutlines();
+  assert.equal(shown['area-capital-pins'],true);
+  assert.deepEqual(JSON.parse(JSON.stringify(filters['area-capital-pins'])),['==',['get','country'],'PL']);
+  assert.deepEqual(JSON.parse(JSON.stringify(filters.capitalLayer)),['==',['get','country'],'PL']);
+  c.focusDetailedActive=()=>true;c.syncPresetLayers();
+  for(const id of ['area-capital-pins','area-capital-fill','capitalLayer'])assert.equal(shown[id],false,id);
 });

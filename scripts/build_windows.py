@@ -44,6 +44,12 @@ def main():
         str(root / "uruchom.py"),
     ], cwd=root, check=True)
 
+    package_windows()
+
+
+def package_windows(executable=None):
+    """Package the same portable build for every download service."""
+    root = ROOT
     releases = root / "wydanie"
     releases.mkdir(exist_ok=True)
     destination = releases / "Tracker-Wyjazdow-Windows.zip"
@@ -55,7 +61,8 @@ def main():
     try:
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
             for filename in sorted(asset_names):
-                archive.write(root / filename, "Tracker Wyjazdow/" + filename)
+                source = Path(executable) if filename == "Tracker Wyjazdow.exe" and executable else root / filename
+                archive.write(source, "Tracker Wyjazdow/" + filename)
             archive.writestr("Tracker Wyjazdow/data/user/odwiedzone.csv", csv_bytes(atlas.FIELDS, []))
             settings = [
                 {"widok": name, "min_zoom": atlas.DEFAULT_ZOOMS.get(name, {}).get("min", ""),

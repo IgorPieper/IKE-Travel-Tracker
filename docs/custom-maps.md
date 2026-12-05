@@ -1,23 +1,8 @@
 # Creating a special map for IKE Travel Tracker
 
 Download the template in **Settings → Import and export → Special maps**.
-Edit it, or give this guide and the template to ChatGPT. Import the finished
-JSON file in the same settings page. Open it through **More → Special maps**.
-The template is an example, not a map installed automatically.
-
-## Prompt for ChatGPT
-
-> Create a JSON special map for IKE Travel Tracker using the attached template
-> and this guide. My theme and locations are: [describe your map]. Return one
-> complete valid JSON file, without comments or Markdown fences. Keep format
-> "ike-travel-tracker-map" and version 1. Use stable unique IDs, real WGS84
-> coordinates in longitude, latitude order, appropriate bounding boxes, view
-> assignments, marker categories, optional checklists and requiredChecks.
-> Include only supported fields. URLs are allowed only in source citations.
-> Do not add code, images, scripts,
-> achievements, journal entries or changes to other parts of the application.
-> Check that the coordinates are correct; flag uncertain locations separately
-> in your explanation before creating the file.
+Edit the template and import the finished JSON file in the same settings page.
+Open it through **More → Special maps**. The template is an example, not a map installed automatically.
 
 ## Format
 
@@ -134,3 +119,17 @@ In **Settings → Data → Data and progress**, **Remove all special maps** appe
 only when maps are installed and removes their definitions, translations and
 markings after confirmation. The separate **Remove all custom languages** action
 removes imported interface languages, keeping built-in English and Polish.
+
+## Place photos
+
+A pin may include one optional photo:
+
+```json
+"photo": {"url": "https://example.org/photo.webp", "caption": "Place name"}
+```
+
+Use a direct HTTPS image URL. `caption` is optional. The photo appears above the
+place description, like Architectural Icons. Images load only when a place is
+selected, require internet, and disappear silently if unavailable. Prefer small
+WebP or JPEG images around 640 pixels wide. Photos remain part of that special
+map and do not enter the journal or gallery. The map has no search field.

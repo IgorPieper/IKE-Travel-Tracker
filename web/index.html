@@ -4,15 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Zaznaczaj odwiedzone państwa i miasta na mapie świata.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ctext%20x%3D%2232%22%20y%3D%2255%22%20text-anchor%3D%22middle%22%20font-size%3D%2256%22%20font-family%3D%22Segoe%20UI%20Emoji%2CApple%20Color%20Emoji%2Csans-serif%22%3E%F0%9F%A7%AD%3C%2Ftext%3E%3C%2Fsvg%3E">
   <title>IKE Travel Tracker</title>
   <link rel="stylesheet" href="./mapa.css">
   <link rel="stylesheet" href="./maplibre.css">
+  <link rel="stylesheet" href="./theme.css">
   <script>
     if (location.protocol === "file:") document.documentElement.classList.add("local-file");
+    document.documentElement.dataset.theme='dark';
+    try { document.documentElement.dataset.theme=localStorage.getItem('ike-theme')==='light'?'light':'dark'; } catch {}
   </script>
+  <script src="./theme.js" defer></script>
   <script src="./maplibre.js" defer></script>
   <script src="./pmtiles.js" defer></script>
   <script src="./jezyk.js" defer></script>
+  <script src="./skroty.js" defer></script>
   <script src="./zdjecia.js" defer></script>
   <script src="./obszar.js" defer></script>
   <script src="./mapa.js" defer></script>
@@ -131,12 +137,18 @@
         </form>
       </section>
       <p id="status" role="status" data-en="Loading the map…">Wczytywanie mapy…</p>
+      <div id="sidebar-links" class="sidebar-links" role="group" aria-label="Kontakt i rozwój" data-en-label="Contact and development">
+        <a class="sidebar-link-card" data-sidebar-setting="sidebar_link_support" href="https://igorpieper.github.io/#support" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span data-en="Support development">Wesprzyj rozwój</span></a>
+        <a class="sidebar-link-card" data-sidebar-setting="sidebar_link_apps" href="https://igorpieper.github.io" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-en="More apps">Więcej aplikacji</span></a>
+        <button id="sidebar-feedback" class="sidebar-link-card" type="button" data-sidebar-setting="sidebar_link_feedback" title="Skopiuj adres e-mail" data-en-title="Copy email address"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 3V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h7"/></svg><span data-en="Feedback">Feedback</span></button>
+        <p id="sidebar-feedback-status" role="status" hidden></p>
+      </div>
     </aside>
     <section class="map card" aria-labelledby="map-title">
       <div class="map-heading">
         <h2 id="map-title" data-en="World map">Mapa świata</h2>
         <div class="map-heading-tools">
-          <button id="focus-back" type="button" aria-label="Wróć" title="Wróć o jeden poziom lupy" data-en-label="Back" data-en-title="Go back one focus level" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
+          <button id="focus-back" type="button" aria-label="Wróć" title="Wróć" data-en-label="Back" data-en-title="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg></button>
           <button id="focus-area" type="button" aria-pressed="false" aria-label="Wyodrębnij obszar" title="Wyodrębnij obszar" data-en-label="Focus on an area" data-en-title="Focus on an area" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
           <button id="add-pin" type="button" aria-pressed="false" aria-label="Dodaj pinezkę" title="Dodaj pinezkę" data-en-label="Add pin" data-en-title="Add pin"><span class="pin-glyph" aria-hidden="true"></span></button>
           <button id="toggle-marks" type="button" aria-pressed="false" aria-label="Ukryj zaznaczenia (H)" title="Ukryj zaznaczenia (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button>
@@ -188,17 +200,17 @@
           <dl class="map-shortcuts">
             <dt data-en="Drag either mouse button">Przeciąganie lewym lub prawym</dt><dd data-en="Move the map without marking places">Przesuń mapę bez zaznaczania miejsc</dd>
             <dt data-en="Left-click">Kliknięcie lewym</dt><dd data-en="Select a place or use the active pin / magnifier tool">Wybierz miejsce lub użyj włączonej pinezki / lupy</dd>
-            <dt><kbd>P</kbd></dt><dd data-en="Toggle pin placement">Włącz / wyłącz dodawanie pinezki</dd>
-            <dt><kbd>F</kbd> / <span data-en="Middle mouse button">Środkowy przycisk myszy</span></dt><dd data-en="Toggle area selection (magnifier)">Włącz / wyłącz wybór obszaru lupą</dd>
-            <dt><kbd>H</kbd></dt><dd data-en="Hide / show your map markings">Ukryj / pokaż swoje zaznaczenia na mapie</dd>
+            <dt><kbd data-shortcut-label="pin">P</kbd></dt><dd data-en="Toggle pin placement">Włącz / wyłącz dodawanie pinezki</dd>
+            <dt><kbd data-shortcut-label="focus">F</kbd> / <span data-en="Middle mouse button">Środkowy przycisk myszy</span></dt><dd data-en="Toggle area selection (magnifier)">Włącz / wyłącz wybór obszaru lupą</dd>
+            <dt><kbd data-shortcut-label="marks">H</kbd></dt><dd data-en="Hide / show your map markings">Ukryj / pokaż swoje zaznaczenia na mapie</dd>
             <dt><kbd>Shift</kbd> + <span data-en="left-click">lewy przycisk</span></dt><dd data-en="Remove a saved place or pin">Usuń zapisane miejsce lub pinezkę</dd>
             <dt><kbd>Ctrl</kbd> + <span data-en="left-click">lewy przycisk</span></dt><dd data-en="Plan a new place">Dodaj nowe miejsce do planów</dd>
             <dt><kbd>Alt</kbd> + <span data-en="left-click">lewy przycisk</span></dt><dd data-en="Add a custom pin">Dodaj własną pinezkę</dd>
             <dt data-en="Double left-click">Podwójne kliknięcie lewym</dt><dd data-en="Plan a new place">Dodaj nowe miejsce do planów</dd>
             <dt><kbd>←</kbd> / <kbd>→</kbd></dt><dd data-en="Previous / next map view">Poprzedni / następny widok mapy</dd>
             <dt><kbd>+</kbd> / <kbd>−</kbd></dt><dd data-en="Zoom in / out">Przybliż / oddal mapę</dd>
-            <dt><kbd>0</kbd></dt><dd data-en="Reset the map view">Przywróć domyślny widok</dd>
-            <dt><kbd>Esc</kbd></dt><dd data-en="Close the open panel">Zamknij otwarty panel</dd>
+            <dt><kbd data-shortcut-label="reset">0</kbd></dt><dd data-en="Reset the map view">Przywróć domyślny widok</dd>
+            <dt><kbd data-shortcut-label="close">Esc</kbd></dt><dd data-en="Close the open panel">Zamknij otwarty panel</dd>
           </dl>
         </section>
         <section id="libraries-panel" class="toolbar-panel card" aria-labelledby="libraries-title" hidden>
@@ -238,17 +250,76 @@
     <section id="challenge-picker" class="card challenge-picker" aria-labelledby="challenges-title">
       <h2 id="challenges-title" data-en="Choose a challenge">Wybierz wyzwanie</h2>
       <p id="challenge-pins-status" role="status"></p>
-      <div class="challenge-cards">
-        <div class="challenge-card">
+      <details class="challenge-group" open hidden>
+        <summary><h3 id="favorites-challenges-title" data-en="Favorites">Ulubione</h3></summary>
+        <div class="challenge-cards" data-challenge-group="favorites" aria-labelledby="favorites-challenges-title">
+        </div>
+      </details>
+      <details class="challenge-group" open>
+        <summary><h3 id="long-challenges-title" data-en="Long">Długie</h3></summary>
+        <div class="challenge-cards" data-challenge-group="long" aria-labelledby="long-challenges-title">
+<div class="challenge-card"><button class="challenge-choice" type="button" data-challenge="underground"><span class="challenge-choice-icon" aria-hidden="true">🦇</span><strong class="challenge-choice-name" data-en="Mines and caves">Kopalnie i jaskinie</strong><span data-en="Explore tourist mines and caves in Poland and around the world.">Odkrywaj turystyczne podziemia Polski i świata.</span><span id="underground-card-progress" class="challenge-card-progress"></span></button><button class="challenge-pin" type="button" data-pin-challenge="underground" aria-pressed="false" disabled>☆</button></div>
+<div class="challenge-card">
+          <button class="challenge-choice" type="button" data-challenge="mountains">
+            <span class="challenge-choice-icon mountains-icon" aria-hidden="true">🏔️</span>
+            <strong class="challenge-choice-name" data-en="Mountain summits">Górskie szczyty</strong>
+            <span data-en="Discover Polish peaks, eight-thousanders, training peaks and remarkable mountains around the world.">Odkrywaj polskie szczyty, ośmiotysięczniki, góry treningowe i wyjątkowe góry świata.</span>
+            <span id="mountains-card-progress" class="challenge-card-progress"></span>
+          </button>
+          <button class="challenge-pin" type="button" data-pin-challenge="mountains" aria-pressed="false" disabled>☆</button>
+        </div>
+<div class="challenge-card">
+          <button class="challenge-choice" type="button" data-challenge="castles">
+          <span class="challenge-choice-icon" aria-hidden="true">🏰</span>
+          <strong class="challenge-choice-name" data-en="Castles">Zamki</strong>
+          <span data-en="Visit all outstanding castles and at least 75% of the castles open to visitors.">Odwiedź wszystkie zamki wybitne i co najmniej 75% zamków dostępnych do zwiedzania.</span>
+          <span id="castles-card-progress" class="challenge-card-progress"></span>
+          </button>
+          <button class="challenge-pin" type="button" data-pin-challenge="castles" aria-pressed="false" disabled>☆</button>
+        </div>
+<div class="challenge-card">
+          <button class="challenge-choice" type="button" data-challenge="seas">
+            <span class="challenge-choice-icon" aria-hidden="true">🌊</span>
+            <strong class="challenge-choice-name" data-en="Seas of the World">Morza Świata</strong>
+            <span data-en="Dip a toe in the seas of the world.">Zanurz nogę w morzach świata.</span>
+            <span id="seas-card-progress" class="challenge-card-progress"></span>
+          </button>
+          <button class="challenge-pin" type="button" data-pin-challenge="seas" aria-pressed="false" disabled>☆</button>
+        </div>
+<div class="challenge-card">
+          <button class="challenge-choice" type="button" data-challenge="buildings">
+            <span class="challenge-choice-icon" aria-hidden="true">🏛️</span>
+            <strong class="challenge-choice-name" data-en="Architectural Icons">Ikony architektury</strong>
+            <span data-en="Visit outstanding surviving buildings, from ancient monuments to modern masterpieces.">Odwiedź wybitne zachowane budowle, od starożytnych zabytków po współczesne arcydzieła.</span>
+            <span id="buildings-card-progress" class="challenge-card-progress"></span>
+          </button>
+          <button class="challenge-pin" type="button" data-pin-challenge="buildings" aria-pressed="false" disabled>☆</button>
+        </div>
+        </div>
+      </details>
+      <details class="challenge-group" open>
+        <summary><h3 id="medium-challenges-title" data-en="Medium">Średnie</h3></summary>
+        <div class="challenge-cards" data-challenge-group="medium" aria-labelledby="medium-challenges-title">
+<div class="challenge-card"><button class="challenge-choice" type="button" data-challenge="dwarfs"><span class="challenge-choice-icon" aria-hidden="true">🧙</span><strong class="challenge-choice-name" data-en="Wrocław dwarfs">Wrocławskie krasnale</strong><span data-en="Find the dwarfs on the streets of Wrocław.">Odszukaj krasnale na ulicach Wrocławia.</span><span id="dwarfs-card-progress" class="challenge-card-progress"></span></button><button class="challenge-pin" type="button" data-pin-challenge="dwarfs" aria-pressed="false" disabled>☆</button></div>
+<div class="challenge-card">
+          <button class="challenge-choice" type="button" data-challenge="islands">
+          <span class="challenge-choice-icon islands-icon" aria-hidden="true">🏝️</span>
+          <strong class="challenge-choice-name" data-en="Greek Islands">Greckie wyspy</strong>
+          <span data-en="Visit any 72 Greek islands from the challenge list.">Odwiedź dowolne 72 greckie wyspy z listy wyzwania.</span>
+          <span id="islands-card-progress" class="challenge-card-progress"></span>
+          </button>
+          <button class="challenge-pin" type="button" data-pin-challenge="islands" aria-pressed="false" disabled>☆</button>
+        </div>
+<div class="challenge-card">
           <button class="challenge-choice" type="button" data-challenge="parks">
-          <span class="challenge-choice-icon parks-icon" aria-hidden="true">♧</span>
+          <span class="challenge-choice-icon parks-icon" aria-hidden="true">🌳</span>
           <strong class="challenge-choice-name" data-en="Polish National Parks">Polskie Parki Narodowe</strong>
           <span data-en="Explore 23 parks. Check any attraction to enable park completion.">Odkrywaj 23 parki. Zaznacz dowolną atrakcję, aby móc zaliczyć park.</span>
           <span id="parks-card-progress" class="challenge-card-progress"></span>
           </button>
           <button class="challenge-pin" type="button" data-pin-challenge="parks" aria-pressed="false" disabled>☆</button>
         </div>
-        <div class="challenge-card">
+<div class="challenge-card">
           <button class="challenge-choice" type="button" data-challenge="bliza">
           <span class="challenge-choice-icon bliza-icon" aria-hidden="true">◈</span>
           <strong><span class="challenge-choice-name" data-en="Bliza Challenge">Wyzwanie Bliza</span> <span id="bliza-card-medal" class="bliza-medal" role="img" hidden></span></strong>
@@ -257,16 +328,13 @@
           </button>
           <button class="challenge-pin" type="button" data-pin-challenge="bliza" aria-pressed="false" disabled>☆</button>
         </div>
-        <div class="challenge-card">
-          <button class="challenge-choice" type="button" data-challenge="islands">
-          <span class="challenge-choice-icon islands-icon" aria-hidden="true">≈</span>
-          <strong class="challenge-choice-name" data-en="Greek Islands">Greckie wyspy</strong>
-          <span data-en="Visit any 72 Greek islands from the challenge list.">Odwiedź dowolne 72 greckie wyspy z listy wyzwania.</span>
-          <span id="islands-card-progress" class="challenge-card-progress"></span>
-          </button>
-          <button class="challenge-pin" type="button" data-pin-challenge="islands" aria-pressed="false" disabled>☆</button>
         </div>
-        <div class="challenge-card">
+      </details>
+      <details class="challenge-group" open>
+        <summary><h3 id="short-challenges-title" data-en="Short">Krótkie</h3></summary>
+        <div class="challenge-cards" data-challenge-group="short" aria-labelledby="short-challenges-title">
+<div class="challenge-card"><button class="challenge-choice" type="button" data-challenge="boars"><span class="challenge-choice-icon" aria-hidden="true">🐗</span><strong class="challenge-choice-name" data-en="Krynica Morska boars">Dziki Krynicy Morskiej</strong><span data-en="Find the boar sculptures in Krynica Morska.">Znajdź rzeźby dzików w Krynicy Morskiej.</span><span id="boars-card-progress" class="challenge-card-progress"></span></button><button class="challenge-pin" type="button" data-pin-challenge="boars" aria-pressed="false" disabled>☆</button></div>
+<div class="challenge-card">
           <button class="challenge-choice" type="button" data-challenge="hewelion">
           <span class="challenge-choice-icon" aria-hidden="true">🦁</span>
           <strong class="challenge-choice-name">Hewelion</strong>
@@ -275,25 +343,15 @@
           </button>
           <button class="challenge-pin" type="button" data-pin-challenge="hewelion" aria-pressed="false" disabled>☆</button>
         </div>
-        <div class="challenge-card">
-          <button class="challenge-choice" type="button" data-challenge="castles">
-          <span class="challenge-choice-icon" aria-hidden="true">♜</span>
-          <strong class="challenge-choice-name" data-en="Polish Castles">Polskie zamki</strong>
-          <span data-en="Visit all outstanding castles and at least 75% of the castles open to visitors.">Odwiedź wszystkie zamki wybitne i co najmniej 75% zamków dostępnych do zwiedzania.</span>
-          <span id="castles-card-progress" class="challenge-card-progress"></span>
-          </button>
-          <button class="challenge-pin" type="button" data-pin-challenge="castles" aria-pressed="false" disabled>☆</button>
+<div class="challenge-card"><button class="challenge-choice" type="button" data-challenge="calvary"><span class="challenge-choice-icon" aria-hidden="true">⛪</span><strong class="challenge-choice-name" data-en="Wejherowo Calvary">Kalwaria Wejherowska</strong><span data-en="Visit the chapels of Wejherowo Calvary.">Odwiedź kaplice Kalwarii Wejherowskiej.</span><span id="calvary-card-progress" class="challenge-card-progress"></span></button><button class="challenge-pin" type="button" data-pin-challenge="calvary" aria-pressed="false" disabled>☆</button></div>
+
         </div>
-        <div class="challenge-card">
-          <button class="challenge-choice" type="button" data-challenge="seas">
-            <span class="challenge-choice-icon" aria-hidden="true">🌊</span>
-            <strong class="challenge-choice-name" data-en="Seas of the World">Morza Świata</strong>
-            <span data-en="Dip a toe in 90% of the seas on the list to complete the challenge.">Zanurz nogę w 90% mórz z listy, aby zaliczyć wyzwanie.</span>
-            <span id="seas-card-progress" class="challenge-card-progress"></span>
-          </button>
-          <button class="challenge-pin" type="button" data-pin-challenge="seas" aria-pressed="false" disabled>☆</button>
+      </details>
+      <details class="challenge-group" open hidden>
+        <summary><h3 id="completed-challenges-title" data-en="Completed">Ukończone</h3></summary>
+        <div class="challenge-cards" data-challenge-group="completed" aria-labelledby="completed-challenges-title">
         </div>
-      </div>
+      </details>
     </section>
     <div id="challenge-detail" hidden>
       <div class="challenge-workspace workspace">
@@ -308,12 +366,8 @@
           <p id="bliza-goal-label"></p>
           <progress id="bliza-goal-progress" aria-labelledby="bliza-goal-label"></progress>
         </div>
-        <div id="lighthouse-search" hidden>
-          <label class="challenge-search-label" for="challenge-search" data-en="Search the list">Przeszukaj listę</label>
-          <input type="search" id="challenge-search" autocomplete="off" maxlength="100">
-        </div>
-        <ul id="challenge-list"></ul>
-        <p id="challenge-list-note"></p>
+        <ul id="challenge-list" hidden></ul>
+        <p id="challenge-list-note" hidden></p>
         <div id="challenge-selection"></div>
         <p id="challenge-status" role="status"></p>
       </aside>
@@ -321,6 +375,7 @@
         <div class="map-heading">
           <h2 id="challenge-map-title" tabindex="-1"><span id="challenge-name"></span> <span id="bliza-medal" role="img" hidden></span></h2>
           <p id="challenge-hint"></p>
+          <label id="challenge-detail-option" class="challenge-detail-option" hidden><input id="challenge-detail-map" type="checkbox"><span data-en="Detailed map">Szczegółowa mapa</span></label>
         </div>
         <div id="challenge-map-stage">
           <div id="challenge-map" aria-label="Interaktywna mapa wyzwania" data-en-label="Interactive challenge map"></div>
@@ -341,6 +396,10 @@
             <button id="challenge-rules-button" type="button" aria-haspopup="dialog" aria-controls="bliza-rules" hidden><span aria-hidden="true">▤</span><span data-en="Rules">Zasady</span></button>
             <button id="castle-legend-button" type="button" aria-controls="castle-legend" aria-expanded="false" hidden><span aria-hidden="true">◫</span><span data-en="Legend">Legenda</span></button>
             <button type="button" data-main-settings><span aria-hidden="true">⚙</span><span data-en="Settings">Ustawienia</span></button>
+          </div>
+          <div class="map-scale" aria-label="Skala mapy" data-en-label="Map scale">
+            <div id="challenge-scale-bar" class="scale-bar" aria-hidden="true"></div>
+            <span id="challenge-scale-distance" class="scale-distance"></span>
           </div>
           <section id="castle-legend" class="toolbar-panel card" aria-labelledby="castle-legend-title" hidden>
             <h2 id="castle-legend-title" data-en="Legend">Legenda</h2>
@@ -378,7 +437,6 @@
     </dialog>
     <dialog id="castle-options" class="card bliza-rules" aria-labelledby="castle-options-title">
       <h2 id="castle-options-title" data-en="Castle settings">Ustawienia zamków</h2>
-      <label class="island-option" title="Wymaga dostępu do internetu." data-en-title="Requires internet access."><input type="checkbox" data-online-setting="online_details"> <span data-en="Detailed map">Szczegółowa mapa</span></label>
       <div id="castle-options-categories"></div>
       <p id="castle-options-status" role="status"></p>
       <form class="settings-actions" method="dialog">
@@ -387,8 +445,7 @@
       </form>
     </dialog>
     <dialog id="hewelion-options" class="card bliza-rules" aria-labelledby="hewelion-options-title">
-      <h2 id="hewelion-options-title" data-en="Hewelion options">Opcje Heweliona</h2>
-      <label class="island-option" title="Wymaga dostępu do internetu." data-en-title="Requires internet access."><input type="checkbox" data-online-setting="online_details"> <span data-en="Detailed map">Szczegółowa mapa</span></label>
+      <h2 id="hewelion-options-title" data-en="Customize">Dostosuj</h2>
       <label class="island-option"><input type="checkbox" data-visibility-setting="seas"> <span data-en="Sea colour">Kolor morza</span></label>
       <p id="hewelion-options-status" role="status"></p>
       <form class="settings-actions" method="dialog">
@@ -427,7 +484,7 @@
     <section class="card diary-panel">
       <div class="diary-heading">
         <h2 id="diary-title" data-en="Journal">Dziennik</h2>
-        <button id="diary-new-trip" type="button" data-en="Add trip" disabled>Dodaj wycieczkę</button>
+        <div class="diary-heading-actions"><button id="diary-new-trip" type="button" data-en="Add trip" disabled>Dodaj wycieczkę</button><div class="journal-icon-actions"><button type="button" class="journal-icon-action" data-journal-action="download" aria-label="Pobierz PDF" title="Pobierz PDF" data-en-label="Download PDF" data-en-title="Download PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button><button type="button" class="journal-icon-action" data-journal-action="preview" aria-label="Podgląd PDF" title="Podgląd PDF" data-en-label="Preview PDF" data-en-title="Preview PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" class="journal-icon-action" data-journal-action="share" aria-label="Udostępnij" title="Udostępnij" data-en-label="Share" data-en-title="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4M9 14l6 4"/></svg></button></div></div>
       </div>
       <p id="diary-user" class="diary-user" hidden></p>
       <p id="diary-status" role="status"></p>
@@ -476,8 +533,6 @@
     <div id="special-map-workspace" class="special-map-workspace" hidden>
       <aside id="special-map-sidebar" class="card special-map-sidebar" aria-label="Pinezki mapy specjalnej" data-en-label="Special map pins">
         <div id="special-map-views" class="special-map-switch"></div>
-        <label for="special-map-search" data-en="Find a pin">Znajdź pinezkę</label>
-        <input id="special-map-search" type="search" maxlength="150" autocomplete="off">
         <ul id="special-map-pins"></ul>
         <section id="special-map-selection"></section>
         <p id="special-map-save-status" role="status"></p>
@@ -519,7 +574,7 @@
         <label for="settings-code" data-en="Access code">Kod dostępu</label>
         <div class="settings-code-entry">
           <input id="settings-code" type="text" maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="settings-code-message">
-          <button id="settings-code-unlock" type="submit" data-en="Unlock">Odblokuj</button>
+          <button id="settings-code-unlock" type="submit" data-en="Use">Użyj</button>
         </div>
         <p id="settings-code-message" role="status"></p>
       </form>
@@ -533,7 +588,8 @@
       </label>
     </div>
     <fieldset id="visible-layers"><legend data-en="Map layers">Warstwy</legend></fieldset>
-    <fieldset id="visible-presets"><legend data-en="View buttons">Przyciski widoków</legend></fieldset>
+    <div id="visible-presets" hidden></div>
+    <div class="option-row settings-actions"><button id="customize-dark-mode" type="button" aria-pressed="false"><span aria-hidden="true">☾</span> <span data-en="Dark mode">Tryb ciemny</span></button></div>
     <div class="option-row"><label><input id="map-simple-outlines" type="checkbox"><span data-en="Simplified land outlines">Uproszczone obrysy lądów</span></label></div>
     <p id="visibility-message" role="status"></p>
     <div class="settings-actions">
@@ -567,6 +623,18 @@
     <p id="gallery-status" role="status"></p>
     <div id="gallery-grid" class="gallery-grid"></div>
   </section>
+  <dialog id="journal-preview-dialog" class="card journal-preview-dialog" aria-labelledby="journal-preview-heading">
+    <div class="journal-preview-toolbar">
+      <h2 id="journal-preview-heading" data-en="Journal preview">Podgląd dziennika</h2>
+      <div class="journal-preview-actions">
+        <button id="journal-preview-download" type="button" data-en="Download PDF">Pobierz PDF</button>
+        <button id="journal-preview-share" type="button" data-en="Share">Udostępnij</button>
+        <button id="journal-preview-close" type="button" data-en="Close">Zamknij</button>
+      </div>
+    </div>
+    <p id="journal-preview-status" role="status"></p>
+    <iframe id="journal-preview-frame" title="Podgląd PDF dziennika" data-en-title="Journal PDF preview"></iframe>
+  </dialog>
   <dialog id="diary-place-editor" class="card diary-place-editor">
     <button id="diary-close-place-editor" type="button" class="diary-editor-close" aria-label="Zamknij edytor" data-en-label="Close editor">×</button>
     <div id="diary-place-editor-body"></div>

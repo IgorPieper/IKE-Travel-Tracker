@@ -1,0 +1,1687 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "giza",
+        "name": "Wielka Piramida w Gizie",
+        "english": "Great Pyramid of Giza",
+        "country": "EG",
+        "year": -2560,
+        "group": "ancient",
+        "description": "Monumentalna kamienna piramida starożytnego Egiptu.",
+        "description_en": "A monumental stone pyramid of ancient Egypt.",
+        "source": "https://whc.unesco.org/en/list/86/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.1342,
+          29.9792
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "djoser",
+        "name": "Piramida Dżesera",
+        "english": "Pyramid of Djoser",
+        "country": "EG",
+        "year": -2650,
+        "group": "ancient",
+        "description": "Pionierska piramida schodkowa z kamienia.",
+        "description_en": "A pioneering stone step pyramid.",
+        "source": "https://whc.unesco.org/en/list/86/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.2165,
+          29.8713
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "abu-simbel",
+        "name": "Wielka Świątynia w Abu Simbel",
+        "english": "Great Temple of Abu Simbel",
+        "country": "EG",
+        "year": -1264,
+        "group": "ancient",
+        "description": "Świątynia wykuta w skale z kolosalnymi posągami.",
+        "description_en": "A rock-cut temple with colossal statues.",
+        "source": "https://whc.unesco.org/en/list/88/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.6258,
+          22.3372
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "parthenon",
+        "name": "Partenon",
+        "english": "Parthenon",
+        "country": "GR",
+        "year": -432,
+        "group": "ancient",
+        "description": "Arcydzieło klasycznej architektury greckiej.",
+        "description_en": "A masterpiece of classical Greek architecture.",
+        "source": "https://whc.unesco.org/en/list/404/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          23.7269,
+          37.9715
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "colosseum",
+        "name": "Koloseum",
+        "english": "Colosseum",
+        "country": "IT",
+        "year": 80,
+        "group": "ancient",
+        "description": "Monumentalny amfiteatr rzymski.",
+        "description_en": "A monumental Roman amphitheatre.",
+        "source": "https://whc.unesco.org/en/list/91/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.4922,
+          41.8902
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hagia-sophia",
+        "name": "Hagia Sophia",
+        "english": "Hagia Sophia",
+        "country": "TR",
+        "year": 537,
+        "group": "ancient",
+        "description": "Przełomowa kopuła architektury bizantyjskiej.",
+        "description_en": "A landmark dome of Byzantine architecture.",
+        "source": "https://whc.unesco.org/en/list/356/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.9802,
+          41.0086
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "petra",
+        "name": "Al-Chazna w Petrze",
+        "english": "Al-Khazneh, Petra",
+        "country": "JO",
+        "year": 50,
+        "group": "ancient",
+        "description": "Bogato zdobiona fasada wykuta w piaskowcu.",
+        "description_en": "An ornate façade carved into sandstone.",
+        "source": "https://whc.unesco.org/en/list/326/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.4519,
+          30.322
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "borobudur",
+        "name": "Borobudur",
+        "english": "Borobudur",
+        "country": "ID",
+        "year": 825,
+        "group": "ancient",
+        "description": "Buddyjska świątynia o tarasowym układzie mandali.",
+        "description_en": "A Buddhist temple arranged as a terraced mandala.",
+        "source": "https://whc.unesco.org/en/list/592/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.2038,
+          -7.6079
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "forbidden-city",
+        "name": "Zakazane Miasto",
+        "english": "Forbidden City",
+        "country": "CN",
+        "year": 1420,
+        "group": "historic",
+        "description": "Rozległy zespół chińskiej architektury cesarskiej.",
+        "description_en": "A vast ensemble of Chinese imperial architecture.",
+        "source": "https://whc.unesco.org/en/list/439/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.3972,
+          39.9163
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "taj-mahal",
+        "name": "Tadź Mahal",
+        "english": "Taj Mahal",
+        "country": "IN",
+        "year": 1648,
+        "group": "historic",
+        "description": "Marmurowe mauzoleum o wyjątkowej harmonii i symetrii.",
+        "description_en": "A marble mausoleum of exceptional harmony and symmetry.",
+        "source": "https://whc.unesco.org/en/list/252/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.0421,
+          27.1751
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "angkor-wat",
+        "name": "Angkor Wat",
+        "english": "Angkor Wat",
+        "country": "KH",
+        "year": 1150,
+        "group": "historic",
+        "description": "Monumentalne wieże i reliefy architektury Khmerów.",
+        "description_en": "Monumental towers and reliefs of Khmer architecture.",
+        "source": "https://whc.unesco.org/en/list/668/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.867,
+          13.4125
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chichen-itza",
+        "name": "El Castillo w Chichén Itzá",
+        "english": "El Castillo, Chichén Itzá",
+        "country": "MX",
+        "year": 1100,
+        "group": "historic",
+        "description": "Schodkowa piramida Kukulkana.",
+        "description_en": "The stepped pyramid of Kukulkan.",
+        "source": "https://whc.unesco.org/en/list/483/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -88.5686,
+          20.6829
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "notre-dame",
+        "name": "Notre-Dame w Paryżu",
+        "english": "Notre-Dame de Paris",
+        "country": "FR",
+        "year": 1345,
+        "group": "historic",
+        "description": "Ikona francuskiego gotyku nad Sekwaną.",
+        "description_en": "An icon of French Gothic architecture on the Seine.",
+        "source": "https://whc.unesco.org/en/list/600/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.3499,
+          48.853
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chartres",
+        "name": "Katedra w Chartres",
+        "english": "Chartres Cathedral",
+        "country": "FR",
+        "year": 1220,
+        "group": "historic",
+        "description": "Gotycka katedra słynąca z architektury i witraży.",
+        "description_en": "A Gothic cathedral renowned for its architecture and stained glass.",
+        "source": "https://whc.unesco.org/en/list/81/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          1.4879,
+          48.4478
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "cologne",
+        "name": "Katedra w Kolonii",
+        "english": "Cologne Cathedral",
+        "country": "DE",
+        "year": 1880,
+        "group": "historic",
+        "description": "Monumentalna gotycka katedra z dwiema wieżami.",
+        "description_en": "A monumental Gothic cathedral with twin spires.",
+        "source": "https://whc.unesco.org/en/list/292/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.9583,
+          50.9413
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "st-peters",
+        "name": "Bazylika św. Piotra",
+        "english": "St Peter’s Basilica",
+        "country": "VA",
+        "year": 1626,
+        "group": "historic",
+        "description": "Monumentalna bazylika renesansowa i barokowa.",
+        "description_en": "A monumental Renaissance and Baroque basilica.",
+        "source": "https://whc.unesco.org/en/list/286/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.4539,
+          41.9022
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "st-basils",
+        "name": "Sobór Wasyla Błogosławionego",
+        "english": "Saint Basil’s Cathedral",
+        "country": "RU",
+        "year": 1561,
+        "group": "historic",
+        "description": "Niepowtarzalny zespół barwnych kopuł.",
+        "description_en": "An unmistakable ensemble of colourful domes.",
+        "source": "https://whc.unesco.org/en/list/545/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.6231,
+          55.7525
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "blue-mosque",
+        "name": "Błękitny Meczet",
+        "english": "Blue Mosque",
+        "country": "TR",
+        "year": 1616,
+        "group": "historic",
+        "description": "Kaskada kopuł i sześć minaretów.",
+        "description_en": "Cascading domes and six minarets.",
+        "source": "https://whc.unesco.org/en/list/356/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.9768,
+          41.0054
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "badaling",
+        "name": "Wielki Mur Chiński",
+        "english": "Great Wall of China",
+        "country": "CN",
+        "year": 1505,
+        "group": "historic",
+        "description": "Zachowany odcinek monumentalnych fortyfikacji dynastii Ming.",
+        "description_en": "A surviving section of monumental Ming fortifications.",
+        "source": "https://whc.unesco.org/en/list/438/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.0155,
+          40.3561
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "eiffel",
+        "name": "Wieża Eiffla",
+        "english": "Eiffel Tower",
+        "country": "FR",
+        "year": 1889,
+        "group": "historic",
+        "description": "Przełomowa konstrukcja żelazna i symbol Paryża.",
+        "description_en": "A pioneering iron structure and symbol of Paris.",
+        "source": "https://whc.unesco.org/en/list/600/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.2945,
+          48.8584
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sydney-opera",
+        "name": "Opera w Sydney",
+        "english": "Sydney Opera House",
+        "country": "AU",
+        "year": 1973,
+        "group": "modern",
+        "description": "Rzeźbiarskie żagle nad portem.",
+        "description_en": "Sculptural sails overlooking the harbour.",
+        "source": "https://whc.unesco.org/en/list/166/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          151.2153,
+          -33.8568
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "louvre",
+        "name": "Pałac Luwru",
+        "english": "Louvre Palace",
+        "country": "FR",
+        "year": 1857,
+        "group": "historic",
+        "description": "Monumentalny paryski pałac z renesansowymi i klasycystycznymi skrzydłami.",
+        "description_en": "A monumental Parisian palace with Renaissance and classical wings.",
+        "source": "https://whc.unesco.org/en/list/600/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.3358,
+          48.8606
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "lotus-temple",
+        "name": "Świątynia Lotosu",
+        "english": "Lotus Temple",
+        "country": "IN",
+        "year": 1986,
+        "group": "modern",
+        "description": "Świątynia uformowana jak kwiat lotosu.",
+        "description_en": "A temple shaped like a lotus flower.",
+        "source": "https://bahaihouseofworship.in/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.2588,
+          28.5535
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hallgrimskirkja",
+        "name": "Hallgrímskirkja",
+        "english": "Hallgrímskirkja",
+        "country": "IS",
+        "year": 1986,
+        "group": "modern",
+        "description": "Forma inspirowana islandzkimi słupami bazaltowymi.",
+        "description_en": "A form inspired by Icelandic basalt columns.",
+        "source": "https://www.hallgrimskirkja.is/en"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -21.9266,
+          64.1417
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sphinx",
+        "name": "Wielki Sfinks w Gizie",
+        "english": "Great Sphinx of Giza",
+        "country": "EG",
+        "year": -2500,
+        "group": "ancient",
+        "description": "Monumentalny starożytny sfinks wykuty w wapiennej skale.",
+        "description_en": "A monumental ancient sphinx carved from limestone bedrock.",
+        "source": "https://whc.unesco.org/en/list/86/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          31.1376,
+          29.9753
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "stonehenge",
+        "name": "Stonehenge",
+        "english": "Stonehenge",
+        "country": "GB",
+        "year": -2500,
+        "group": "ancient",
+        "description": "Prehistoryczny kamienny krąg z wielkimi nadprożami.",
+        "description_en": "A prehistoric stone circle with massive lintels.",
+        "source": "https://whc.unesco.org/en/list/373/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -1.8262,
+          51.1789
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "machu-picchu",
+        "name": "Machu Picchu",
+        "english": "Machu Picchu",
+        "country": "PE",
+        "year": 1450,
+        "group": "historic",
+        "description": "Kamienna architektura Inków na górskim grzbiecie.",
+        "description_en": "Inca stone architecture on a mountain ridge.",
+        "source": "https://whc.unesco.org/en/list/274/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -72.545,
+          -13.1631
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "pisa",
+        "name": "Krzywa Wieża w Pizie",
+        "english": "Leaning Tower of Pisa",
+        "country": "IT",
+        "year": 1372,
+        "group": "historic",
+        "description": "Słynna pochylona marmurowa dzwonnica.",
+        "description_en": "The famous leaning marble bell tower.",
+        "source": "https://whc.unesco.org/en/list/395/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          10.3966,
+          43.723
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "temple-heaven",
+        "name": "Świątynia Nieba",
+        "english": "Temple of Heaven",
+        "country": "CN",
+        "year": 1420,
+        "group": "historic",
+        "description": "Cesarska architektura sakralna z okrągłą Salą Modlitw.",
+        "description_en": "Imperial sacred architecture with the circular Hall of Prayer.",
+        "source": "https://whc.unesco.org/en/list/881/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.4066,
+          39.8822
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "liberty",
+        "name": "Statua Wolności",
+        "english": "Statue of Liberty",
+        "country": "US",
+        "year": 1886,
+        "group": "historic",
+        "description": "Monumentalna figura nad portem nowojorskim.",
+        "description_en": "A monumental figure overlooking New York Harbor.",
+        "source": "https://whc.unesco.org/en/list/307/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.0445,
+          40.6892
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mont-saint-michel",
+        "name": "Opactwo Mont-Saint-Michel",
+        "english": "Mont-Saint-Michel Abbey",
+        "country": "FR",
+        "year": 1523,
+        "group": "historic",
+        "description": "Wielopoziomowe opactwo na skalistej wyspie.",
+        "description_en": "A multi-level abbey on a rocky tidal island.",
+        "source": "https://whc.unesco.org/en/list/80/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -1.5115,
+          48.6361
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sagrada-familia",
+        "name": "Sagrada Família",
+        "english": "Sagrada Família",
+        "country": "ES",
+        "year": 1882,
+        "group": "historic",
+        "description": "Organiczna bazylika Gaudíego, budowana od 1882 roku.",
+        "description_en": "Gaudí’s organic basilica, under construction since 1882.",
+        "source": "https://whc.unesco.org/en/list/320/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.1744,
+          41.4036
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "christ-redeemer",
+        "name": "Chrystus Odkupiciel",
+        "english": "Christ the Redeemer",
+        "country": "BR",
+        "year": 1931,
+        "group": "modern",
+        "description": "Monumentalna figura na szczycie Corcovado.",
+        "description_en": "A monumental statue on the summit of Corcovado.",
+        "source": "https://whc.unesco.org/en/list/1100/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -43.2105,
+          -22.9519
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "golden-gate",
+        "name": "Most Golden Gate",
+        "english": "Golden Gate Bridge",
+        "country": "US",
+        "year": 1937,
+        "group": "modern",
+        "description": "Ikona inżynierii mostowej nad cieśniną Golden Gate.",
+        "description_en": "An icon of bridge engineering spanning the Golden Gate strait.",
+        "source": "https://www.goldengate.org/bridge/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.4783,
+          37.8199
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "potala",
+        "name": "Pałac Potala",
+        "english": "Potala Palace",
+        "country": "CN",
+        "year": 1694,
+        "group": "historic",
+        "description": "Monumentalny tybetański pałac górujący nad Lhasą.",
+        "description_en": "A monumental Tibetan palace overlooking Lhasa.",
+        "source": "https://whc.unesco.org/en/list/707/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          91.1172,
+          29.6578
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kailasa",
+        "name": "Świątynia Kailasa w Ellorze",
+        "english": "Kailasa Temple, Ellora",
+        "country": "IN",
+        "year": 770,
+        "group": "ancient",
+        "description": "Monumentalna świątynia wyrzeźbiona z jednej bazaltowej skały.",
+        "description_en": "A monumental temple carved from a single mass of basalt.",
+        "source": "https://whc.unesco.org/en/list/243/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          75.1792,
+          20.0239
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "himeji",
+        "name": "Zamek Himeji",
+        "english": "Himeji Castle",
+        "country": "JP",
+        "year": 1609,
+        "group": "historic",
+        "description": "Biały japoński zamek z wielopoziomowymi dachami i rozbudowanymi fortyfikacjami.",
+        "description_en": "A white Japanese castle with layered roofs and elaborate fortifications.",
+        "source": "https://whc.unesco.org/en/list/661/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          134.7003,
+          34.8394
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "bagan",
+        "name": "Bagan",
+        "english": "Bagan",
+        "country": "MM",
+        "year": 1200,
+        "group": "historic",
+        "description": "Rozległa równina buddyjskich świątyń i stup dawnego królestwa Pagan.",
+        "description_en": "A vast plain of Buddhist temples and stupas from the ancient Pagan kingdom.",
+        "source": "https://whc.unesco.org/en/list/1588/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          94.8585,
+          21.1717
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "shwedagon",
+        "name": "Pagoda Shwedagon",
+        "english": "Shwedagon Pagoda",
+        "country": "MM",
+        "year": 1775,
+        "group": "historic",
+        "description": "Złota stupa dominująca nad panoramą Rangunu.",
+        "description_en": "A golden stupa dominating the Yangon skyline.",
+        "source": "https://www.shwedagonpagoda.com.mm/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          96.1494,
+          16.7983
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "big-ben",
+        "name": "Big Ben",
+        "english": "Big Ben",
+        "country": "GB",
+        "year": 1859,
+        "group": "historic",
+        "description": "Neogotycka wieża zegarowa parlamentu, znana z wielkiego dzwonu Big Ben.",
+        "description_en": "Parliament’s Gothic Revival clock tower, renowned for the great bell Big Ben.",
+        "source": "https://whc.unesco.org/en/list/426/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.1246,
+          51.5007
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "terracotta-army",
+        "name": "Terakotowa Armia",
+        "english": "Terracotta Army",
+        "country": "CN",
+        "year": -210,
+        "group": "ancient",
+        "description": "Tysiące glinianych wojowników strzegących grobowca pierwszego cesarza Chin.",
+        "description_en": "Thousands of clay warriors guarding the tomb of China’s first emperor.",
+        "source": "https://whc.unesco.org/en/list/441/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          109.2785,
+          34.3848
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "bucharest-parliament",
+        "name": "Pałac Parlamentu w Bukareszcie",
+        "english": "Palace of the Parliament, Bucharest",
+        "country": "RO",
+        "year": 1997,
+        "group": "modern",
+        "description": "Monumentalny gmach parlamentu z rozległymi marmurowymi salami.",
+        "description_en": "A monumental parliament building with vast marble halls.",
+        "source": "https://cic.cdep.ro/en/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          26.0875,
+          44.4275
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "budapest-parliament",
+        "name": "Parlament w Budapeszcie",
+        "english": "Hungarian Parliament Building",
+        "country": "HU",
+        "year": 1904,
+        "group": "modern",
+        "description": "Neogotycki gmach nad Dunajem z centralną kopułą.",
+        "description_en": "A Gothic Revival parliament on the Danube with a central dome.",
+        "source": "https://whc.unesco.org/en/list/400/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.04555556,
+          47.50694444
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "moai",
+        "name": "Posągi Moai",
+        "english": "Moai statues",
+        "country": "CL",
+        "year": 1500,
+        "group": "historic",
+        "description": "Monumentalne kamienne posągi Rapa Nui; znacznik wskazuje Ahu Tongariki.",
+        "description_en": "Rapa Nui’s monumental stone statues; the marker locates Ahu Tongariki.",
+        "source": "https://whc.unesco.org/en/list/715/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -109.27694444,
+          -27.12583333
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "neuschwanstein",
+        "name": "Zamek Neuschwanstein",
+        "english": "Neuschwanstein Castle",
+        "country": "DE",
+        "year": 1886,
+        "group": "historic",
+        "description": "Baśniowy zamek Ludwika II nad bawarskimi Alpami.",
+        "description_en": "Ludwig II’s fairy-tale castle above the Bavarian Alps.",
+        "source": "https://www.neuschwanstein.de/englisch/palace/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          10.74944444,
+          47.5575
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "arc-triomphe",
+        "name": "Łuk Triumfalny",
+        "english": "Arc de Triomphe",
+        "country": "FR",
+        "year": 1836,
+        "group": "historic",
+        "description": "Monumentalny łuk na paryskim placu Charles’a de Gaulle’a.",
+        "description_en": "A monumental triumphal arch on Paris’s Place Charles de Gaulle.",
+        "source": "https://whc.unesco.org/en/list/600/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.29502778,
+          48.87377778
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "brandenburg-gate",
+        "name": "Brama Brandenburska",
+        "english": "Brandenburg Gate",
+        "country": "DE",
+        "year": 1791,
+        "group": "historic",
+        "description": "Klasycystyczna brama z kwadrygą, symbol Berlina.",
+        "description_en": "A neoclassical gate crowned by a quadriga, a symbol of Berlin.",
+        "source": "https://www.visitberlin.de/en/brandenburg-gate"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          13.3777,
+          52.5163
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "malbork",
+        "name": "Zamek w Malborku",
+        "english": "Malbork Castle",
+        "country": "PL",
+        "year": 1406,
+        "group": "historic",
+        "description": "Rozległa ceglana twierdza krzyżacka nad Nogatem.",
+        "description_en": "An extensive brick Teutonic fortress on the Nogat River.",
+        "source": "https://whc.unesco.org/en/list/847/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          19.02777778,
+          54.03972222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "versailles",
+        "name": "Pałac Wersalski",
+        "english": "Palace of Versailles",
+        "country": "FR",
+        "year": 1710,
+        "group": "historic",
+        "description": "Królewski pałac z Galerią Zwierciadlaną i geometrycznymi ogrodami.",
+        "description_en": "A royal palace with the Hall of Mirrors and formal gardens.",
+        "source": "https://whc.unesco.org/en/list/83/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.1203,
+          48.8047
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "itsukushima-torii",
+        "name": "Brama torii w Itsukushimie",
+        "english": "Itsukushima Great Torii",
+        "country": "JP",
+        "year": 1875,
+        "group": "historic",
+        "description": "Wielka czerwona brama stojąca w pływowych wodach przy Miyajimie.",
+        "description_en": "A great red torii standing in the tidal waters off Miyajima.",
+        "source": "https://whc.unesco.org/en/list/776/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          132.31814584,
+          34.29751022
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "bran",
+        "name": "Zamek Bran",
+        "english": "Bran Castle",
+        "country": "RO",
+        "year": 1388,
+        "group": "historic",
+        "description": "Średniowieczna warownia na skalistym wzniesieniu w Karpatach.",
+        "description_en": "A medieval fortress on a rocky hill in the Carpathians.",
+        "source": "https://bran-castle.com/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          25.36722222,
+          45.515
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "ksiaz",
+        "name": "Zamek Książ",
+        "english": "Książ Castle",
+        "country": "PL",
+        "year": 1292,
+        "group": "historic",
+        "description": "Monumentalny dolnośląski zamek nad doliną Pełcznicy.",
+        "description_en": "A monumental Lower Silesian castle above the Pełcznica valley.",
+        "source": "https://www.ksiaz.walbrzych.pl/en"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          16.29166667,
+          50.84222222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "tower-bridge",
+        "name": "Tower Bridge",
+        "english": "Tower Bridge",
+        "country": "GB",
+        "year": 1894,
+        "group": "historic",
+        "description": "Zwodzony most nad Tamizą z dwiema charakterystycznymi wieżami.",
+        "description_en": "A bascule bridge over the Thames with two distinctive towers.",
+        "source": "https://www.towerbridge.org.uk/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -0.0753,
+          51.5056
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sphere",
+        "name": "Sphere w Las Vegas",
+        "english": "Sphere, Las Vegas",
+        "country": "US",
+        "year": 2023,
+        "group": "modern",
+        "description": "Ogromna kulista sala widowiskowa pokryta ekranami LED.",
+        "description_en": "An enormous spherical entertainment venue wrapped in LED screens.",
+        "source": "https://www.thesphere.com/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -115.16194444,
+          36.12111111
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "mount-rushmore",
+        "name": "Mount Rushmore",
+        "english": "Mount Rushmore",
+        "country": "US",
+        "year": 1941,
+        "group": "modern",
+        "description": "Wykute w granicie monumentalne twarze czterech prezydentów USA.",
+        "description_en": "Monumental faces of four US presidents carved into granite.",
+        "source": "https://www.nps.gov/moru/index.htm"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -103.45916667,
+          43.87888889
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "las-lajas",
+        "name": "Sanktuarium Las Lajas",
+        "english": "Las Lajas Sanctuary",
+        "country": "CO",
+        "year": 1949,
+        "group": "modern",
+        "description": "Neogotyckie sanktuarium zbudowane nad głębokim kanionem.",
+        "description_en": "A Gothic Revival sanctuary built across a deep canyon.",
+        "source": "https://colombia.travel/en/ipiales/las-lajas-sanctuary"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -77.586,
+          0.8055
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "sanctuary-truth",
+        "name": "Świątynia Prawdy w Pattayi",
+        "english": "Sanctuary of Truth, Pattaya",
+        "country": "TH",
+        "year": 1981,
+        "group": "modern",
+        "description": "Bogato rzeźbiona drewniana świątynia; prace trwają od 1981 roku.",
+        "description_en": "An intricately carved wooden sanctuary; work has continued since 1981.",
+        "source": "https://sanctuaryoftruthmuseum.com/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          100.88888889,
+          12.97277778
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "wat-rong-khun",
+        "name": "Biała Świątynia Wat Rong Khun",
+        "english": "White Temple, Wat Rong Khun",
+        "country": "TH",
+        "year": 1997,
+        "group": "modern",
+        "description": "Współczesna biała świątynia z misternymi rzeźbieniami i lustrzanymi detalami.",
+        "description_en": "A contemporary white temple with elaborate carvings and mirrored details.",
+        "source": "https://www.tourismthailand.org/Attraction/wat-rong-khun"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          99.76333333,
+          19.82466667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "statue-unity",
+        "name": "Statua Jedności",
+        "english": "Statue of Unity",
+        "country": "IN",
+        "year": 2018,
+        "group": "modern",
+        "description": "Kolosalny posąg Sardara Patela nad rzeką Narmadą.",
+        "description_en": "A colossal statue of Sardar Patel overlooking the Narmada River.",
+        "source": "https://statueofunity.in/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          73.7191,
+          21.838
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "milan-cathedral",
+        "name": "Katedra w Mediolanie",
+        "english": "Milan Cathedral",
+        "country": "IT",
+        "year": 1577,
+        "group": "historic",
+        "description": "Gotycka katedra z marmurowymi fasadami i lasem strzelistych pinakli.",
+        "description_en": "A Gothic cathedral with marble façades and a forest of soaring pinnacles.",
+        "source": "https://www.duomomilano.it/en/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          9.19138889,
+          45.46416667
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "prambanan",
+        "name": "Świątynia Prambanan",
+        "english": "Prambanan Temple",
+        "country": "ID",
+        "year": 856,
+        "group": "ancient",
+        "description": "Zespół wysokich hinduistycznych świątyń na Jawie.",
+        "description_en": "A complex of towering Hindu temples on Java.",
+        "source": "https://whc.unesco.org/en/list/642/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.49166667,
+          -7.75222222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "african-renaissance",
+        "name": "Pomnik Afrykańskiego Odrodzenia",
+        "english": "African Renaissance Monument",
+        "country": "SN",
+        "year": 2010,
+        "group": "modern",
+        "description": "Monumentalna brązowa grupa postaci na wzgórzu nad Dakarem.",
+        "description_en": "A monumental bronze group on a hill overlooking Dakar.",
+        "source": "https://www.au-senegal.com/le-monument-de-la-renaissance-africaine,2654.html"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -17.495,
+          14.72222222
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "nidaros",
+        "name": "Katedra Nidaros",
+        "english": "Nidaros Cathedral",
+        "country": "NO",
+        "year": 1300,
+        "group": "historic",
+        "description": "Gotycka katedra w Trondheim, z rozbudowaną fasadą rzeźbiarską.",
+        "description_en": "Trondheim’s Gothic cathedral with an elaborate sculpted façade.",
+        "source": "https://www.nidarosdomen.no/en/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          10.3962,
+          63.4267
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "garuda-wisnu",
+        "name": "Garuda Wisnu Kencana",
+        "english": "Garuda Wisnu Kencana",
+        "country": "ID",
+        "year": 2018,
+        "group": "modern",
+        "description": "Ogromny posąg Wisznu na Garudzie górujący nad południowym Bali.",
+        "description_en": "A colossal statue of Vishnu riding Garuda above southern Bali.",
+        "source": "https://www.gwkbali.com/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          115.166882,
+          -8.813951
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "besakih",
+        "name": "Pura Besakih",
+        "english": "Pura Besakih",
+        "country": "ID",
+        "year": 1400,
+        "group": "historic",
+        "description": "Rozległy balijski zespół świątynny na zboczach wulkanu Agung.",
+        "description_en": "A sprawling Balinese temple complex on the slopes of Mount Agung.",
+        "source": "https://besakih.org/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          115.450936,
+          -8.374368
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "meenakshi",
+        "name": "Świątynia Meenakshi",
+        "english": "Meenakshi Temple",
+        "country": "IN",
+        "year": 1655,
+        "group": "historic",
+        "description": "Świątynia w Maduraju z wysokimi bramami pokrytymi kolorowymi rzeźbami.",
+        "description_en": "A Madurai temple with soaring gateways covered in colourful sculptures.",
+        "source": "https://maduraimeenakshi.hrce.tn.gov.in/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          78.1194,
+          9.9197
+        ]
+      }
+    }
+  ],
+  "retired_features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "louvre-pyramid",
+        "name": "Piramida Luwru",
+        "english": "Louvre Pyramid",
+        "country": "FR",
+        "year": 1989,
+        "group": "modern",
+        "description": "Szklana piramida łącząca współczesność z dawnym pałacem.",
+        "description_en": "A glass pyramid linking contemporary design with a historic palace.",
+        "source": "https://whc.unesco.org/en/list/600/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.3358,
+          48.8606
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "guggenheim-bilbao",
+        "name": "Muzeum Guggenheima w Bilbao",
+        "english": "Guggenheim Museum Bilbao",
+        "country": "ES",
+        "year": 1997,
+        "group": "modern",
+        "description": "Rzeźbiarska bryła pokryta tytanem.",
+        "description_en": "A sculptural building clad in titanium.",
+        "source": "https://www.guggenheim-bilbao.eus/en"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.9349,
+          43.2687
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "guggenheim-ny",
+        "name": "Muzeum Guggenheima w Nowym Jorku",
+        "english": "Solomon R. Guggenheim Museum",
+        "country": "US",
+        "year": 1959,
+        "group": "modern",
+        "description": "Spiralna rampa zamiast tradycyjnych sal muzealnych.",
+        "description_en": "A spiral ramp in place of conventional museum galleries.",
+        "source": "https://whc.unesco.org/en/list/1496/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.959,
+          40.783
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "villa-savoye",
+        "name": "Willa Savoye",
+        "english": "Villa Savoye",
+        "country": "FR",
+        "year": 1931,
+        "group": "modern",
+        "description": "Ikona modernizmu i swobodnego planu.",
+        "description_en": "An icon of modernism and the free plan.",
+        "source": "https://whc.unesco.org/en/list/1321/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.0283,
+          48.9244
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "karnak",
+        "name": "Świątynia Amona w Karnaku",
+        "english": "Temple of Amun at Karnak",
+        "country": "EG",
+        "year": -1400,
+        "group": "ancient",
+        "description": "Monumentalna architektura świątynna i sala kolumnowa.",
+        "description_en": "Monumental temple architecture and a great hypostyle hall.",
+        "source": "https://whc.unesco.org/en/list/87/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.6573,
+          25.7188
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "hephaestus",
+        "name": "Świątynia Hefajstosa",
+        "english": "Temple of Hephaestus",
+        "country": "GR",
+        "year": -415,
+        "group": "ancient",
+        "description": "Wyjątkowo dobrze zachowana świątynia dorycka.",
+        "description_en": "An exceptionally well-preserved Doric temple.",
+        "source": "https://www.ascsa.edu.gr/excavations/ancient-agora"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          23.7215,
+          37.9756
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "pantheon",
+        "name": "Panteon",
+        "english": "Pantheon",
+        "country": "IT",
+        "year": 125,
+        "group": "ancient",
+        "description": "Rzymska kopuła z otwartym okulusem.",
+        "description_en": "A Roman dome crowned by an open oculus.",
+        "source": "https://whc.unesco.org/en/list/91/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.4769,
+          41.8986
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "tikal",
+        "name": "Świątynia I w Tikal",
+        "english": "Temple I, Tikal",
+        "country": "GT",
+        "year": 732,
+        "group": "ancient",
+        "description": "Wysoka piramida świątynna cywilizacji Majów.",
+        "description_en": "A towering Maya temple pyramid.",
+        "source": "https://whc.unesco.org/en/list/64/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -89.6237,
+          17.2221
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "fallingwater",
+        "name": "Dom nad Wodospadem",
+        "english": "Fallingwater",
+        "country": "US",
+        "year": 1939,
+        "group": "modern",
+        "description": "Dom wkomponowany w wodospad i skalny krajobraz.",
+        "description_en": "A house integrated with a waterfall and rocky landscape.",
+        "source": "https://whc.unesco.org/en/list/1496/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -79.468,
+          39.9063
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "brasilia-cathedral",
+        "name": "Katedra w Brasílii",
+        "english": "Cathedral of Brasília",
+        "country": "BR",
+        "year": 1970,
+        "group": "modern",
+        "description": "Ekspresyjna korona betonowych podpór.",
+        "description_en": "An expressive crown of concrete supports.",
+        "source": "https://whc.unesco.org/en/list/445/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.8757,
+          -15.7983
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "atomium",
+        "name": "Atomium",
+        "english": "Atomium",
+        "country": "BE",
+        "year": 1958,
+        "group": "modern",
+        "description": "Monumentalny model komórki kryształu żelaza.",
+        "description_en": "A monumental model of an iron crystal unit cell.",
+        "source": "https://atomium.be/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          4.3415,
+          50.895
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "cordoba",
+        "name": "Mezquita w Kordobie",
+        "english": "Mosque–Cathedral of Córdoba",
+        "country": "ES",
+        "year": 987,
+        "group": "ancient",
+        "description": "Wielopoziomowe arkady i las kolumn dawnego meczetu.",
+        "description_en": "Tiered arcades and a forest of columns in the former mosque.",
+        "source": "https://whc.unesco.org/en/list/313/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -4.7794,
+          37.8789
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "casa-batllo",
+        "name": "Casa Batlló",
+        "english": "Casa Batlló",
+        "country": "ES",
+        "year": 1906,
+        "group": "modern",
+        "description": "Organiczna fasada i fantazyjna architektura Gaudíego.",
+        "description_en": "An organic façade and Gaudí’s imaginative architecture.",
+        "source": "https://whc.unesco.org/en/list/320/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.165,
+          41.3917
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "casa-mila",
+        "name": "Casa Milà",
+        "english": "Casa Milà",
+        "country": "ES",
+        "year": 1912,
+        "group": "modern",
+        "description": "Falująca kamienna fasada i rzeźbiarski dach.",
+        "description_en": "An undulating stone façade and sculptural rooftop.",
+        "source": "https://whc.unesco.org/en/list/320/"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.1619,
+          41.3954
+        ]
+      }
+    }
+  ]
+}

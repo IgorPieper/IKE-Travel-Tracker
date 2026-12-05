@@ -1,0 +1,454 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano34",
+        "name": "Wniebowstąpienie",
+        "english": "Ascension",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.248255,
+          54.597504
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano35",
+        "name": "Ogrójec",
+        "english": "Gethsemane",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.247942,
+          54.598077
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano36",
+        "name": "Pocałunek Judasza",
+        "english": "Judas Kiss",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.24781,
+          54.598115
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano37",
+        "name": "Grób Matki Bożej",
+        "english": "The grave of the Mother of God",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.246912,
+          54.598498
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano38",
+        "name": "Cedron",
+        "english": "Cedron",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.240091,
+          54.594638
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano43",
+        "name": "Brama Wschodnia Jerozolimska",
+        "english": "East Jerusalem Gate",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.237167,
+          54.591939
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano45",
+        "name": "Dom Annasza",
+        "english": "Annas House",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.232826,
+          54.590207
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano46",
+        "name": "Wieczernik",
+        "english": "Cenacle",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.229365,
+          54.589845
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano6259",
+        "name": "Domek Matki Bożej",
+        "english": "House of Our Lady",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.228508,
+          54.589192
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano47",
+        "name": "Dom Kajfasza",
+        "english": "House of Caiaphas",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.228849,
+          54.589754
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano48",
+        "name": "Pałac Piłata",
+        "english": "Pilate’s Palace",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.233594,
+          54.594494
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano78",
+        "name": "Pałac Heroda",
+        "english": "Herod’s Palace",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.230358,
+          54.596481
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano49",
+        "name": "Podjęcie Krzyża",
+        "english": "Taking up the Cross",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.233278,
+          54.594362
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano50",
+        "name": "Pierwszy upadek Pana Jezusa",
+        "english": "Jesus' first fall",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.232848,
+          54.594378
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano63",
+        "name": "Spotkanie z Matką Bożą",
+        "english": "Meeting with the Mother of God",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.232306,
+          54.594528
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano52",
+        "name": "Szymon Cyrenejczyk",
+        "english": "Simon of Cyrene",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.231421,
+          54.594462
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano54",
+        "name": "Weronika ociera twarz Pana Jezusa",
+        "english": "Veronica wipes the face of Jesus",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.228676,
+          54.594887
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano55",
+        "name": "Brama łez - Drugi upadek Pana Jezusa",
+        "english": "Gate of tears - The second fall of the Lord Jesus",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.226197,
+          54.595507
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano56",
+        "name": "Płaczące niewiasty",
+        "english": "Weeping Maidens",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.223288,
+          54.597441
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano57",
+        "name": "Trzeci upadek Pana Jezusa",
+        "english": "Jesus' Third Fall",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.223864,
+          54.598336
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano58",
+        "name": "Obnażenie Pana Jezusa",
+        "english": "The Disrobing of the Lord Jesus",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.224192,
+          54.59862
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano59",
+        "name": "Przybicie Pana Jezusa do Krzyża",
+        "english": "Nailing Jesus to the Cross",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.224253,
+          54.598707
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano60",
+        "name": "Kościół Trzech Krzyży",
+        "english": "Church of the Three Crosses",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.224225,
+          54.598788
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano61",
+        "name": "Matka Boska Bolesna",
+        "english": "Our Lady of Sorrows",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.22416,
+          54.59888
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano62",
+        "name": "Grób Pana Jezusa",
+        "english": "Jesus' tomb",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.224285,
+          54.599424
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "chapel-pano41",
+        "name": "Brama Oliwska",
+        "english": "Oliwa Gate",
+        "country": "PL",
+        "group": "chapel"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          18.253804,
+          54.601763
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "title": "Miasto Wejherowo · Kalwaria Wejherowska",
+      "url": "https://www.wejherowo.pl/kalwaria360/"
+    }
+  ],
+  "updated": "2026-12-04"
+}

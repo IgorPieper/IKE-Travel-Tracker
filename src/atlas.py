@@ -76,7 +76,23 @@ DEFAULT_LAYOUT = {"language": "en", "sidebar": "auto", "cyprus": "show"}
 LAYOUT_VALUES = {"language": ("pl", "en"), "sidebar": ("auto", "open", "closed"), "cyprus": ("show", "hide")}
 DEFAULT_LAYOUT["current_date"] = ""
 DEFAULT_LAYOUT["date_auto_update"] = "on"
+DEFAULT_LAYOUT['dark_mode'] = 'on'
+LAYOUT_VALUES['dark_mode'] = ('off','on')
+DEFAULT_LAYOUT['mixed_visits_planned_color'] = 'off'
+LAYOUT_VALUES['mixed_visits_planned_color'] = ('off', 'on')
+for key,color in [('visited_color','#b695e5'),('planned_color','#f5c689')]:
+    DEFAULT_LAYOUT[key]=color
+    LAYOUT_VALUES[key]=()
+for role,color in [('birth','#d5a522'),('residence','#2682d9'),('important','#26985c'),('capital','#c33e4f')]:
+    DEFAULT_LAYOUT[role+'_border_color']=color
+    LAYOUT_VALUES[role+'_border_color']=()
+for key,default in [('developer_arrival_from',''),('developer_arrival_until',''),('developer_stay_min','1'),('developer_stay_max','7'),('developer_allow_repeats','off')]:
+    DEFAULT_LAYOUT[key]=default
+    LAYOUT_VALUES[key]=('off','on') if key=='developer_allow_repeats' else ()
 for feature in ('smart_planned', 'birthplace_border', 'residence_borders', 'important_borders'):
+    DEFAULT_LAYOUT[feature] = 'on'
+    LAYOUT_VALUES[feature] = ('off', 'on')
+for feature in ('sidebar_link_apps', 'sidebar_link_feedback', 'sidebar_link_support'):
     DEFAULT_LAYOUT[feature] = 'on'
     LAYOUT_VALUES[feature] = ('off', 'on')
 DEFAULT_LAYOUT['smart_tag_rules'] = '[]'
@@ -87,6 +103,13 @@ DEFAULT_LAYOUT["user_name"] = ""
 LAYOUT_VALUES["user_name"] = ()
 DEFAULT_LAYOUT["editor_auto_close"] = "on"
 LAYOUT_VALUES["editor_auto_close"] = ("off", "on")
+SHORTCUT_DEFAULTS = {'focus':'f','pin':'p','marks':'h','close':'Escape','reset':'0'}
+SHORTCUT_KEYS = tuple('abcdefghijklmnopqrstuvwxyz0123456789') + ('Escape',) + tuple('F'+str(i) for i in range(1,13))
+for action,key in SHORTCUT_DEFAULTS.items():
+    DEFAULT_LAYOUT['shortcut_'+action]=key
+    LAYOUT_VALUES['shortcut_'+action]=SHORTCUT_KEYS
+    DEFAULT_LAYOUT['shortcut_'+action+'_enabled']='on'
+    LAYOUT_VALUES['shortcut_'+action+'_enabled']=('on','off')
 for section in ("map-view", "challenges-view", "diary-view", "achievements-view", "gallery-view", "special-maps-view"):
     DEFAULT_LAYOUT["nav_" + section] = "more" if section in ("gallery-view", "special-maps-view") else "top"
     LAYOUT_VALUES["nav_" + section] = ("top",) if section == "map-view" else ("top", "more", "hidden")
@@ -96,6 +119,10 @@ for kind, value in (("regions", "3"), ("subregions", "6"), ("cities", "7"), ("vi
 DEFAULT_LAYOUT["achievement_notifications"] = "on"
 DEFAULT_LAYOUT['seas_simple'] = 'on'
 LAYOUT_VALUES['seas_simple'] = ('off', 'on')
+DEFAULT_LAYOUT['hide_antarctica']='off'
+LAYOUT_VALUES['hide_antarctica']=('off','on')
+DEFAULT_LAYOUT['limit_neighbors']='off'
+LAYOUT_VALUES['limit_neighbors']=('off','on')
 DEFAULT_LAYOUT['map_simple'] = 'off'
 LAYOUT_VALUES['map_simple'] = ('off', 'on')
 LAYOUT_VALUES["achievement_notifications"] = ("off", "on")
@@ -107,14 +134,19 @@ for feature in ("online_water", "online_details"):
 for kind in ("continents", "countries", "regions", "subregions", "major", "cities", "villages", "pins", "trips", "visited", "planned"):
     DEFAULT_LAYOUT[f"diary_filter_{kind}"] = "on"
     LAYOUT_VALUES[f"diary_filter_{kind}"] = ("off", "on")
-for challenge in ("parks", "bliza", "islands", "hewelion", "castles", "seas"):
+for challenge in ("parks", "bliza", "islands", "hewelion", "castles", "seas", "mountains", "buildings", "boars", "calvary", "dwarfs", "underground"):
     DEFAULT_LAYOUT[f"pin_{challenge}"] = "off"
     LAYOUT_VALUES[f"pin_{challenge}"] = ("off", "on")
+for challenge in ('boars','calvary','dwarfs','hewelion','castles','underground'):
+    DEFAULT_LAYOUT['detail_'+challenge] = 'off' if challenge in ('boars','calvary','dwarfs','hewelion') else 'on'
+    LAYOUT_VALUES['detail_'+challenge] = ('off','on')
 CASTLE_TIERS = ("outstanding", "open", "irregular", "ruins")
-for tier in CASTLE_TIERS:
+for tier in (*CASTLE_TIERS,"fortress"):
     DEFAULT_LAYOUT[f"castle_{tier}"] = "show"
     LAYOUT_VALUES[f"castle_{tier}"] = ("show", "hide")
 ASSETS = {
+    '/theme.js': ('web/js/theme.js', 'text/javascript; charset=utf-8'),
+    '/theme.css': ('web/css/theme.css', 'text/css; charset=utf-8'),
     '/osobiste.js': ('web/js/osobiste.js', 'text/javascript; charset=utf-8'),
     '/mapy-specjalne.js': ('web/js/mapy-specjalne.js', 'text/javascript; charset=utf-8'),
     '/custom-map-template.json': ('data/templates/custom-map-template.json', 'application/json; charset=utf-8'),
@@ -126,6 +158,7 @@ ASSETS = {
     "/mapa.js": ("web/js/mapa.js", "text/javascript; charset=utf-8"),
     "/stolice-dzielnice.json.gz": ("data/maps/stolice-dzielnice.json.gz", "application/gzip"),
     "/obszar.js": ("web/js/obszar.js", "text/javascript; charset=utf-8"),
+    "/skroty.js": ("web/js/skroty.js", "text/javascript; charset=utf-8"),
     "/jezyk.js": ("web/js/jezyk.js", "text/javascript; charset=utf-8"),
     "/zdjecia.js": ("web/js/zdjecia.js", "text/javascript; charset=utf-8"),
     "/nawigacja.js": ("web/js/nawigacja.js", "text/javascript; charset=utf-8"),
@@ -137,11 +170,13 @@ ASSETS = {
     "/latarnie-wyzwanie.json": ("data/challenges/latarnie-wyzwanie.json.gz", "application/geo+json"),
     "/wyspy-greckie.json": ("data/challenges/wyspy-greckie.json", "application/geo+json"),
     "/heweliony.json": ("data/challenges/heweliony.json", "application/geo+json"),
+    "/gorskie-szczyty.json": ("data/challenges/gorskie-szczyty.json", "application/geo+json"),
     "/morza-wyzwanie.json": ("data/challenges/morza-wyzwanie.json", "application/geo+json"),
     '/morza-mapa.json': ('data/challenges/morza-mapa.json.gz', 'application/geo+json'),
     '/morza-proste.json': ('data/challenges/morza-proste.json.gz', 'application/geo+json'),
     '/morza-lady.json': ('data/challenges/morza-lady.json.gz', 'application/geo+json'),
     "/polskie-zamki.json": ("data/challenges/polskie-zamki.json", "application/geo+json"),
+    "/ikony-architektury.json": ("data/challenges/ikony-architektury.json", "application/geo+json"),
     "/mapa.json": ("data/maps/mapa.json", "application/json"),
     "/kontynenty.json": ("data/maps/kontynenty.json", "application/json"),
     "/kontynenty-obrysy.json": ("data/maps/kontynenty-obrysy.json.gz", "application/geo+json"),
@@ -166,6 +201,25 @@ ASSETS = {
     "/pliki": ("web/pliki.html", "text/html; charset=utf-8"),
     "/pliki.js": ("web/js/pliki.js", "text/javascript; charset=utf-8"),
 }
+for _key in ('boars','calvary','dwarfs','underground'):
+    ASSETS['/'+_key+'-wyzwanie.json'] = ('data/challenges/'+_key+'-wyzwanie.json','application/geo+json')
+
+ASSETS['/zrodla-wyzwan.json']=('data/challenges/zrodla-wyzwan.json','application/json')
+ASSETS['/miasta-wyzwan.json'] = ('data/challenges/miasta-wyzwan.json','application/json')
+
+ASSETS['/building-photo-credits.html'] = ('data/challenges/building-photos/credits.html', 'text/html; charset=utf-8')
+ASSETS['/building-photo-credits.json'] = ('data/challenges/building-photos/credits.json', 'application/json')
+for _building in json.loads((ROOT/'data/challenges/ikony-architektury.json').read_text(encoding='utf-8'))['features']:
+    _building_id = _building['properties']['id']
+    ASSETS[f'/building-photo-{_building_id}.webp'] = (f'data/challenges/building-photos/{_building_id}.webp', 'image/webp')
+_relief=json.loads((ROOT/'data/challenges/mountain-relief/manifest.json').read_text(encoding='utf-8'))
+_relief_tiles=set(_relief['tiles'])
+ASSETS['/mountain-relief-manifest.json']=('data/challenges/mountain-relief/manifest.json','application/json')
+for _z in range(_relief['maxzoom']+1):
+    for _x in range(2**_z):
+        for _y in range(2**_z):
+            _tile=f'{_z}-{_x}-{_y}.webp'
+            ASSETS['/mountain-relief-'+_tile]=('data/challenges/mountain-relief/'+(_tile if _tile in _relief_tiles else 'empty.webp'),'image/webp')
 ASSET_FILES = {Path(filename).name: ROOT / filename for filename, _ in ASSETS.values()}
 
 
@@ -370,11 +424,13 @@ def visit_details(change):
             raise ValueError
         seen = set()
         for visit in visits:
-            if not isinstance(visit, dict) or not {"id", "data"}.issubset(visit) or set(visit) - {"id", "data", "data_niepewna", "data_konca", "data_konca_niepewna"}:
+            if not isinstance(visit, dict) or not {"id", "data"}.issubset(visit) or set(visit) - {"id", "data", "data_niepewna", "data_konca", "data_konca_niepewna", "tryb"}:
                 raise ValueError
             visit_id = visit["id"]
             if (not isinstance(visit_id, str) or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", visit_id)
-                    or visit_id in seen or not validate_date(visit["data"])):
+                    or visit_id in seen or (not validate_date(visit["data"]) and visit.get("tryb") != "plan")):
+                raise ValueError
+            if "tryb" in visit and visit["tryb"] not in ("", "plan"):
                 raise ValueError
             if "data_niepewna" in visit:
                 uncertain_date(visit["data_niepewna"])
@@ -400,12 +456,15 @@ def additional_visits(row):
 def diary_visits(rows, include_planned=False):
     visits = {}
     for row in rows:
-        if row["kategoria"] not in (*MAP_CATEGORIES, "pinezka") or row.get("tryb") in ("auto", SKIP_LINKED) or (row.get("tryb") == "plan" and not include_planned):
+        if row["kategoria"] not in (*MAP_CATEGORIES, "pinezka") or row.get("tryb") in ("auto", SKIP_LINKED):
             continue
         key = row["kategoria"] + ":" + row["id"]
-        visits[key] = row
+        if row.get("tryb") != "plan" or include_planned:
+            visits[key] = row
         for visit in additional_visits(row):
-            visits[key + ":visit:" + visit["id"]] = {**row, "data": visit["data"], "data_niepewna": "1" if uncertain_date(visit.get("data_niepewna", "")) else "",
+            mode=visit.get("tryb",row.get("tryb",""))
+            if mode=="plan" and not include_planned:continue
+            visits[key + ":visit:" + visit["id"]] = {**row, "tryb": mode, "data": visit["data"], "data_niepewna": "1" if uncertain_date(visit.get("data_niepewna", "")) else "",
                 "data_konca": visit.get("data_konca", ""), "data_konca_niepewna": "1" if uncertain_date(visit.get("data_konca_niepewna", "")) else "", "ocena": "", "notatka": ""}
     return visits
 
@@ -508,11 +567,14 @@ def journal_model(rows, server, language="en", title="", user_name="", include_p
             "range": span, "trips": len(trips), "visits": len(visits), "countries": len(visited_countries), "country_ids": visited_countries}
 
 
-CHALLENGE_CATEGORIES = ("atrakcja_parku", "park_narodowy", "latarnia", "wyspa_grecka", "cypr", "hewelion", "zamek", "morze")
+CHALLENGE_CATEGORIES = ("atrakcja_parku", "park_narodowy", "latarnia", "wyspa_grecka", "cypr", "hewelion", "zamek", "morze", "szczyt", "budowla", "dzik", "kaplica", "krasnal", "podziemie")
 DEVELOPER_CHALLENGES = {
     "parks": ("atrakcja_parku", "park_narodowy"), "bliza": ("latarnia",),
     "islands": ("wyspa_grecka", "cypr"), "hewelion": ("hewelion",), "castles": ("zamek",),
     "seas": ("morze",),
+    "mountains": ("szczyt",),
+    "buildings": ("budowla",),
+    "boars": ("dzik",), "calvary": ("kaplica",), "dwarfs": ("krasnal",), "underground": ("podziemie",),
 }
 
 
@@ -521,7 +583,7 @@ def developer_achievements_unlocked(rows):
 
 
 def update_developer_challenges(rows, challenge, action):
-    rows = migrate_sea_visits(rows)
+    rows = migrate_challenge_visits(rows)
     categories = tuple(category for key, values in DEVELOPER_CHALLENGES.items()
                        if challenge in (key, "all") for category in values)
     if action == "reset":
@@ -570,8 +632,32 @@ def migrate_sea_visits(rows):
     return result
 
 
-@lru_cache(maxsize=len(CHALLENGE_CATEGORIES))
-def challenge_places(category):
+@lru_cache(maxsize=1)
+def dwarf_aliases():
+    data=json.loads(static_bytes('dwarfs-wyzwanie.json'))
+    return data.get('aliases',{}),{f['properties']['id']:f for f in data['features']}
+
+
+def migrate_challenge_visits(rows):
+    rows=migrate_sea_visits(rows)
+    if not any(row['kategoria']=='krasnal' for row in rows):return rows
+    aliases,features=dwarf_aliases()
+    result=[];seen=set()
+    for row in rows:
+        targets=aliases.get(row['id'],[row['id']]) if row['kategoria']=='krasnal' else [row['id']]
+        for identifier in targets:
+            key=(row['kategoria'],identifier)
+            if key in seen:continue
+            seen.add(key)
+            if identifier!=row['id'] and identifier in features:
+                feature=features[identifier];lon,lat=feature['geometry']['coordinates']
+                result.append({**row,'id':identifier,'nazwa':feature['properties']['name'],'lon':str(lon),'lat':str(lat)})
+            else:result.append(row)
+    return result
+
+
+@lru_cache(maxsize=2*len(CHALLENGE_CATEGORIES))
+def challenge_places(category, include_retired=False):
     if category == "morze":
         catalogue,_ = sea_catalogue()
         return {id:(p['name'],p['lon'],p['lat']) for id,p in catalogue.items()}
@@ -580,9 +666,10 @@ def challenge_places(category):
     if category == "wyspa_grecka":
         features = json.loads(static_bytes("wyspy-greckie.json"))["features"]
         return {p["id"]: (p["name"], "", "") for p in (feature["properties"] for feature in features)}
-    if category in ("hewelion", "zamek"):
-        filename = "heweliony.json" if category == "hewelion" else "polskie-zamki.json"
-        features = json.loads(static_bytes(filename))["features"]
+    if category in ("hewelion", "zamek", "szczyt", "budowla", "dzik", "kaplica", "krasnal", "podziemie"):
+        filename = {"hewelion":"heweliony.json", "zamek":"polskie-zamki.json", "szczyt":"gorskie-szczyty.json", "budowla":"ikony-architektury.json", "dzik":"boars-wyzwanie.json", "kaplica":"calvary-wyzwanie.json", "krasnal":"dwarfs-wyzwanie.json", "podziemie":"underground-wyzwanie.json"}[category]
+        catalogue = json.loads(static_bytes(filename))
+        features = catalogue["features"] + (catalogue.get('retired_features',[]) if include_retired else [])
         return {f["properties"]["id"]: (f["properties"]["name"], *f["geometry"]["coordinates"]) for f in features}
     if category == "latarnia":
         features = json.loads(gzip.decompress(static_bytes("latarnie-wyzwanie.json.gz")))["features"]
@@ -609,12 +696,16 @@ def challenge_summaries():
         ('parks', 'parki-wyzwanie.json.gz'), ('bliza', 'latarnie-wyzwanie.json.gz'),
         ('islands', 'wyspy-greckie.json'), ('hewelion', 'heweliony.json'),
         ('castles', 'polskie-zamki.json'), ('seas', 'morza-wyzwanie.json'),
+        ('mountains', 'gorskie-szczyty.json'),
+        ('buildings', 'ikony-architektury.json'),
+        ('boars','boars-wyzwanie.json'), ('calvary','calvary-wyzwanie.json'),
+        ('dwarfs','dwarfs-wyzwanie.json'), ('underground','underground-wyzwanie.json'),
     ):
         raw = static_bytes(filename)
         data = json.loads(gzip.decompress(raw) if filename.endswith('.gz') else raw)
         result[key] = {'data': {'type': 'FeatureCollection', 'features': [
             {'type': 'Feature', 'properties': {name: value for name, value in feature['properties'].items()
-                 if name in ('id', 'key', 'tier', 'lastKnown', 'optional', 'country', 'poland', 'name', 'english')}, 'geometry': None}
+                 if name in ('id', 'key', 'tier', 'lastKnown', 'optional', 'country', 'poland', 'name', 'english', 'group', 'scope')}, 'geometry': None}
             for feature in data['features']]},
             'attractions': json.loads(static_bytes('atrakcje-parkow.json')) if key == 'parks' else None}
     return json.dumps(result, ensure_ascii=False, separators=(',', ':')).encode()
@@ -639,13 +730,17 @@ def write_csv(path, fields, rows):
 
 
 def write_visits(rows):
-    rows = migrate_sea_visits(rows)
+    rows = migrate_challenge_visits(rows)
+    place_categories = {'panstwo', 'kontynent', 'rejon', 'miasto', 'pinezka'}
+    previous_keys = {row['kategoria']+':'+row['id'] for row in read_visits() if row['kategoria'] in place_categories} if CSV.exists() else set()
+    remaining_keys = {row['kategoria']+':'+row['id'] for row in rows if row['kategoria'] in place_categories}
     def encoded_row(row):
         escaped = {field: "'" + row[field] for field in csv_text_fields(row)
                    if csv_note_needs_escape(row.get(field) or "")}
         return {**row, **escaped}
 
     write_csv(CSV, FIELDS, (encoded_row(row) for row in rows))
+    personal_places.clear_visit_roles(CSV.parent, previous_keys - remaining_keys)
 
 
 TRANSFER_LIMIT = 64 * 1024 * 1024
@@ -706,7 +801,7 @@ def import_progress(content, format, server):
                 raise ValueError
         elif category in CHALLENGE_CATEGORIES:
             legacy_sea = category == 'morze' and id in sea_catalogue()[1]
-            if (id not in challenge_places(category) and not legacy_sea) or row["tryb"]:
+            if (id not in challenge_places(category, include_retired=True) and not legacy_sea) or row["tryb"]:
                 raise ValueError
         elif category in ("pinezka", "wycieczka"):
             if not re.fullmatch(uuid_pattern, id) or row["tryb"]:
@@ -743,7 +838,7 @@ def import_progress(content, format, server):
             if not members.issubset(valid_visits) or claimed.intersection(members):
                 raise ValueError
             claimed.update(members)
-    return migrate_sea_visits(result)
+    return migrate_challenge_visits(result)
 
 
 def export_progress(rows, format, server):
@@ -861,6 +956,13 @@ def validate_zoom(minimum, maximum):
 
 
 def valid_layout_value(key, value):
+    if key in ('visited_color','planned_color','birth_border_color','residence_border_color','important_border_color','capital_border_color'):
+        return isinstance(value,str) and bool(re.fullmatch(r'#[0-9a-fA-F]{6}',value))
+    if key in ('developer_arrival_from','developer_arrival_until'):
+        try:return isinstance(value,str) and validate_date(value)==value
+        except (ValueError,TypeError):return False
+    if key in ('developer_stay_min','developer_stay_max'):
+        return isinstance(value,str) and value.isascii() and value.isdigit() and 1<=int(value)<date.max.toordinal()
     if key == 'smart_tag_rules':
         from .smart_features import valid_rules
         return valid_rules(value)
@@ -923,6 +1025,8 @@ def read_achievements():
     rules = {"parks", "bliza", "islands", "hewelion", "castles", "castles-all", "seas", "countries", "settlements", "us-states", "continents",
              "antarctica", "chornobyl", "krolewiec", "trip-countries", "hiroshima-nagasaki"}
     rules.update(f"castles-{tier}" for tier in CASTLE_TIERS)
+    rules.update(('boars','calvary','dwarfs','underground-polish-mines','underground-poland','underground-world'))
+    rules.update(('mountains-eight-thousand','mountains-training','mountains-scenic','mountains-poland','buildings'))
     required_fields = {"id", "regula", "cel", "ukryte", "ikona", "nazwa_pl", "wymog_pl", "opis_pl", "poziom_pl"}
     definitions = {}
     with ACHIEVEMENTS.open(encoding="utf-8-sig", newline="") as file:
@@ -1236,33 +1340,9 @@ def developer_candidates(server, preset):
     return result
 
 
-def fill_map_progress(rows, candidates, percentage, status, *, today=None, rng=None):
-    """Fill the selected status to its target share, using only empty places."""
-    rng = rng or random.Random()
-    today = today or date.today()
-    occupied = {(row["kategoria"], row["id"]) for row in rows if row.get("tryb") != SKIP_LINKED}
-    empty = [place for place in candidates if (place["kategoria"], place["id"]) not in occupied]
-    total = len(candidates)
-    candidate_keys = {(place["kategoria"], place["id"]) for place in candidates}
-    filled = len({(row["kategoria"], row["id"]) for row in rows
-                  if (row["kategoria"], row["id"]) in candidate_keys and row.get("tryb") != SKIP_LINKED
-                  and (row.get("tryb") == "plan") == (status == "planned")})
-    target = math.ceil(Decimal(str(percentage)) * total / 100)
-    count = min(len(empty), max(0, target - filled))
-    year = today.year + (80 if status == "planned" else -80)
-    try:
-        limit = today.replace(year=year)
-    except ValueError:
-        limit = today.replace(year=year, day=28)
-    first, last = sorted((today, limit))
-    selected = rng.sample(empty, count)
-    added = [{**place, "tryb": "plan" if status == "planned" else "",
-              "data": (first + timedelta(days=rng.randrange((last - first).days + 1))).isoformat()}
-             for place in selected]
-    keys = {(place["kategoria"], place["id"]) for place in selected}
-    remaining = [row for row in rows if not (row.get("tryb") == SKIP_LINKED and (row["kategoria"], row["id"]) in keys)]
-    return remaining + added, {"added": count, "filled": filled + count, "total": total, "target": target,
-                               "remaining": len(empty) - count, "status": status}
+def fill_map_progress(rows, candidates, percentage, status, **options):
+    from .developer_fill import fill
+    return fill(rows,candidates,percentage,status,**options)
 
 
 class AtlasServer(ThreadingHTTPServer):
@@ -1405,7 +1485,7 @@ class App(BaseHTTPRequestHandler):
         self.send_diary(remaining)
 
     def send_challenges(self, rows):
-        rows = migrate_sea_visits(rows)
+        rows = migrate_challenge_visits(rows)
         progress = {
             category: [row["id"] for row in rows if row["kategoria"] == category]
             for category in CHALLENGE_CATEGORIES
@@ -1557,7 +1637,9 @@ class App(BaseHTTPRequestHandler):
                     return
                 with self.server.write_lock:
                     rows = read_visits()
-                model = journal_model(rows, self.server, language, title, read_settings()[2]["user_name"], include_planned == "1")
+                export_settings=read_settings()[2]
+                model = journal_model(rows, self.server, language, title, export_settings["user_name"], include_planned == "1")
+                model["hide_antarctica"]=export_settings["hide_antarctica"]=="on"
                 try:
                     data = build_journal(model, country_shapes(), format)
                 except Exception:
@@ -1814,15 +1896,22 @@ class App(BaseHTTPRequestHandler):
                 if read_settings()[2]["developer_panel"] != "on":
                     self.send_error(403)
                     return
-                if not isinstance(change, dict) or set(change) != {"preset", "percentage", "status"}:
-                    raise ValueError
-                preset, percentage, status = change["preset"], change["percentage"], change["status"]
-                if (preset not in FILL_PRESETS or status not in ("visited", "planned")
-                        or type(percentage) not in (int, float) or not math.isfinite(percentage) or not 0 <= percentage <= 100):
-                    raise ValueError
-                rows, result = fill_map_progress(read_visits(), developer_candidates(self.server, preset), percentage, status)
-                if result["added"]:
-                    write_visits(add_linked_visits(rows, self.server))
+                required={'preset','percentage','status'}
+                optional={'arrival_from','arrival_until','stay_min','stay_max','allow_repeats'}
+                if not isinstance(change,dict) or not required<=change.keys() or change.keys()-required-optional:raise ValueError
+                preset, percentage, status = change['preset'],change['percentage'],change['status']
+                if preset not in FILL_PRESETS:raise ValueError
+                existing=read_visits()
+                rows,result=fill_map_progress(existing,developer_candidates(self.server,preset),percentage,status,
+                    today=date.fromisoformat(read_settings()[2]['current_date']),**{k:change[k] for k in optional if k in change})
+                moved=result.pop('moved_visits',{})
+                if result['added']:
+                    write_visits(add_linked_visits(rows,self.server))
+                    if moved:
+                        tags=journal_tags.read_tags(USER_DATA,journal_entry_keys(existing))
+                        for old,new in moved.items():
+                            if old in tags:tags[new]=tags.pop(old)
+                        journal_tags.write_tags(USER_DATA,tags)
                 self.send_data(json.dumps(result).encode(), "application/json")
                 return
             if self.path == "/api/reset-postepu":
@@ -1869,7 +1958,7 @@ class App(BaseHTTPRequestHandler):
                     raise ValueError
                 if category == 'morze':place_id=sea_catalogue()[1].get(place_id,place_id)
                 name, lon, lat = challenge_places(category)[place_id]
-                rows = migrate_sea_visits(read_visits())
+                rows = migrate_challenge_visits(read_visits())
                 if category == "park_narodowy" and selected:
                     attractions = challenge_places("atrakcja_parku")
                     if not any(row["kategoria"] == "atrakcja_parku" and row["id"].startswith(place_id + ":")
@@ -2097,9 +2186,9 @@ def run_atlas(instance_file):
             for feature in polish_cities
         })
         visits = read_visits()
-        merged = migrate_sea_visits(visits)
+        merged = migrate_challenge_visits(visits)
         if merged != visits and CSV.exists():
-            backup = USER_DATA/'backups'/'before-seas-merge.csv'
+            backup = USER_DATA/'backups'/'before-challenge-catalogue-update.csv'
             if not backup.exists():
                 backup.parent.mkdir(parents=True,exist_ok=True)
                 backup.write_bytes(CSV.read_bytes())
