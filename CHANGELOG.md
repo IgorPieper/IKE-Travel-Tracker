@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.2 — 2026-12-06
+
+- Display the application version in Settings → Information, using the running application's version.
+- Match the Unvisited legend swatch to the dark map. Align water, forest, capital and advisory swatches with the dark palette while preserving custom visited/planned colours.
+- Remove rectangular backgrounds from custom map pins in dark mode. Improve saved-place pin visibility and the contrast of visited country and region fills.
+- Restore automatic parent markings when visiting a city, subregion or region after previously removing its country. Respect manual removals during normal loading and leave unrelated countries unchanged.
+- Allow explicitly selecting an automatically marked region to restore its parent markings, and persist the result immediately.
+
+### Updating from an earlier release
+
+Close the application, extract the new Windows ZIP into a new folder, then copy your previous `data/user` folder into the new application to preserve your visits, settings, photos and imports. Open `Tracker Wyjazdow.exe` in the new folder.
+
 ## 1.4 — 2026-12-05
 
 ### New and expanded challenges

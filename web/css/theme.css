@@ -81,6 +81,11 @@
 :root[data-theme="dark"] :is(#focus-area,#focus-back,#add-pin,#toggle-marks,#pin-placement-hint) { background: var(--dark-field); color: var(--ink); border-color: var(--line); }
 :root[data-theme="dark"] [data-preset] strong { background: var(--dark-raised); color: var(--ink); }
 :root[data-theme="dark"] .controls { background: var(--dark-field); border-color: var(--line); }
+:root[data-theme="dark"] .legend .unvisited-key i { background: #1b2230; border-color: #8b8498; }
+:root[data-theme="dark"] .legend .capital-key i { background: #1b2230; }
+:root[data-theme="dark"] .legend .water-key i { background: #173247; border-color: #8ebdd9; }
+:root[data-theme="dark"] .legend .forest-key i { background: #253e34; }
+:root[data-theme="dark"] .legend .warning-key i { background: #442c3c; }
 
 /* ID-based component styles must not restore white backgrounds in dark mode. */
 :root[data-theme="dark"] :is(#challenge-list,#special-map-pins,#place-return-visits,#pin-return-visits,#area-focus-banner,#challenge-list-note,#diary-trip-tags) button,
@@ -97,6 +102,10 @@
 }
 :root[data-theme="dark"] button:disabled { opacity: 1; color: #9299ac; background-color: #232735; border-color: #3d4355; }
 :root[data-theme="dark"] button:hover:enabled { border-color: #a38ac5; }
+/* Map pins are transparent hit targets, not rectangular UI buttons. */
+:root[data-theme="dark"] #map-pins .map-pin,
+:root[data-theme="dark"] #map-pins .map-pin:hover:enabled { background: transparent; border: 0; }
+:root[data-theme="dark"] .map-pin .pin-glyph { border-color: #e4d8f6; filter: drop-shadow(0 1px 2px #0008); }
 :root[data-theme="dark"] input::file-selector-button { background: #403153; color: #ead9ff; }
 :root[data-theme="dark"] .photo-upload { background: var(--dark-field); color: var(--ink); border-color: #7d6a97; }
 :root[data-theme="dark"] .photo-upload > span { color: var(--ink); }

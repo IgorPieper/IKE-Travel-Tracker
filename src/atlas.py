@@ -27,7 +27,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import build_opener, Request
-from .branding import APP_NAME
+from .branding import APP_NAME, APP_VERSION
 from .http_assets import accepts_gzip, send_asset, basemap_layer
 from .geometry_codec import decode_geometry
 from .language_packs import read_packs, store_pack, remove_pack, remove_all_packs
@@ -1206,14 +1206,30 @@ def visit_continent(row, country_id, server):
                 continent)
 
 
-def add_linked_visits(rows, server):
-    visits = [row.copy() for row in rows if row.get("tryb") != "auto" or row["kategoria"] == "miasto"]
+def add_linked_visits(rows, server, renew_from=None):
+    # An explicit new selection can re-enable its ancestors after a manual
+    # removal. Ordinary reads must still respect that removal.
+    visits = [row.copy() for row in rows if row.get("tryb") != "auto" or row["kategoria"] == "miasto"
+              or (row["kategoria"], row["id"]) == renew_from]
+    for row in visits:
+        if (row["kategoria"], row["id"]) == renew_from and row.get("tryb") == "auto":
+            row["tryb"] = ""
     existing = {(row["kategoria"], row["id"]) for row in visits}
+    suppressed = {(row["kategoria"], row["id"]) for row in visits if row.get("tryb") == SKIP_LINKED}
+    renewed = set()
     linked = {}
+
+    def link(key, place, renew):
+        if key not in existing or (renew and key in suppressed):
+            linked[key] = {**place, "tryb": "auto"}
+            if key in suppressed:
+                renewed.add(key)
+
     for row in visits:
         category = row["kategoria"]
         if category not in ("panstwo", "miasto", "rejon") or row.get("tryb") in ("plan", SKIP_LINKED):
             continue
+        renew = (category, row["id"]) == renew_from
         if category == "panstwo":
             country_id = row["id"]
         elif category == "rejon":
@@ -1223,18 +1239,17 @@ def add_linked_visits(rows, server):
 
         continent_id = visit_continent(row, country_id, server)
         continent_key = ("kontynent", continent_id)
-        if continent_id and continent_key not in existing:
-            linked[continent_key] = {**server.places[continent_key], "tryb": "auto"}
+        if continent_id:
+            link(continent_key, server.places[continent_key], renew)
 
         if category != "panstwo" and country_id in server.countries:
             row["panstwo_id"] = country_id
             key = ("panstwo", country_id)
-            if key not in existing:
-                linked[key] = {**server.countries[country_id], "tryb": "auto"}
+            link(key, server.countries[country_id], renew)
         if category == "miasto":
             key = ("rejon", city_region_id(row, server, country_id))
-            if key in server.places and key not in existing:
-                linked[key] = {**server.places[key], "tryb": "auto"}
+            if key in server.places:
+                link(key, server.places[key], renew)
             try:
                 lon, lat = float(row["lon"]), float(row["lat"])
                 subregion = region_at(lon, lat, getattr(server, "subregion_shapes", {}).get(country_id, ()))
@@ -1244,17 +1259,17 @@ def add_linked_visits(rows, server):
             except (KeyError, TypeError, ValueError):
                 subregion = None
             key = ("rejon", subregion)
-            if key in server.places and key not in existing:
-                linked[key] = {**server.places[key], "tryb": "auto"}
+            if key in server.places:
+                link(key, server.places[key], renew)
             parent = getattr(server, "region_parents", {}).get(subregion)
         elif category == "rejon":
             parent = getattr(server, "region_parents", {}).get(row["id"])
         else:
             parent = None
         key = ("rejon", parent)
-        if key in server.places and key not in existing:
-            linked[key] = {**server.places[key], "tryb": "auto"}
-    return visits + list(linked.values())
+        if key in server.places:
+            link(key, server.places[key], renew)
+    return [row for row in visits if (row["kategoria"], row["id"]) not in renewed] + list(linked.values())
 
 
 FILL_PRESETS = {"continents", "countries", "regions", "subregions", "major", "capital-cities", "cities", "settlements"}
@@ -1592,7 +1607,7 @@ class App(BaseHTTPRequestHandler):
                     shutil.copyfileobj(archive, self.wfile)
                 return
             if parsed.path == "/api/instance":
-                self.send_data(json.dumps({"application": "travel-tracker", "instance": INSTANCE_KEY}).encode(), "application/json")
+                self.send_data(json.dumps({"application": "travel-tracker", "instance": INSTANCE_KEY, "version": APP_VERSION}).encode(), "application/json")
                 return
             if parsed.path == "/api/stolica-dzielnice":
                 from .capital_districts import capital_districts
@@ -2017,7 +2032,10 @@ class App(BaseHTTPRequestHandler):
             existing = [row for row in rows if same_place(row) and row.get("tryb") != SKIP_LINKED]
             stored = next((row for row in existing if row.get("tryb") != "plan"), existing[0] if existing else None)
             if selected and create_only and stored:
-                self.send_visits(add_linked_visits(rows, self.server))
+                updated = add_linked_visits(rows, self.server, renew_from=(category, place_id))
+                if updated != rows:
+                    write_visits(updated)
+                self.send_visits(updated)
                 return
             place = stored or self.server.places.get((category, place_id))
             if place is None and category == "miasto" and isinstance(place_id, str) and re.fullmatch(r"simc:[0-9]{7}", place_id):
@@ -2072,7 +2090,7 @@ class App(BaseHTTPRequestHandler):
             rows = [row for row in rows if not same_place(row)]
             if selected:
                 rows.append({**place, **details, "tryb": "plan" if planning else ""})
-            rows = add_linked_visits(rows, self.server)
+            rows = add_linked_visits(rows, self.server, renew_from=(category, place_id) if selected else None)
             if not selected:
                 # A removed country or region can still be implied by a saved visit within it.
                 for row in rows:

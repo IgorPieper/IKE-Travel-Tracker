@@ -20,6 +20,7 @@ const mapThemePalette = new Map([
   ['#dceef8','#173247'],['#cae5f6','#1b394e'],['#deefdf','#253e34'],
   ['#dcebd9','#293f32'],['#fae1e6','#442c3c'],
   ['#477a9d','#8ebdd9'],['#8057b6','#c5a1f0'],
+  ['#ba7428','#f3c27b'],
   ['#edf6fa','#173247'],['#f5f2fa','#232a3b'],
 ]);
 

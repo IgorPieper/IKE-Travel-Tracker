@@ -72,7 +72,7 @@ def package_windows(executable=None):
             settings.extend({"widok": name, "wartosc": value} for name, value in atlas.DEFAULT_LAYOUT.items())
             archive.writestr("Tracker Wyjazdow/data/user/ustawienia.csv", csv_bytes(atlas.SETTINGS_FIELDS, settings))
             archive.writestr("Tracker Wyjazdow/URUCHOMIENIE.txt", (
-                f"{atlas.APP_NAME} — Windows 64-bit\r\n\r\n"
+                f"{atlas.APP_NAME} {atlas.APP_VERSION} — Windows 64-bit\r\n\r\n"
                 "1. Rozpakuj cały folder z ZIP, np. na Pulpit.\r\n"
                 "2. Otwórz Tracker Wyjazdow.exe. Mapa otworzy się w przeglądarce.\r\n\r\n"
                 "Program zawiera własne środowisko uruchomieniowe.\r\n"

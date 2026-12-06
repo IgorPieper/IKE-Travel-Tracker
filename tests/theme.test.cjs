@@ -115,3 +115,19 @@ test('dark sea borders keep both visited and unvisited outlines visible and rest
  assert.deepEqual(Array.from(layer.paint['line-color']),['case',true,'#c5a1f0','#8ebdd9']);
  c.applyTheme(false);flush();assert.deepEqual(Array.from(layer.paint['line-color']),['case',true,'#8057b6','#477a9d']);
 });
+const mainMapSource=fs.readFileSync(require('node:path').join(__dirname,'../web/js/mapa.js'),'utf8');
+test('saved markings use stronger dark fills and larger pins, and restore their light settings',()=>{
+ const paint={},icons={},images={},document={documentElement:{dataset:{theme:'dark'}}};
+ const layers=new Set(['country','region','cities','saved']);
+ const c=vm.createContext({document,visitedCountryLayer:'country',visitedRegionLayer:'region',visitedPinLayer:'saved',pinZoom:{cities:5},
+  visitPinColour:planned=>planned?'planned-colour':'visited-colour',pinImage:colour=>colour,
+  cityMap:{getLayer:id=>layers.has(id),setPaintProperty:(id,key,value)=>paint[id]=value,
+   hasImage:()=>true,updateImage:(id,value)=>images[id]=value,setLayoutProperty:(id,key,value)=>icons[id]=value}});
+ vm.runInContext(mainMapSource.slice(mainMapSource.indexOf('function syncSavedMarkerTheme()'),mainMapSource.indexOf('function outlineCenter(')),c);
+ c.syncSavedMarkerTheme();assert.deepEqual(paint,{country:.8,region:.9});assert.deepEqual(icons,{cities:1.3,saved:1.3});
+ assert.deepEqual(images,{'visited-pin':'visited-colour','planned-pin':'planned-colour'});
+ document.documentElement.dataset.theme='light';c.syncSavedMarkerTheme();
+ assert.deepEqual(paint,{country:.45,region:.7});assert.deepEqual(icons,{cities:1,saved:1});
+ layers.delete('region');c.syncSavedMarkerTheme();
+ c.cityMap=null;assert.doesNotThrow(()=>c.syncSavedMarkerTheme());
+});

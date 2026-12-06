@@ -365,6 +365,7 @@ function loadRegions() {
       paint: { "fill-color": "#fff", "fill-opacity": 0.7, "fill-outline-color": "#797084" } }, visitedCountryLayer);
     cityMap.addLayer({ id: visitedRegionLayer, type: "fill", source: "admin-regions",
       paint: { "fill-color": visitColor, "fill-opacity": 0.7, "fill-outline-color": visitPinColour() } }, visitedPlaceLayer);
+    syncSavedMarkerTheme();
     paintRegions();
     syncPresetLayers();
     updateSidebar();
@@ -464,7 +465,7 @@ function pinImage(color) {
   icon.width = 28;
   icon.height = 34;
   const pen = icon.getContext("2d");
-  pen.fillStyle = color;
+  pen.fillStyle = document.documentElement.dataset.theme === 'dark' ? themeMapColour(color) : color;
   pen.strokeStyle = "#ffffff";
   pen.lineWidth = 2;
   pen.lineJoin = "round";
@@ -482,6 +483,20 @@ function pinImage(color) {
   pen.lineTo(19, 10);
   pen.stroke();
   return pen.getImageData(0, 0, 28, 34);
+}
+
+function syncSavedMarkerTheme() {
+  if (!cityMap) return;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  for (const [layer, light, night] of [[visitedCountryLayer, .45, .8], [visitedRegionLayer, .7, .9]]) {
+    if (cityMap.getLayer(layer)) cityMap.setPaintProperty(layer, 'fill-opacity', dark ? night : light);
+  }
+  for (const [id, planning] of [['visited-pin', false], ['planned-pin', true]]) {
+    if (cityMap.hasImage(id)) cityMap.updateImage(id, pinImage(visitPinColour(planning)));
+  }
+  for (const id of [...Object.keys(pinZoom), visitedPinLayer]) {
+    if (cityMap.getLayer(id)) cityMap.setLayoutProperty(id, 'icon-size', dark ? 1.3 : 1);
+  }
 }
 
 function outlineCenter(feature) {
@@ -1426,6 +1441,7 @@ async function openCityMap() {
       paint: { "line-color": mapBorderColor('capital'), "line-width": 1.4 } });
     syncCapitalOutlines();
     basemapReady = true;
+    syncSavedMarkerTheme();
     syncWorldCameraBounds();
     if(typeof syncPersonalBorders==='function')syncPersonalBorders();
     syncWorldOutlines();
@@ -2271,7 +2287,7 @@ async function openPlace(place, { planning = false, focus = false, fromJournal =
   byId("place-details").hidden = false;
   byId("map-sidebar").scrollTop = 0;
   if (focus) byId("place-details-title").focus({ preventScroll: true });
-  if (!row) commitPlace(editor, { odwiedzone: true, planowane: planning, tylko_nowe: true });
+  if (!row || row.tryb === 'auto') commitPlace(editor, { odwiedzone: true, planowane: planning, tylko_nowe: true });
 }
 
 async function closePlaceDetails(restoreFocus = false, discard = false) {
@@ -3252,6 +3268,7 @@ function saveLayout(key, value) {
   });
 }
 document.addEventListener('atlas-theme-change',scheduleDraw);
+document.addEventListener('atlas-theme-change',syncSavedMarkerTheme);
 
 byId("toggle-sidebar").addEventListener("click", () => {
   if (ready) saveLayout("sidebar", sidebar.hidden ? "open" : "closed");
@@ -4127,6 +4144,12 @@ function renderSettingsInformation(section) {
   body.append(introTitle,intro);
   const heading = document.createElement("h4");
   heading.textContent = "IKE Travel Tracker";
+  const version = document.createElement('p');
+  version.className = 'settings-app-version';
+  version.textContent = tr('Wersja', 'Version') + ' —';
+  request('/api/instance').then(info => {
+    if (info.version) version.textContent = tr('Wersja', 'Version') + ' ' + info.version;
+  }).catch(() => {});
   const copyright = document.createElement("p");
   copyright.textContent = "© 2026 Igor Pieper";
   const terms = document.createElement("p");
@@ -4140,7 +4163,7 @@ function renderSettingsInformation(section) {
     [tr("Pełna licencja", "Full licence"), "/LICENSE.md"]]) {
     const link = document.createElement("a");link.textContent = label;link.href = url;link.target = "_blank";link.rel = "noopener";links.append(link);
   }
-  body.append(heading, copyright, terms, thirdParty, links);
+  body.append(heading, version, copyright, terms, thirdParty, links);
   section.append(body);
 }
 
