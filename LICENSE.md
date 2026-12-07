@@ -1,25 +1,25 @@
-# Licencja IKE Travel Tracker
+# IKE Travel Tracker License
 
 Copyright © 2026 Igor Pieper.
 
-## Dozwolone korzystanie
+## Permitted Use
 
-Autor udziela bezpłatnej zgody na używanie, kopiowanie, udostępnianie i modyfikowanie IKE Travel Tracker, w postaci kodu źródłowego lub gotowej aplikacji, w celach niekomercyjnych i na poniższych warunkach.
+The author grants permission, free of charge, to use, copy, share and modify IKE Travel Tracker, in source code or application form, for non-commercial purposes and subject to the following conditions.
 
-## Uznanie autorstwa
+## Attribution
 
-Każda udostępniana kopia, również zmodyfikowana, musi zawierać informację, że autorem oryginalnej aplikacji jest Igor Pieper, oraz niniejszą licencję. Informację o autorze należy umieścić w widocznym miejscu, na przykład w README lub opisie udostępnianej aplikacji.
+Every distributed copy, including modified copies, must identify Igor Pieper as the author of the original application and include this license. The attribution must appear in a visible location, such as the README or the description of the distributed application.
 
-Należy również podawać link do oryginalnego repozytorium GitHub: https://github.com/IgorPieper/IKE-Travel-Tracker.
+A link to the original GitHub repository must also be provided: https://github.com/IgorPieper/IKE-Travel-Tracker.
 
-## Modyfikacje
+## Modifications
 
-Można modyfikować aplikację. Zmodyfikowana wersja musi zawierać dokładny opis zmian względem oryginału, na przykład w README lub pliku CHANGELOG. Należy wyraźnie wskazać, że jest to wersja zmodyfikowana. Udostępniane modyfikacje muszą zachowywać warunki niniejszej licencji.
+You may modify the application. Modified versions must include a detailed description of the changes made to the original, for example in the README or a CHANGELOG file. They must be clearly identified as modified versions. Distributed modifications must retain the terms of this license.
 
-## Wykorzystanie komercyjne
+## Commercial Use
 
-Bez uprzedniej zgody Igora Piepera nie wolno zarabiać na aplikacji ani jej zmodyfikowanych wersjach. Zakaz obejmuje w szczególności sprzedaż, płatny dostęp, płatną dystrybucję, monetyzację reklamową i wykorzystywanie aplikacji jako części odpłatnego produktu lub usługi. Zgoda autora może określać odrębne warunki wykorzystania komercyjnego.
+You may not monetize the application or its modified versions without prior permission from Igor Pieper. This restriction includes, in particular, sales, paid access, paid distribution, advertising monetization and use of the application as part of a paid product or service. The author's permission may establish separate terms for commercial use.
 
-## Zewnętrzne biblioteki i dane
+## Third-Party Libraries and Data
 
-Niniejsza licencja dotyczy wyłącznie elementów, do których prawa przysługują Igorowi Pieperowi. Zewnętrzne biblioteki, mapy i inne dane zachowują własne licencje. Należy przestrzegać ich warunków oraz zachować wymagane informacje o autorach i źródłach.
+This license applies only to components for which Igor Pieper holds the relevant rights. Third-party libraries, maps and other data retain their own licenses. Their terms must be followed, and all required attribution and source information must be preserved.
