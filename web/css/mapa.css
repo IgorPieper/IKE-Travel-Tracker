@@ -11,6 +11,12 @@
   --header-height: 66px;
 }
 html { scroll-padding-top: calc(var(--header-height) + 16px); }
+:root[data-footer-customize="off"] [data-footer-role="customize"],
+:root[data-footer-legend="off"] [data-footer-role="legend"],
+:root[data-footer-shortcuts="off"] [data-footer-role="shortcuts"] { display:none !important; }
+.settings-layout-group { margin:12px 0; border:1px solid var(--line);border-radius:12px;overflow:hidden; }
+.settings-layout-group > summary { padding:14px 16px;cursor:pointer;font-weight:650;background:transparent; }
+.settings-layout-group > div { padding:0 16px 12px; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 h1, h2, p { margin: 0; }
@@ -18,6 +24,26 @@ button, input { font: inherit; }
 button { cursor: pointer; color: inherit; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 10000; transform: translateY(-160%); padding: 12px 18px; border: 2px solid currentColor; border-radius: 6px; background: #fff; color: #241e34; }
+.skip-link:focus { transform: none; }
+.accessible-picker { margin: 12px 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.accessible-picker summary { cursor: pointer; font-weight: 600; }
+.accessible-picker label { display: grid; gap: 6px; margin: 12px 0; }
+.accessible-picker select { width: 100%; min-width: 0; font: inherit; }
+.accessible-picker .accessible-picker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.accessible-picker button { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight !important; }
+  button[aria-pressed="true"], button[aria-current], .settings-category-nav button[aria-current] { border: 3px solid Highlight !important; }
+  .legend i, .pin-glyph, .challenge-choice-icon { forced-color-adjust: none; }
+  button, input, select, textarea, .card, dialog { border-color: ButtonText !important; }
+  :root .main-settings-category input[type="checkbox"] { appearance: auto !important; flex-basis: 22px; width: 22px; height: 22px; border-radius: 0; }
+  :root .main-settings-category input[type="checkbox"]::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
 .shell { width: min(1500px, calc(100% - 72px)); margin-inline: auto; }
 .top { position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--line); background: #fff; }
 .top-inner { min-height: 65px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -408,7 +434,7 @@ img[hidden] { display: none !important; }
 #challenge-list { flex-shrink: 0; max-height: min(170px, 27vh); overflow: auto; list-style: none; padding: 0; margin: 3px 0; }
 #challenge-list button[aria-pressed="true"], #challenge-list button[aria-current="location"] { background: var(--tint); color: var(--accent); }
 #challenge-selection { margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--line); }
-#challenge-selection h4 { margin: 0 0 6px; font-size: 14px; }
+#challenge-selection h3 { margin: 0 0 6px; font-size: 14px; }
 #challenge-selection label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; }
 #challenge-selection input { width: auto; margin: 2px 0 0; accent-color: var(--accent); }
 #challenge-selection small { display: block; color: var(--muted); }
@@ -550,6 +576,8 @@ canvas.dragging { cursor: grabbing; }
 canvas.target { cursor: pointer; }
 #atlas[hidden], #city-map[hidden] { display: none; }
 #map-stage { position: relative; flex: 1; min-height: 0; }
+#map-loading { position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);background:var(--surface,inherit);pointer-events:none; }
+#map-loading[hidden] { display:none; }
 #map-pins { position: absolute; inset: 0; overflow: hidden; z-index: 1; pointer-events: none; }
 .map-pin { position: absolute; left: 0; top: 0; width: 26px; height: 29px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; pointer-events: auto; }
 .map-pin[hidden] { display: none; }
@@ -572,6 +600,17 @@ canvas.target { cursor: pointer; }
 .map-heading-tools { position: absolute; top: 8px; right: 18px; display: flex; gap: 6px; }
 .map-heading-tools #add-pin { position: static; }
 #map-view .map-heading { padding-right: 110px; }
+@media (any-pointer: coarse) {
+  button, .sidebar-link-card, summary, select { min-height: 44px; }
+  button { min-width: 44px; touch-action: manipulation; }
+  a, summary, input, select, textarea { touch-action: manipulation; }
+  .main-settings-category label, .uncertain-date-option, #challenge-selection label { min-height: 44px; }
+  .map-heading-tools { position: static; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
+  #map-view .map-heading { padding-right: 18px; }
+  .map-heading-tools button, .controls button, .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .map-pin { width: 44px; height: 44px; touch-action: none; }
+  .challenge-choice-name { padding-right: 20px; }
+}
 #focus-area, #focus-back { display: grid; place-items: center; width: 34px; height: 34px; padding: 7px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #655e74; }
 #focus-area svg, #focus-back svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 #focus-area:hover, #focus-back:hover, #focus-area[aria-pressed="true"] { background: var(--tint); color: var(--accent); }
@@ -877,7 +916,7 @@ canvas.target { cursor: pointer; }
 .mountains-icon { color: #287b7b; background: #e7f2ef; }
 .mountain-elevation { color: var(--muted); font-weight: 600; }
 #challenge-selection.mountain-detail-card { margin-top: 16px; padding: 18px; border: 1px solid #e3dbea; border-radius: 12px; background: #faf8fd; box-shadow: 0 3px 12px #30204505; }
-#challenge-selection.mountain-detail-card h4 { margin: 0 0 8px; font-size: 17px; line-height: 1.35; letter-spacing: -.015em; overflow-wrap: anywhere; }
+#challenge-selection.mountain-detail-card h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.35; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .mountain-detail-card .mountain-elevation { display: inline-block; margin: 0; padding: 4px 9px; border-radius: 6px; background: #eee8f5; color: #665777; font-size: 12px; }
 .mountain-detail-card .mountain-description { margin: 14px 0; font-size: 13px; line-height: 1.65; color: #675f73; }
 .mountain-detail-card .mountain-country { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.5; }

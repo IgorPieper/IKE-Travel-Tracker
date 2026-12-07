@@ -10,7 +10,7 @@ test('architectural icons count only their own catalogue and complete at all 66 
 test('challenge sidebar constructs counters without generating place lists',()=>{
   const elements=Object.fromEntries(['challenge-list','challenge-list-note','challenge-progress'].map(id=>[id,{replaceChildren:()=>{},classList:{remove:()=>{}}}]));
   const c=vm.createContext({byId:id=>elements[id],activeCatalogue:{data},isBuildings:()=>true,
-    buildingProgress:()=>({label:'0 / 66 buildings visited'})});
+    buildingProgress:()=>({label:'0 / 66 buildings visited'}),renderAccessibleChallengePicker:()=>{}});
   vm.runInContext(source.slice(source.indexOf('  function renderList('),source.indexOf('  let mountainVisitImageColour;')),c);
   c.renderList();assert.equal(elements['challenge-progress'].textContent,'0 / 66 buildings visited');
   assert.ok(!source.slice(source.indexOf('  function renderList('),source.indexOf('  let mountainVisitImageColour;')).includes('createElement'));

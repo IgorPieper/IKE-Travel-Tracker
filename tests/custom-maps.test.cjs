@@ -20,7 +20,7 @@ test('special-map pin state handles every allowed ID and only shows pins assigne
 test('a late special-map save never overwrites progress of a subsequently opened map',async()=>{
   let resolve;const calls=[];
   const context=vm.createContext({active:{id:'first'},saving:false,changingLanguage:false,progress:{},stateOf:()=>({completed:false,checks:[]}),
-    element:()=>({textContent:''}),renderSelection:()=>{},renderPins:()=>{},updateSource:()=>{},
+    element:()=>({textContent:'',contains:()=>false}),document:{},renderSelection:()=>{},renderPins:()=>{},updateSource:()=>{},
     api:(path,data)=>{calls.push({path,data});return new Promise(r=>resolve=r);},tr:(_,en)=>en});
   vm.runInContext(source.slice(source.indexOf('  async function savePin'),source.indexOf('  function renderLegend')),context);
   const pending=context.savePin({id:'point'},{completed:true,checks:[]});

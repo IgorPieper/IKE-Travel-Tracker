@@ -75,7 +75,7 @@ const specialMapsUI = (() => {
   function markerImage(category, completed) {
     const canvas = document.createElement('canvas');canvas.width = 64;canvas.height = 64;
     const context = canvas.getContext('2d');context.scale(2, 2);
-    context.fillStyle = completed ? '#7043b3' : category.color;
+    context.fillStyle = completed ? appearanceColour('visited','#7043b3') : themeMapColour(category.color);
     context.strokeStyle = '#ffffff';context.lineWidth = 1.5;
     context.beginPath();context.arc(16,16,13,0,Math.PI * 2);context.fill();context.stroke();
     context.strokeStyle = '#fff';context.fillStyle = '#fff';context.lineWidth = 2;context.lineCap = 'round';context.lineJoin = 'round';
@@ -110,6 +110,8 @@ const specialMapsUI = (() => {
           {id:'borders',type:'line',source:'land',paint:{'line-color':'#bcb7c5','line-width':.8}},
         ]}});
       registerThemedMap(map);
+      map.touchZoomRotate.disableRotation();
+      map.touchPitch?.disable();
       await new Promise((resolve, reject) => {
         map.on('load', resolve);map.once('error', event => { if (!map.loaded()) reject(event.error); });
       });
@@ -183,7 +185,12 @@ const specialMapsUI = (() => {
   }
   function selectPin(id, locate) {
     const pin = viewPins().find(item => item.id === id);if (!pin) return;
+    const keyboardChoice=element('special-map-pins').contains(document.activeElement);
     selected = id;renderPins();renderSelection();
+    if (keyboardChoice) {
+      const heading=element('special-map-selection').querySelector('h3');
+      if (heading) {heading.tabIndex=-1;heading.focus();}
+    }
     if (locate) map.easeTo({center:pin.position,zoom:Math.max(map.getZoom(),12),duration:350});
   }
   function renderSelection() {
@@ -202,6 +209,7 @@ const specialMapsUI = (() => {
     for (const requirement of pin.requirements || []) {
       const label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
       input.type = 'checkbox';input.checked = state.checks.includes(requirement.id);text.textContent = requirement.label;
+      input.dataset.requirementId=requirement.id;
       input.addEventListener('change', () => {
         const checks = new Set(state.checks);input.checked ? checks.add(requirement.id) : checks.delete(requirement.id);
         savePin(pin,{checks:[...checks],completed:state.completed && checks.size >= requiredChecks(pin)});
@@ -217,12 +225,16 @@ const specialMapsUI = (() => {
         : tr(`Zaznacz jeszcze ${remaining} wymagań.`, `Check ${remaining} more requirements.`);panel.append(hint);
     }
     const complete = document.createElement('button');complete.type = 'button';
+    complete.dataset.specialMapAction='complete';
     complete.textContent = state.completed ? tr('Cofnij znalezienie', 'Undo found') : tr('Oznacz jako znalezione', 'Mark as found');
     complete.disabled = saving || !state.completed && state.checks.length < target;
     complete.addEventListener('click', () => savePin(pin,{checks:state.checks,completed:!state.completed}));panel.append(complete);
   }
   async function savePin(pin, state) {
     if (!active || saving || changingLanguage) return;
+    const focused=document.activeElement;
+    const restore=element('special-map-selection').contains(focused)
+      ? {requirement:focused.dataset.requirementId,complete:focused.dataset.specialMapAction==='complete'} : null;
     const mapId = active.id, previous = stateOf(pin.id);saving = true;progress[pin.id] = state;
     element('special-map-save-status').textContent = '';renderSelection();renderPins();updateSource();
     try {
@@ -231,17 +243,26 @@ const specialMapsUI = (() => {
     } catch {
       if (active?.id === mapId) { progress[pin.id] = previous;
         element('special-map-save-status').textContent = tr('Nie udało się zapisać zaznaczeń.', 'Could not save markings.'); }
-    } finally { saving = false;if (active) { renderSelection();renderPins();updateSource(); } }
+    } finally {
+      saving = false;
+      if (active) { renderSelection();renderPins();updateSource(); }
+      const panel=element('special-map-selection');
+      if (restore && active?.id===mapId && selected===pin.id && (document.activeElement===document.body || panel.contains(document.activeElement))) {
+        const control=[...panel.querySelectorAll('input,button')].find(node=>restore.requirement
+          ? node.dataset.requirementId===restore.requirement : restore.complete && node.dataset.specialMapAction==='complete');
+        control?.focus();
+      }
+    }
   }
   function renderLegend() {
     const panel = element('special-map-legend');panel.replaceChildren();
     if (!active) return;
     for (const category of active.markers) {
       const row = document.createElement('p'), swatch = document.createElement('span');
-      swatch.className = 'special-map-swatch';swatch.style.backgroundColor = category.color;
+      swatch.className = 'special-map-swatch';swatch.style.backgroundColor = themeMapColour(category.color);
       row.append(swatch,document.createTextNode(category.name));panel.append(row);
     }
-    const found = document.createElement('p');found.textContent = tr('✓ Fioletowy znacznik — znalezione.', '✓ Purple marker — found.');panel.append(found);
+    const found = document.createElement('p');found.textContent = tr('✓ Znalezione miejsce.', '✓ Place found.');panel.append(found);
   }
   function renderSources() {
     const button=element('special-map-toggle-sources'),panel=element('special-map-sources');
@@ -452,6 +473,14 @@ const specialMapsUI = (() => {
   }).observe(root,{attributes:true,attributeFilter:['hidden']});
   new ResizeObserver(() => { if (!root.hidden && !workspace.hidden) map?.resize(); }).observe(workspace);
   document.addEventListener('atlas-online-change', syncDetails);
+  document.addEventListener('atlas-appearance-change',()=>{
+    if(!active || !map?.getSource('pins'))return;
+    for(const category of active.markers)for(const found of [false,true]) {
+      const id='marker-'+active.id+'-'+category.id+'-'+Number(found);
+      if(map.hasImage(id))map.updateImage(id,markerImage(category,found));
+    }
+    renderLegend();
+  });
   document.addEventListener('atlas-language-change', () => { renderCards();if (active) { renderPins();renderSelection();renderLegend();renderSources();syncDetails(); } });
   async function removeAllMaps() {
     if (saving || changingLanguage || importState.busy) throw new Error('Map is busy');

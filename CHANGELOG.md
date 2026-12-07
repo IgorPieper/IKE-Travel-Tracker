@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5 — 2026-12-07
+
+- Avoid flashing the fallback projection during startup. Add default-on Horizontal Map Wrapping, with continuous panning, correctly placed pins and preserved Antarctica/focus limits.
+- Preserve standard country names under border variants and transfer Northern Ireland's full coastline at every outline detail level.
+- Add high-contrast mode and four colour-vision palettes in User → Appearance. Apply palettes to map markings and interface accents without overwriting custom colours.
+- Improve unvisited sea visibility in high contrast and keep custom pin hit targets transparent.
+- Improve touchscreen gestures over custom pins, prevent accidental planning from repeated taps, and enlarge touch controls.
+- Improve keyboard navigation, focus, form labels and map selection alternatives; respect reduced motion and system contrast colours.
+- Prepare an isolated Microsoft Store package with user data stored outside the installation directory.
+- Add optional country and territory profiles with consistent map boundaries, area focus and journal country labels. Kosovo and Taiwan are enabled by default; United Cyprus is an optional reunification profile.
+- Add Israel/Palestine variants, the East African Federation, United Romania, United Ireland and two ranges for Expanded Japan. Stop counting Siachen Glacier as a country.
+- Keep Sealand's platform outline visible from farther away and shrink its display silhouette to the real footprint while zooming in.
+- Keep territory switches reversible without deleting visits, dates or trip membership. Refresh geography in place, group switches into collapsible categories, and use real micronation outlines without point markers.
+- Combine layout settings into collapsible Top panel, Side panel and Bottom panel sections. Allow hiding Customize, Legend and Shortcuts across map toolbars.
+
 ## 1.4.2 — 2026-12-06
 
 - Display the application version in Settings → Information, using the running application's version.

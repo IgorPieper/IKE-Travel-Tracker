@@ -12,7 +12,7 @@ test('normal outlines use zoom-appropriate detail while optional simple outlines
 
 test('late outline responses cannot undo a newer zoom or option; unchanged levels never retile',async()=>{
   const requests=[],updates=[];
-  const c=vm.createContext({console,worldOutlineRequests:new Map(),worldOutlineApplied:'overview',fallbackOutlineApplied:undefined,
+  const c=vm.createContext({console,territoryProfilePending:false,worldOutlineRequests:new Map(),worldOutlineApplied:'overview',fallbackOutlineApplied:undefined,
     layout:{map_simple:'off'},basemapReady:true,hasInteractiveMap:()=>true,
     cityMap:{getZoom:()=>8,getSource:id=>({setData:data=>updates.push({id,data})})},
     request:url=>new Promise(resolve=>requests.push({url,resolve})),
@@ -30,7 +30,7 @@ test('late outline responses cannot undo a newer zoom or option; unchanged level
 
 test('hiding Antarctica removes only its display geometry and restores it without refetching',async()=>{
  const updates=[],countries={type:'FeatureCollection',features:[{properties:{country_id:'AQ-id'}},{properties:{country_id:'PL-id'}}]},continents={features:[{properties:{id:'antarctica'}},{properties:{id:'europe'}}]};let reads=0;
- const c=vm.createContext({console,worldOutlineRequests:new Map(),worldOutlineApplied:'overview',fallbackOutlineApplied:undefined,
+ const c=vm.createContext({console,territoryProfilePending:false,worldOutlineRequests:new Map(),worldOutlineApplied:'overview',fallbackOutlineApplied:undefined,
  layout:{map_simple:'off',hide_antarctica:'on'},places:{panstwo:[{id:'AQ-id',code:'AQ'},{id:'PL-id',code:'PL'}]},basemapReady:true,hasInteractiveMap:()=>true,
  cityMap:{getZoom:()=>8,getSource:id=>({setData:data=>updates.push({id,data})})},request:async url=>{reads++;return url.includes('kontynenty')?continents:countries;}});
  vm.runInContext(block,c);await c.syncWorldOutlines();
@@ -38,4 +38,14 @@ test('hiding Antarctica removes only its display geometry and restores it withou
  assert.equal(c.worldPlaceVisible({code:'AQ'}),false);assert.equal(c.worldPlaceVisible({id:'antarctica'}),false);
  c.layout.hide_antarctica='off';await c.syncWorldOutlines();
  assert.equal(updates[2].data.features.length,2);assert.equal(updates[3].data.features.length,2);assert.equal(reads,2);
+});
+
+test('country profiles never reuse old geography or apply it while settings are saving',async()=>{
+ const updates=[],c=vm.createContext({console,territoryProfilePending:false,worldOutlineRequests:new Map(),worldOutlineApplied:undefined,fallbackOutlineApplied:undefined,
+ layout:{territory_united_romania:'off'},basemapReady:true,hasInteractiveMap:()=>true,
+ cityMap:{getZoom:()=>2,getSource:id=>({setData:data=>updates.push(data)})},
+ request:async url=>({features:[url.includes('kontynenty')?'continent':c.layout.territory_united_romania]})});
+ vm.runInContext(block,c);await c.syncWorldOutlines();assert.equal(updates[0].features[0],'off');
+ c.layout.territory_united_romania='on';c.territoryProfilePending=true;await c.syncWorldOutlines();assert.equal(updates.length,2);
+ await c.syncWorldOutlines(true);assert.equal(updates[2].features[0],'on');
 });

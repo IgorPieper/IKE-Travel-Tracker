@@ -8,7 +8,7 @@ const block=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end))
 
 test('visit palette keeps existing defaults and updates legend colours and pin shades',()=>{
   const styles={};
-  const c=vm.createContext({layout:{},document:{documentElement:{style:{setProperty:(key,value)=>styles[key]=value}}}});
+  const c=vm.createContext({appearanceColour:(_role,value)=>value,layout:{},document:{documentElement:{style:{setProperty:(key,value)=>styles[key]=value}}}});
   vm.runInContext(block('const defaultVisitColours =','let category =')
     +block('function syncVisitColours(', 'function paintVisits('),c);
   c.syncVisitColours();
@@ -43,7 +43,7 @@ test('custom outline colours update existing lines, point borders and the canvas
   const personal=fs.readFileSync(path.join(__dirname,'../web/js/osobiste.js'),'utf8');
   const layers=[],paints={},strokes=[];let data;
   const feature={type:'Feature',geometry:{type:'Point',coordinates:[1,2]},properties:{role:'birth',category:'miasto',offset:0,color:'#d5a522'}};
-  const c=vm.createContext({layout:{},markingsHidden:false,basemapReady:true,activePreset:'countries',
+  const c=vm.createContext({appearanceColour:(_role,value)=>value,layout:{},markingsHidden:false,basemapReady:true,activePreset:'countries',
     personalPlaceState:{data:{features:{type:'FeatureCollection',features:[feature]}},revision:1,drawn:-1},
     areaFocusActive:()=>false,project:(...p)=>p,
     cityMap:{getStyle:()=>({layers}),getSource:()=>data,addSource:()=>{data={setData:()=>{}}},

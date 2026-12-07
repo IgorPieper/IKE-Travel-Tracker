@@ -15,6 +15,7 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] body { background: var(--dark-page); }
 :root[data-theme="dark"] a { color: var(--accent); }
+:root[data-theme="dark"] .skip-link { color: var(--ink); background: var(--dark-field); }
 :root[data-theme="dark"] #sidebar-links .sidebar-link-card { background: var(--dark-field); color: var(--ink); }
 :root[data-theme="dark"] #sidebar-links .sidebar-link-card:not(:disabled):hover { background: var(--dark-raised); }
 :root[data-theme="dark"] .shortcut-conflict { color: #ff9caf; }
@@ -109,6 +110,7 @@
 :root[data-theme="dark"] input::file-selector-button { background: #403153; color: #ead9ff; }
 :root[data-theme="dark"] .photo-upload { background: var(--dark-field); color: var(--ink); border-color: #7d6a97; }
 :root[data-theme="dark"] .photo-upload > span { color: var(--ink); }
+:root[data-theme="dark"] #gallery-more-info { color: var(--accent); background: var(--dark-field); border-color: var(--line); }
 :root[data-theme="dark"] .personal-options { background: var(--dark-field); border-color: #515a73; }
 :root[data-theme="dark"] .personal-options > summary { color: #ead9ff; background: #30283f; }
 :root[data-theme="dark"] .personal-options > summary:hover { background: #403153; }
@@ -135,3 +137,71 @@
 }
 
 :root[data-theme="dark"] .diary-panel button.journal-icon-action { background: var(--dark-field); color: var(--accent); }
+
+/* In-app contrast works independently of the operating system's contrast theme. */
+:root[data-contrast="high"] {
+  --ink:#111111; --muted:#303030; --line:#222222; --accent:#0047ab; --tint:#e5efff;
+  --contrast-page:#ffffff; --contrast-surface:#ffffff; --contrast-active:#0047ab;
+  --contrast-on-active:#ffffff;
+  color:var(--ink); background:var(--contrast-page);
+}
+:root[data-contrast="high"][data-theme="dark"] {
+  --ink:#ffffff; --muted:#eeeeee; --line:#dddddd; --accent:#ffe600; --tint:#252525;
+  --contrast-page:#000000; --contrast-surface:#080808; --contrast-active:#ffe600;
+  --contrast-on-active:#000000;
+  --dark-page:#000000; --dark-surface:#080808; --dark-raised:#151515; --dark-field:#000000;
+}
+:root[data-contrast="high"] body {color:var(--ink);background:var(--contrast-page);}
+:root[data-contrast="high"] :is(.card,.top,.atlas-nav-overflow,.main-settings-category,.challenge-choice,.achievement-card,.diary-card,.gallery-card,.transfer-card,.special-map-legend,.maplibregl-popup-content,dialog,.settings-deprecated,.settings-smart-tags,.settings-data-tag-row,.collection-sort-panel,.diary-filters,.gallery-filters,.personal-options,.personal-role-fields,.toolbar-panel,.map-controls,.challenge-controls,.place-return-visit,.photo-picker,.gallery-photo-details) {
+  background:var(--contrast-surface)!important;color:var(--ink)!important;
+  border-color:var(--line)!important;box-shadow:none!important;background-image:none!important;
+}
+:root[data-contrast="high"] :is(h1,h2,h3,h4,h5,p,small,label,summary,.settings-field-copy,.settings-section-description,.achievement-requirement,.achievement-count,.diary-date,.diary-rating,.mountain-description,.mountain-elevation) {color:var(--ink)!important;}
+:root[data-contrast="high"] :is(button,input,select,textarea,.sidebar-link-card,.collection-tools summary,.achievement-place-list summary) {
+  background:var(--contrast-surface)!important;color:var(--ink)!important;
+  border:2px solid var(--line)!important;box-shadow:none!important;
+}
+:root[data-contrast="high"] :is(button[aria-pressed="true"],button[aria-current],.settings-category-nav .active,.tabs .active,.achievement-tiers li[aria-current="step"]) {
+  background:var(--contrast-active)!important;color:var(--contrast-on-active)!important;border-color:var(--contrast-active)!important;
+}
+:root[data-contrast="high"] :is(button,input,select,textarea):disabled {opacity:1;border-style:dashed!important;color:var(--muted)!important;}
+:root[data-contrast="high"] input::placeholder,:root[data-contrast="high"] textarea::placeholder {color:var(--muted)!important;opacity:1;}
+:root[data-contrast="high"] :is(a,.brand) {color:var(--accent)!important;}
+:root[data-contrast="high"] a:not(.brand) {text-decoration:underline;}
+:root[data-contrast="high"] :focus-visible {outline:3px solid var(--accent)!important;outline-offset:4px;}
+:root[data-contrast="high"] :is(.reset-progress,.developer-reset,.gallery-delete,.diary-delete,#remove-place,#remove-pin) {border-style:double!important;border-width:3px!important;}
+:root[data-contrast="high"] .main-settings-category input[type="checkbox"] {appearance:auto!important;width:24px;height:24px;accent-color:var(--accent);}
+:root[data-contrast="high"] .main-settings-category input[type="checkbox"]::after {display:none!important;}
+:root[data-contrast="high"] input::file-selector-button {background:var(--contrast-active)!important;color:var(--contrast-on-active)!important;border:2px solid var(--line)!important;font:inherit;}
+:root[data-contrast="high"] .challenge-choice-icon {background:var(--contrast-surface)!important;border:2px solid var(--line)!important;}
+:root[data-contrast="high"] .legend .unvisited-key i {background:var(--contrast-surface);border-color:var(--line);}
+:root[data-contrast="high"] .legend .plan-key i {border-style:dashed;}
+:root:not([data-colorblind="off"])[data-colorblind] .legend .plan-key i {border-style:dashed;}
+:root[data-contrast="high"] #map-pins .map-pin,
+:root[data-contrast="high"] #map-pins .map-pin:hover:enabled {background:transparent!important;border:0!important;box-shadow:none!important;}
+:root[data-contrast="high"] #map-pins .map-pin:focus-visible {outline:none!important;}
+:root[data-contrast="high"] #map-pins .map-pin:focus-visible .pin-glyph {outline:3px solid var(--accent);outline-offset:4px;}
+.main-settings-category label.settings-vision-type {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:16px;}
+#settings-colorblind-type {width:100%;max-width:100%;}
+@media(max-width:700px) {.main-settings-category label.settings-vision-type {grid-template-columns:minmax(0,1fr);gap:10px;}}
+
+/* Apply vision palettes to UI accents too, including contrast-mode controls. */
+:root[data-colorblind="deuteranopia"] {--accent:#005980;--tint:#e1f1fa;--ui-on-accent:#ffffff;}
+:root[data-colorblind="protanopia"] {--accent:#005975;--tint:#e1f3f8;--ui-on-accent:#ffffff;}
+:root[data-colorblind="tritanopia"] {--accent:#8a2458;--tint:#f6e5ed;--ui-on-accent:#ffffff;}
+:root[data-colorblind="achromatopsia"] {--accent:#333333;--tint:#e7e7e7;--ui-on-accent:#ffffff;}
+:root[data-theme="dark"][data-colorblind="deuteranopia"] {--accent:#8bd3ff;--tint:#19394c;--ui-on-accent:#000000;}
+:root[data-theme="dark"][data-colorblind="protanopia"] {--accent:#9ddfff;--tint:#173c48;--ui-on-accent:#000000;}
+:root[data-theme="dark"][data-colorblind="tritanopia"] {--accent:#ffb5d3;--tint:#432535;--ui-on-accent:#000000;}
+:root[data-theme="dark"][data-colorblind="achromatopsia"] {--accent:#eeeeee;--tint:#303030;--ui-on-accent:#000000;}
+:root[data-colorblind]:not([data-colorblind="off"]) {--contrast-active:var(--accent);--contrast-on-active:var(--ui-on-accent);accent-color:var(--accent);}
+:root[data-colorblind]:not([data-colorblind="off"]) a:not(.brand) {color:var(--accent);}
+:root[data-colorblind]:not([data-colorblind="off"]):not([data-contrast="high"]) button:not(.map-pin):hover:enabled {border-color:var(--accent);}
+:root[data-colorblind]:not([data-colorblind="off"]):not([data-contrast="high"]) :is(button[aria-pressed="true"],button[aria-current],.achievement-tiers li[aria-current="step"],.achievement-tiers li.is-reached,.bliza-goal,.bliza-rules-list,.diary-planned-label,.personal-options > summary) {
+  color:var(--accent);background:var(--tint);border-color:var(--accent);
+}
+:root[data-colorblind]:not([data-colorblind="off"]):not([data-contrast="high"]) :is(.transfer-primary,.developer-fill-form button,#export-progress,#export-journal,#export-photos) {
+  color:var(--ui-on-accent);background:var(--accent);border-color:var(--accent);
+}
+:root[data-colorblind]:not([data-colorblind="off"]) .main-settings-category input[type="checkbox"]:checked {background:var(--accent);border-color:var(--accent);}
+:root[data-colorblind]:not([data-colorblind="off"]) .main-settings-category input[type="checkbox"]::after {background:var(--ui-on-accent);}

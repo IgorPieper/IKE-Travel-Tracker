@@ -84,10 +84,6 @@ const atlasNavigation = (() => {
 })();
 
 function renderNavigationSettings(section) {
-  const heading = document.createElement("h4");
-  heading.className = "settings-subheading";
-  heading.textContent = tr("Górny pasek", "Top navigation");
-  section.append(heading);
   for (const [id, names] of Object.entries(navigationLabels)) {
     if (id === "map-view") continue;
     const row = document.createElement("label");

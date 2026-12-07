@@ -1,0 +1,779 @@
+{
+  "date": "2026-12-07",
+  "appVersion": "1.4.2",
+  "engine": "axe-core 4.14.1",
+  "rules": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21aa",
+    "wcag22aa",
+    "best-practice"
+  ],
+  "states": [
+    {
+      "name": "en/light/map-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenges-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/diary-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/achievements-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/gallery-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/special-maps-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/settings:user",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/settings:general",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/settings:shortcuts",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/settings:transfer",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/settings:data",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/settings:information",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:buildings",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:castles",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:underground",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:mountains",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:seas",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:bliza",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:islands",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:parks",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:dwarfs",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:hewelion",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:boars",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/light/challenge:calvary",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/map-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenges-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/diary-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/achievements-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/gallery-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/special-maps-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/settings:user",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/settings:general",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/settings:shortcuts",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/settings:transfer",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/settings:data",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/settings:information",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:buildings",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:castles",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:underground",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:mountains",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:seas",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:bliza",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:islands",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:parks",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:dwarfs",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:hewelion",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:boars",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "en/dark/challenge:calvary",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/map-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenges-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/diary-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/achievements-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/gallery-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/special-maps-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/settings:user",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/settings:general",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/settings:shortcuts",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/settings:transfer",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/settings:data",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/settings:information",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:mountains",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:buildings",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:underground",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:seas",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:castles",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:islands",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:parks",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:dwarfs",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:bliza",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:boars",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:hewelion",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/light/challenge:calvary",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/map-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenges-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/diary-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/achievements-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/gallery-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/special-maps-view",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/settings:user",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/settings:general",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/settings:shortcuts",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/settings:transfer",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/settings:data",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/settings:information",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:mountains",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:buildings",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:underground",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:seas",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:castles",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:islands",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:parks",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:dwarfs",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:bliza",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:boars",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:hewelion",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "pl/dark/challenge:calvary",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "forced-colors/settings",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "name": "high-dpi/map",
+      "confirmedViolations": 0,
+      "manualReviewRules": [
+        "aria-prohibited-attr",
+        "color-contrast"
+      ]
+    }
+  ],
+  "javascriptErrors": 0,
+  "keyboardFlows": [
+    "Skip link focuses main content",
+    "Search results reachable with Tab",
+    "Visit saved using keyboard",
+    "Pin shortcut focuses map",
+    "Map arrows pan instead of changing presets",
+    "Pin saved using keyboard",
+    "Challenge details reachable without map",
+    "Challenge checkbox reachable from heading",
+    "Challenge saves and restores checkbox focus",
+    "Gallery dialog traps keyboard focus",
+    "Escape closes gallery dialog"
+  ],
+  "pendingManualTests": [
+    "Windows Narrator end-to-end",
+    "Windows Magnifier end-to-end",
+    "Windows On-Screen Keyboard",
+    "Windows high contrast theme",
+    "Windows display scaling"
+  ],
+  "storeAccessibilityDeclaration": "pending manual assistive-technology tests"
+}

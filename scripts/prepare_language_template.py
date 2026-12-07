@@ -46,6 +46,8 @@ def collect_phrases():
         source = path.read_text(encoding='utf-8-sig')
         for match in re.finditer(r'tr\(\s*' + LITERAL + r'\s*,\s*(' + LITERAL + ')', source):
             add(english_literal(match[1]))
+        for match in re.finditer(r'\bsettingsToggle\(\s*[^,]+,\s*' + LITERAL + r'\s*,\s*' + LITERAL + r'\s*,\s*(' + LITERAL + ')',source):
+            add(english_literal(match[1]))
         # Include tuples such as [id, Polish, English], not just pairs.
         for match in re.finditer(r'\[\s*(' + LITERAL + r'(?:\s*,\s*' + LITERAL + r')+)\s*\]', source):
             values = [english_literal(token[0]) for token in re.finditer('(' + LITERAL + ')', match[1])]

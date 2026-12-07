@@ -1002,7 +1002,7 @@
       panel.textContent = tr("Wybierz park, aby zobaczyć listę atrakcji.", "Select a park to see its attractions.");
       return;
     }
-    const title = document.createElement("h4");
+    const title = document.createElement("h3");
     title.tabIndex = -1;
     title.textContent = nameOf(entry);
     panel.append(title);
@@ -1128,12 +1128,70 @@
     }
   }
 
+  function renderAccessibleChallengePicker(entries) {
+    let panel=byId('challenge-keyboard-picker');
+    if (!panel) {
+      panel=document.createElement('details');panel.id='challenge-keyboard-picker';panel.className='accessible-picker';
+      const summary=document.createElement('summary');summary.id='challenge-keyboard-summary';
+      const label=document.createElement('label'),text=document.createElement('span'),select=document.createElement('select');
+      text.id='challenge-keyboard-label';select.id='challenge-keyboard-place';label.append(text,select);
+      const actions=document.createElement('div');actions.className='accessible-picker-actions';
+      const show=document.createElement('button');show.type='button';show.id='challenge-keyboard-show';
+      show.addEventListener('click',()=>{
+        if (!select.value) return;
+        if (select.value==='__cyprus__') {map?.jumpTo({center:[33.2,35.1],zoom:7});return;}
+        selectFeature(select.value,true);
+        byId('challenge-selection').querySelector('h3')?.focus();
+      });
+      const mark=document.createElement('button');mark.type='button';mark.id='challenge-keyboard-mark';
+      mark.addEventListener('click',()=>{
+        const category=accessibleChallengeCategory();
+        if (select.value==='__cyprus__') {toggleCyprus();return;}
+        if (category && select.value) saveProgress(category,select.value,!progress[category].has(select.value));
+      });
+      select.addEventListener('change',()=>syncAccessibleChallengeActions());
+      actions.append(show,mark);panel.append(summary,label,actions);byId('challenge-progress').after(panel);
+    }
+    const select=byId('challenge-keyboard-place'),category=accessibleChallengeCategory();
+    panel.dataset.challenge=current;
+    let shown=entries.filter(entry=>(!isBliza() || lighthouseVisible(entry)) && (!isCastles() || castleVisible(entry))
+      && (!isMountains() || mountainVisible(entry)) && (!isPoints() || pointVisible(entry)));
+    const options=shown.map(entry=>[entry.properties.id,nameOf(entry),isPark()?parkProgress(entry).visited:progress[category]?.has(entry.properties.id)]);
+    if (isIslands() && cyprusOption.checked) options.push(['__cyprus__',tr('Cypr (dodatkowy)','Cyprus (optional)'),progress.cypr.has('cyprus')]);
+    const signature=JSON.stringify(options),previous=select.value;
+    if (select.dataset.options!==signature) {
+      select.replaceChildren(new Option(tr('Wybierz miejsce','Choose a place'),''),...options.map(([id,name,done])=>
+        new Option(name+(done?tr(' — odwiedzone',' — visited'):tr(' — nieodwiedzone',' — unvisited')),id)));
+      select.dataset.options=signature;
+      select.value=options.some(([id])=>id===previous)?previous:selected[current] || '';
+    }
+    byId('challenge-keyboard-summary').textContent=tr('Wybór bez mapy','Choose without the map');
+    byId('challenge-keyboard-label').textContent=tr('Miejsce','Place');
+    byId('challenge-keyboard-show').textContent=tr('Pokaż szczegóły','Show details');
+    syncAccessibleChallengeActions();
+  }
+
+  function accessibleChallengeCategory() {
+    return isPoints()?pointChallenges[current].category:
+      ({parks:'park_narodowy',bliza:'latarnia',islands:'wyspa_grecka',hewelion:'hewelion',castles:'zamek',seas:'morze',mountains:'szczyt',buildings:'budowla'})[current];
+  }
+
+  function syncAccessibleChallengeActions() {
+    const select=byId('challenge-keyboard-place'),mark=byId('challenge-keyboard-mark'),category=accessibleChallengeCategory();
+    if (!select || !mark) return;
+    const cyprus=select.value==='__cyprus__';
+    const done=cyprus?progress.cypr.has('cyprus'):progress[category]?.has(select.value);
+    byId('challenge-keyboard-show').disabled=!select.value;
+    mark.hidden=isPark();mark.disabled=!select.value || pending.has(cyprus?'cyprus':select.value) || (cyprus && !cyprusOption.checked);
+    mark.textContent=done?tr('Cofnij odwiedziny','Remove visited status'):tr('Oznacz jako odwiedzone','Mark visited');
+  }
+
   function castleLegendKey(glyph, color, label) {
     const item = document.createElement("li");
     const icon = document.createElement("span");
     icon.className = "castle-marker-key";
     icon.setAttribute("aria-hidden", "true");
-    icon.style.setProperty("--castle-color", color);
+    icon.style.setProperty("--castle-color", glyph==='✓'?visitColor:themeMapColour(color));
     icon.textContent = glyph;
     item.append(icon, label);
     return item;
@@ -1177,9 +1235,11 @@
     } else {
       counter.textContent = isSeas() ? seasProgress(activeCatalogue).label : islandProgress(activeCatalogue).label;
     }
+    renderAccessibleChallengePicker(entries);
   }
 
   let mountainVisitImageColour;
+  let mountainPaletteSignature;
   function mountainMarkerImage(colour,golden=false) {
     const canvas=document.createElement('canvas');canvas.width=40;canvas.height=40;
     const pen=canvas.getContext('2d');
@@ -1190,17 +1250,20 @@
     return pen.getImageData(0,0,40,40);
   }
   function syncMountainImages() {
+    const signature=document.documentElement.dataset.colorblind+':'+document.documentElement.dataset.contrast;
     for(const golden of [false,true]) {
       const suffix=golden?'-continental':'';
       for(const [group,{color}] of Object.entries(mountainCategories)) {
         const id='mountain-'+group+suffix;
-        if(!map.hasImage(id))map.addImage(id,mountainMarkerImage(color,golden),{pixelRatio:2});
+        if(!map.hasImage(id))map.addImage(id,mountainMarkerImage(themeMapColour(color),golden),{pixelRatio:2});
+        else if(mountainPaletteSignature!==signature)map.updateImage(id,mountainMarkerImage(themeMapColour(color),golden));
       }
       const id='mountain-visited'+suffix;
       if(!map.hasImage(id))map.addImage(id,mountainMarkerImage(visitColor,golden),{pixelRatio:2});
       else if(mountainVisitImageColour!==visitColor)map.updateImage(id,mountainMarkerImage(visitColor,golden));
     }
     mountainVisitImageColour=visitColor;
+    mountainPaletteSignature=signature;
   }
   function updateMapState() {
     if (!mapReady || !activeCatalogue) return;
@@ -1232,9 +1295,12 @@
     const lionsFound = ["in", ["get", "id"], ["literal", [...progress.hewelion]]];
     const castlesVisited = ["in", ["get", "id"], ["literal", [...progress.zamek]]];
     if (isSeas()) {
-      map.setPaintProperty('challenge-seas-fill', 'fill-color', ['case', done, '#b695e5', '#cae5f6']);
-      map.setPaintProperty('challenge-seas-borders', 'line-color', ['case', done, '#8057b6', '#477a9d']);
-      map.setPaintProperty('challenge-seas-borders', 'line-width', 1.15);
+      const contrast=document.documentElement.dataset.contrast==='high';
+      const dark=document.documentElement.dataset.theme==='dark';
+      map.setPaintProperty('challenge-seas-fill', 'fill-color', ['case', done, '#b695e5', contrast?(dark?'#3e98c4':'#91c7e5'):'#cae5f6']);
+      map.setPaintProperty('challenge-seas-fill', 'fill-opacity', contrast ? .75 : .38);
+      map.setPaintProperty('challenge-seas-borders', 'line-color', ['case', done, '#8057b6', contrast?(dark?'#d9f3ff':'#163f59'):'#477a9d']);
+      map.setPaintProperty('challenge-seas-borders', 'line-width', contrast?2.3:1.15);
       return;
     }
     map.setPaintProperty("challenge-castles", "circle-color", ["case", selectedFeature, "#30214e", "#fff"]);
@@ -1687,6 +1753,7 @@
       },
     });
     map.touchZoomRotate.disableRotation();
+    map.touchPitch?.disable();
     registerThemedMap(map);
     castleTooltip = new maplibregl.Popup({
       closeButton: false, closeOnClick: false, focusAfterOpen: false, offset: 12, className: "castle-tooltip",
@@ -2107,6 +2174,7 @@
   });
   document.addEventListener("atlas-visibility-change", updateChallengeLayers);
   document.addEventListener('atlas-context-change',updateChallengeLayers);
+  document.addEventListener('atlas-appearance-change',()=>{updateMapState();});
   byId('challenge-detail-map').addEventListener('change',async(event)=>{
     const key=detailKey(),previous=layout[key],value=event.target.checked?'on':'off';
     layout[key]=value;detailPending.add(key);syncChallengeDetailControl();updateChallengeLayers();

@@ -13,11 +13,16 @@ def normalized(value):
 
 @lru_cache(maxsize=6)
 def local_features(filename):
+    from . import optional_territories
     if filename == 'rejony.json.gz':
-        return administrative_features()
+        return optional_territories.region_features(administrative_features())
+    if filename=='podklad.json.gz':
+        return optional_territories.geography_file(filename)['features']
     from .atlas import static_bytes
     data = static_bytes(filename)
-    return json.loads(gzip.decompress(data) if filename.endswith('.gz') else data)['features']
+    result=json.loads(gzip.decompress(data) if filename.endswith('.gz') else data)
+    if filename in ('stolice.json.gz','duze-miasta.json.gz'):result=optional_territories.place_features(result)
+    return result['features']
 
 
 @lru_cache(maxsize=1)
@@ -102,14 +107,15 @@ def focus_area(category, id):
     is_capital = False
     division_level = 'region'
     if category == 'panstwo':
-        countries = json.loads(atlas.static_bytes('mapa.json'))['panstwo']
+        from .optional_territories import geography_file,signature
+        countries = geography_file('mapa.json')['panstwo']
         country = next(item for item in countries if item[0] == id)
         name, code = country[1], country[5]
         levels = {f['properties'].get('level','region') for f in regions if f['properties']['country']==code}
         if 'region' not in levels and 'subregion' in levels:
             division_level = 'subregion'
         features = [feature for feature in local_features('podklad.json.gz')
-                    if feature['properties'].get('country_id') in ({id, '1159320551'} if code == 'DK' else {id}) and feature['geometry']['type'] in ('Polygon', 'MultiPolygon')]
+                    if feature['properties'].get('country_id') == id and feature['geometry']['type'] in ('Polygon', 'MultiPolygon')]
         polygons = [polygon for feature in features for polygon in
                     (feature['geometry']['coordinates'] if feature['geometry']['type'] == 'MultiPolygon' else [feature['geometry']['coordinates']])]
         geometry = {'type': 'MultiPolygon', 'coordinates': polygons}
@@ -147,6 +153,10 @@ def focus_area(category, id):
             {normalized(row[1]), normalized(row[7] or '')} for row in json.loads(atlas.static_bytes('mapa.json'))['miasto'])
     else:
         raise ValueError('Unknown area type')
+    if category=='miasto' and not feature:
+        from .optional_territories import place_features
+        location={key:feature['properties'][key] for key in ('lon','lat') if feature and key in feature['properties']}
+        code=place_features({'features':[{'properties':{'country':code,**location},'geometry':geometry}]})['features'][0]['properties']['country']
     if geometry['type'] not in ('Polygon', 'MultiPolygon') or not geometry['coordinates']:
         raise ValueError('Missing boundary')
     extent = bounds(geometry)
@@ -156,7 +166,8 @@ def focus_area(category, id):
     nearby = [max(-180,west-dx), max(-85,south-dy), min(180,east+dx), min(85,north+dy)]
     context = []
     tolerance = max(.005, max(east-west, north-south)*.002)
-    country_names={row[0]:row[1] for row in json.loads(atlas.static_bytes('mapa.json'))['panstwo']}
+    from .optional_territories import geography_file
+    country_names={row[0]:row[1] for row in geography_file('mapa.json')['panstwo']}
     continent_names={row['id']:row['name'] for row in json.loads(atlas.static_bytes('kontynenty.json'))} if category=='kontynent' else {}
     # Context is simplified and navigable; full detail belongs only to the selection.
     surrounding = local_features('kontynenty-obrysy.json.gz') if category=='kontynent' else local_features('podklad.json.gz')
@@ -232,7 +243,9 @@ def focus_area(category, id):
     if category=='kontynent':
         continent=next(c for c in json.loads(atlas.static_bytes('kontynenty.json')) if c['id']==id)
         codes=set(continent['codes'].split())
-        counts['countries']=sum((row[5] or row[0]) in codes for row in json.loads(atlas.static_bytes('mapa.json'))['panstwo'])
+        from .optional_territories import metadata
+        codes.update(p['code'] for p in metadata() if p['continent']==id)
+        counts['countries']=sum((row[5] or row[0]) in codes for row in geography_file('mapa.json')['panstwo'])
     return {'category':category, 'id':id, 'name':name, 'country':code, 'is_capital':is_capital, 'division_level':division_level, 'counts':counts, 'bounds':extent, 'camera_bounds':camera, 'nearby':nearby,
             'feature':{'type':'Feature','properties':{'id':id,'name':name},'geometry':geometry},
             'context':{'type':'FeatureCollection','features':context}}
@@ -260,10 +273,12 @@ def area_counts(category,id):
             if inside((a+c)/2,(b+d)/2):cities.add(p['division_id'])
         counts['cities']=len(cities)
     else:
+        from .optional_territories import source_codes
+        codes=source_codes(area['country'])
         with atlas.open_database(atlas.WORLD_CITIES) as db:
             rows=db.execute('''SELECT lon,lat FROM settlement_bounds JOIN settlements ON settlements.rowid=settlement_bounds.place
-                WHERE min_lon<=? AND max_lon>=? AND min_lat<=? AND max_lat>=? AND label=?''',
-                (east,west,north,south,area['country']))
+                WHERE min_lon<=? AND max_lon>=? AND min_lat<=? AND max_lat>=? AND label IN ('''+','.join('?' for _ in codes)+')',
+                (east,west,north,south,*codes))
             counts['cities']=sum(inside(lon,lat) for lon,lat in rows)
     counts['villages']=None
     if area['country']=='PL':

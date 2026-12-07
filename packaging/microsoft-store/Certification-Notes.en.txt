@@ -1,0 +1,29 @@
+IKE Travel Tracker is a local Win32 desktop travel journal with a browser interface.
+
+Launch from Start. The app starts its own loopback-only HTTP server and opens
+the default browser. The browser tab is the app interface. No login, test
+credentials, subscriptions, purchases, administrator rights or Python setup
+are needed. The process runs at normal user privilege.
+
+runFullTrust is required for the packaged Python desktop process, local file
+storage, loopback HTTP server, browser launch and local PDF/Word/photo exports.
+The server binds to 127.0.0.1, never all interfaces. It checks request origin
+for state-changing requests. No inbound firewall exception is required.
+
+Test flow:
+1. Launch the app and wait for the offline world map.
+2. Click a country, add a visit date or note and close its editor.
+3. Open Journal to see the visit. Open Settings > Import and export for exports.
+4. Open Challenges to inspect the built-in thematic maps.
+5. Close the app and relaunch: the local progress persists.
+
+The main assets are bundled and require no network download. Optional online
+map tiles, geographic search and links need internet. Those features can be
+disabled in Settings. User data is stored in the package's per-user LocalState;
+the installed package itself is not modified. The preparation kit contains no
+private progress, imported maps/languages, user photos or credentials.
+
+There is no app account or developer-hosted user-data collection. Users may
+explicitly export/share their journal using their browser or operating system.
+Optional donations and the author's other applications are external web links.
+Please review the actual public privacy-policy URL supplied with the submission.

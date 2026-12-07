@@ -77,7 +77,10 @@ class CapitalDistrictTests(unittest.TestCase):
                 area = focus_area('miasto',row[0])
                 self.assertTrue(area['is_capital'])
                 self.assertTrue(area['feature']['geometry']['coordinates'])
-                self.assertEqual(area['country'],row[5])
+                from src.optional_territories import code_ids,resolve,capital_origins
+                effective=resolve(capital_origins().get(row[0]),split=False)
+                expected=next((code for code,id in code_ids().items() if id==effective),row[5])
+                self.assertEqual(area['country'],expected)
 
     def test_african_capitals_have_bundled_subdivisions(self):
         expected = {'1159150799':12, '1159151549':10, '1159151513':4,

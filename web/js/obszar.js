@@ -288,7 +288,7 @@ function leaveAreaFocus() {
     tabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.preset === activePreset)));
     Object.assign(view, previous.view);
     if (cityMap) {
-      cityMap.setRenderWorldCopies?.(false);
+      cityMap.setRenderWorldCopies?.(layout.horizontal_map_wrapping !== 'off');
       cityMap.setMaxBounds(null);
       cityMap.setMinZoom(0);
       cityMap.jumpTo({ center: previous.center, zoom: previous.zoom });

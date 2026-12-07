@@ -80,6 +80,7 @@ test('completed islands and parks are purple; sea selection never adds a green o
   for(const kind of ['islands','parks','seas']){
     const paints=new Map();
     const c=vm.createContext({isPoints:()=>false,pointChallenges:{},mapReady:true,activeCatalogue:{data:{features:[{properties:{id:'visited'}},{properties:{id:'empty'}}]}},
+      document:{documentElement:{dataset:{theme:'dark',contrast:'normal'}}},
       castleExtent:'poland',current:kind,selected:{[kind]:'visited'},passportLighthouses:[],
       progress:{wyspa_grecka:new Set(['visited']),morze:new Set(['visited']),latarnia:new Set(),hewelion:new Set(),zamek:new Set(),cypr:new Set()},
       parkProgress:f=>({visited:f.properties.id==='visited'}),isBuildings:()=>false,isMountains:()=>false,isPark:()=>kind==='parks',isIslands:()=>kind==='islands',isSeas:()=>kind==='seas',
@@ -94,6 +95,18 @@ test('completed islands and parks are purple; sea selection never adds a green o
       assert.equal(evaluate(paints.get(layer+'-borders:line-color'),'visited'),'#8057b6');
       assert.equal(evaluate(paints.get(layer+'-borders:line-color'),'empty'),'#477a9d');
       assert.equal(paints.get(layer+'-borders:line-width'),1.15);
+      const original=JSON.stringify([...paints]);
+      for(const theme of ['dark','light']) {
+        c.document.documentElement.dataset={theme,contrast:'high'};c.updateMapState();
+        assert.ok(paints.get('challenge-seas-fill:fill-opacity')>.38);
+        assert.ok(paints.get(layer+'-borders:line-width')>1.15);
+        const unmarked=evaluate(paints.get('challenge-seas-fill:fill-color'),'empty');
+        assert.notEqual(unmarked,'#cae5f6');
+        assert.notEqual(evaluate(paints.get(layer+'-borders:line-color'),'empty'),'#477a9d');
+        assert.equal(evaluate(paints.get('challenge-seas-fill:fill-color'),'visited'),'#b695e5');
+      }
+      c.document.documentElement.dataset={theme:'dark',contrast:'normal'};c.updateMapState();
+      assert.equal(JSON.stringify([...paints]),original,'disabling contrast restores the previous sea appearance');
       c.selected[kind]='empty';c.updateMapState();
       assert.equal(evaluate(paints.get(layer+'-borders:line-color'),'empty'),'#477a9d');
       assert.equal(paints.get(layer+'-borders:line-width'),1.15);

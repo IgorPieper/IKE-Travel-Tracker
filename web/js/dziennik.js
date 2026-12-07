@@ -188,6 +188,7 @@ function diaryTripPhotos(trip, visits) {
 
   function placeName(visit) {
     const country = visit.kategoria === "panstwo" && places.panstwo.find((place) => place.id === visit.id);
+    if(!country&&visit.kategoria==='panstwo'&&visit.country_code)return tr(visit.nazwa,englishRegion(visit.country_code)||visit.nazwa);
     return country ? displayPlaceName(country) : visit.nazwa;
   }
 

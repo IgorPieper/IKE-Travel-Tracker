@@ -12,7 +12,9 @@
   <script>
     if (location.protocol === "file:") document.documentElement.classList.add("local-file");
     document.documentElement.dataset.theme='dark';
-    try { document.documentElement.dataset.theme=localStorage.getItem('ike-theme')==='light'?'light':'dark'; } catch {}
+    try { document.documentElement.dataset.theme=localStorage.getItem('ike-theme')==='light'?'light':'dark';
+      document.documentElement.dataset.contrast=localStorage.getItem('ike-contrast')==='high'?'high':'normal';
+      const vision=localStorage.getItem('ike-colorblind');document.documentElement.dataset.colorblind=['deuteranopia','protanopia','tritanopia','achromatopsia'].includes(vision)?vision:'off'; } catch {}
   </script>
   <script src="./theme.js" defer></script>
   <script src="./maplibre.js" defer></script>
@@ -28,8 +30,12 @@
   <script src="./galeria.js" defer></script>
   <script src="./nawigacja.js" defer></script>
   <script src="./mapy-specjalne.js" defer></script>
+  <script src="./dostepnosc.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#map-view" data-en="Skip to content">Przejdź do treści</a>
+
+  <p id="a11y-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
   <header class="top">
     <div class="shell top-inner">
       <a class="brand" id="brand-home" href="./">
@@ -52,6 +58,7 @@
     <a class="download" href="http://127.0.0.1:8765/" data-en="Open the running atlas">Otwórz mapę, jeśli atlas już działa</a>
   </section>
   <main id="map-view" class="shell workspace">
+  <p id="map-keyboard-help" class="sr-only" data-en="On the map, use arrow keys to pan and plus or minus to zoom. To add a pin, enable Add pin, move the map and press Enter. Use the place search to select geographic places without a mouse.">Na mapie użyj strzałek do przesuwania i plusa lub minusa do przybliżania. Aby dodać pinezkę, włącz Dodaj pinezkę, przesuń mapę i naciśnij Enter. Wyszukiwarka pozwala wybierać miejsca bez myszy.</p>
     <aside id="map-sidebar" class="sidebar card" aria-label="Kategorie i miejsca" data-en-label="Views and places">
       <section id="place-details" class="map-detail" aria-labelledby="place-details-title" hidden>
         <div class="place-details-heading">
@@ -159,8 +166,9 @@
         <button id="retry-map" type="button" data-en="Retry loading boundaries" hidden>Ponów pobieranie obrysów</button>
       </div>
       <div id="map-stage">
-        <canvas id="atlas" aria-label="Interaktywna mapa. Do obsługi klawiaturą użyj wyszukiwarki miejsc." data-en-label="Interactive map. Use the place search for keyboard access."></canvas>
-        <div id="city-map" hidden aria-label="Interaktywna mapa świata" data-en-label="Interactive world map"></div>
+        <canvas id="atlas" hidden aria-label="Interaktywna mapa. Do obsługi klawiaturą użyj wyszukiwarki miejsc." data-en-label="Interactive map. Use the place search for keyboard access."></canvas>
+        <div id="map-loading" role="status" data-en="Loading map…">Wczytywanie mapy…</div>
+        <div id="city-map" hidden aria-label="Interaktywna mapa świata" data-en-label="Interactive world map" role="group"></div>
         <div id="map-pins" role="group" aria-label="Własne pinezki" data-en-label="Custom pins">
           <button id="pin-draft" class="map-pin" type="button" aria-label="Nowa pinezka" data-en-label="New pin" hidden><span class="pin-glyph" aria-hidden="true"></span></button>
         </div>
@@ -174,12 +182,12 @@
       <footer class="map-footer" aria-label="Pasek mapy" data-en-label="Map toolbar">
         <div class="tool-buttons">
           <button id="toggle-sidebar" type="button" aria-expanded="true" aria-controls="map-sidebar"><span id="sidebar-icon" aria-hidden="true">«</span><span data-en="Sidebar">Panel boczny</span></button>
-          <button id="open-visibility-settings" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
-          <button id="toggle-legend" type="button" aria-expanded="false" aria-controls="legend-panel"><span aria-hidden="true">▤</span><span data-en="Legend">Legenda</span></button>
-          <button id="toggle-shortcuts" type="button" aria-expanded="false" aria-controls="shortcuts-panel"><span aria-hidden="true">⌨</span><span data-en="Shortcuts">Skróty</span></button>
+          <button id="open-visibility-settings" data-footer-role="customize" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+          <button id="toggle-legend" data-footer-role="legend" type="button" aria-expanded="false" aria-controls="legend-panel"><span aria-hidden="true">▤</span><span data-en="Legend">Legenda</span></button>
+          <button id="toggle-shortcuts" data-footer-role="shortcuts" type="button" aria-expanded="false" aria-controls="shortcuts-panel"><span aria-hidden="true">⌨</span><span data-en="Shortcuts">Skróty</span></button>
           <button type="button" data-main-settings><span aria-hidden="true">⚙</span><span data-en="Settings">Ustawienia</span></button>
         </div>
-        <div class="map-scale" aria-label="Skala mapy" data-en-label="Map scale">
+        <div class="map-scale" role="group" aria-label="Skala mapy" data-en-label="Map scale">
           <div id="scale-bar" class="scale-bar" aria-hidden="true"></div>
           <span id="scale-distance" class="scale-distance"></span>
         </div>
@@ -198,6 +206,7 @@
         <section id="shortcuts-panel" class="toolbar-panel card" aria-labelledby="shortcuts-title" hidden>
           <h2 id="shortcuts-title" data-en="Shortcuts">Skróty</h2>
           <dl class="map-shortcuts">
+            <dt data-en="Touch screen">Ekran dotykowy</dt><dd data-en="Tap to select, drag one finger to move the map, pinch with two fingers to zoom. Change Planned in the place editor.">Dotknij, aby wybrać. Przesuń jednym palcem, aby przesunąć mapę, lub dwoma, aby zmienić przybliżenie. Status Zaplanowane zmienisz w edytorze miejsca.</dd>
             <dt data-en="Drag either mouse button">Przeciąganie lewym lub prawym</dt><dd data-en="Move the map without marking places">Przesuń mapę bez zaznaczania miejsc</dd>
             <dt data-en="Left-click">Kliknięcie lewym</dt><dd data-en="Select a place or use the active pin / magnifier tool">Wybierz miejsce lub użyj włączonej pinezki / lupy</dd>
             <dt><kbd data-shortcut-label="pin">P</kbd></dt><dd data-en="Toggle pin placement">Włącz / wyłącz dodawanie pinezki</dd>
@@ -360,7 +369,7 @@
           <button type="button" data-extent="poland" aria-pressed="true" data-en="Poland">Polska</button>
           <button type="button" data-extent="world" aria-pressed="false" data-en="World">Świat</button>
         </div>
-        <h3 id="challenge-panel-title"></h3>
+        <h2 id="challenge-panel-title"></h2>
         <p id="challenge-progress" role="status"></p>
         <div id="bliza-goal" hidden>
           <p id="bliza-goal-label"></p>
@@ -378,7 +387,7 @@
           <label id="challenge-detail-option" class="challenge-detail-option" hidden><input id="challenge-detail-map" type="checkbox"><span data-en="Detailed map">Szczegółowa mapa</span></label>
         </div>
         <div id="challenge-map-stage">
-          <div id="challenge-map" aria-label="Interaktywna mapa wyzwania" data-en-label="Interactive challenge map"></div>
+          <div id="challenge-map" aria-label="Interaktywna mapa wyzwania" data-en-label="Interactive challenge map" role="group"></div>
           <div class="controls">
             <button type="button" id="challenge-zoom-in" aria-label="Przybliż mapę wyzwania" data-en-label="Zoom in on the challenge map">+</button>
             <button type="button" id="challenge-zoom-out" aria-label="Oddal mapę wyzwania" data-en-label="Zoom out on the challenge map">−</button>
@@ -388,16 +397,16 @@
           <div class="tool-buttons">
             <button id="challenge-back" type="button"><span aria-hidden="true">‹</span><span data-en="All challenges">Wszystkie wyzwania</span></button>
             <button id="challenge-toggle-sidebar" type="button" aria-controls="challenge-sidebar" aria-expanded="true"><span id="challenge-sidebar-icon" aria-hidden="true">«</span><span data-en="Sidebar">Panel boczny</span></button>
-            <button id="park-options-button" type="button" aria-haspopup="dialog" aria-controls="visibility-settings" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
-            <button id="island-options-button" type="button" aria-haspopup="dialog" aria-controls="island-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
-            <button id="hewelion-options-button" type="button" aria-haspopup="dialog" aria-controls="hewelion-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
-            <button id="castle-options-button" type="button" aria-haspopup="dialog" aria-controls="castle-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
-            <button id="seas-options-button" type="button" aria-haspopup="dialog" aria-controls="seas-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="park-options-button" data-footer-role="customize" type="button" aria-haspopup="dialog" aria-controls="visibility-settings" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="island-options-button" data-footer-role="customize" type="button" aria-haspopup="dialog" aria-controls="island-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="hewelion-options-button" data-footer-role="customize" type="button" aria-haspopup="dialog" aria-controls="hewelion-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="castle-options-button" data-footer-role="customize" type="button" aria-haspopup="dialog" aria-controls="castle-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
+            <button id="seas-options-button" data-footer-role="customize" type="button" aria-haspopup="dialog" aria-controls="seas-options" hidden><span aria-hidden="true">⚙</span><span data-en="Customize">Dostosuj</span></button>
             <button id="challenge-rules-button" type="button" aria-haspopup="dialog" aria-controls="bliza-rules" hidden><span aria-hidden="true">▤</span><span data-en="Rules">Zasady</span></button>
-            <button id="castle-legend-button" type="button" aria-controls="castle-legend" aria-expanded="false" hidden><span aria-hidden="true">◫</span><span data-en="Legend">Legenda</span></button>
+            <button id="castle-legend-button" data-footer-role="legend" type="button" aria-controls="castle-legend" aria-expanded="false" hidden><span aria-hidden="true">◫</span><span data-en="Legend">Legenda</span></button>
             <button type="button" data-main-settings><span aria-hidden="true">⚙</span><span data-en="Settings">Ustawienia</span></button>
           </div>
-          <div class="map-scale" aria-label="Skala mapy" data-en-label="Map scale">
+          <div class="map-scale" role="group" aria-label="Skala mapy" data-en-label="Map scale">
             <div id="challenge-scale-bar" class="scale-bar" aria-hidden="true"></div>
             <span id="challenge-scale-distance" class="scale-distance"></span>
           </div>
@@ -533,6 +542,7 @@
     <div id="special-map-workspace" class="special-map-workspace" hidden>
       <aside id="special-map-sidebar" class="card special-map-sidebar" aria-label="Pinezki mapy specjalnej" data-en-label="Special map pins">
         <div id="special-map-views" class="special-map-switch"></div>
+        <h2 class="sr-only" data-en="Map places">Miejsca na mapie</h2>
         <ul id="special-map-pins"></ul>
         <section id="special-map-selection"></section>
         <p id="special-map-save-status" role="status"></p>
@@ -542,12 +552,12 @@
           <h2 id="special-map-name" tabindex="-1"></h2><p id="special-map-description"></p>
           <div class="special-map-heading-options"><label class="special-map-detail-option"><input id="special-map-details" type="checkbox"><span data-en="Detailed map">Szczegółowa mapa</span></label></div>
         </header>
-        <div id="special-map-canvas" aria-label="Interaktywna mapa specjalna" data-en-label="Interactive special map"></div>
+        <div id="special-map-canvas" aria-label="Interaktywna mapa specjalna" data-en-label="Interactive special map" role="group"></div>
         <footer class="map-footer special-map-toolbar" aria-label="Pasek mapy specjalnej" data-en-label="Special map toolbar">
           <div class="tool-buttons">
             <button id="special-map-back" type="button"><span aria-hidden="true">‹</span><span data-en="All special maps">Wszystkie mapy specjalne</span></button>
             <button id="special-map-toggle-sidebar" type="button" aria-expanded="true" aria-controls="special-map-sidebar"><span id="special-map-sidebar-icon" aria-hidden="true">«</span><span data-en="Sidebar">Panel boczny</span></button>
-            <button id="special-map-toggle-legend" type="button" aria-expanded="false" aria-controls="special-map-legend"><span aria-hidden="true">▤</span><span data-en="Legend">Legenda</span></button>
+            <button id="special-map-toggle-legend" data-footer-role="legend" type="button" aria-expanded="false" aria-controls="special-map-legend"><span aria-hidden="true">▤</span><span data-en="Legend">Legenda</span></button>
             <button id="special-map-toggle-sources" type="button" aria-expanded="false" aria-controls="special-map-sources" hidden><span aria-hidden="true">▤</span><span data-en="Sources">Źródła</span></button>
             <button id="special-map-settings" type="button"><span aria-hidden="true">⚙</span><span data-en="Settings">Ustawienia</span></button>
           </div>
@@ -617,12 +627,12 @@
     </form>
   </dialog>
   <div id="achievement-notifications" class="achievement-notifications" role="status" aria-live="polite" aria-relevant="additions" aria-atomic="false"></div>
-  <section id="gallery-view" class="shell gallery-page" hidden aria-labelledby="gallery-title">
+  <main id="gallery-view" class="shell gallery-page" hidden aria-labelledby="gallery-title">
     <div class="gallery-heading"><div><h2 id="gallery-title" data-en="Gallery">Galeria</h2><p id="gallery-count"></p></div></div>
     <details id="gallery-tag-filters" class="gallery-tag-filters"><summary data-en="Filters">Filtry</summary><div id="gallery-tag-options" class="gallery-filter-groups"></div><button id="gallery-all-tags" type="button" data-en="All photos">Wszystkie zdjęcia</button></details>
     <p id="gallery-status" role="status"></p>
     <div id="gallery-grid" class="gallery-grid"></div>
-  </section>
+  </main>
   <dialog id="journal-preview-dialog" class="card journal-preview-dialog" aria-labelledby="journal-preview-heading">
     <div class="journal-preview-toolbar">
       <h2 id="journal-preview-heading" data-en="Journal preview">Podgląd dziennika</h2>
@@ -635,7 +645,7 @@
     <p id="journal-preview-status" role="status"></p>
     <iframe id="journal-preview-frame" title="Podgląd PDF dziennika" data-en-title="Journal PDF preview"></iframe>
   </dialog>
-  <dialog id="diary-place-editor" class="card diary-place-editor">
+  <dialog id="diary-place-editor" class="card diary-place-editor" aria-label="Edytuj wizytę" data-en-label="Edit visit">
     <button id="diary-close-place-editor" type="button" class="diary-editor-close" aria-label="Zamknij edytor" data-en-label="Close editor">×</button>
     <div id="diary-place-editor-body"></div>
     <p id="diary-place-editor-status" role="status"></p>

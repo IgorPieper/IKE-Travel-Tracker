@@ -21,6 +21,53 @@ function setup(){
   function flush(){let count=0;while(frames.length){assert.ok(++count<10,'theme updates must settle');frames.shift()();}}
   return {c,document,stored,events,frames,flush};
 }
+
+test('vision profiles override semantic colours without overwriting custom preferences',()=>{
+  const {c,document,stored}=setup();
+  const settings={dark_mode:'on',high_contrast:'off',colorblind_mode:'on',colorblind_type:'deuteranopia',visited_color:'#123456'};
+  const original=JSON.stringify(settings);
+  const pairs=[];
+  for(const type of ['deuteranopia','protanopia','tritanopia','achromatopsia']) {
+    c.applyAppearance({...settings,colorblind_type:type});
+    const visit=c.appearanceColour('visited',settings.visited_color),plan=c.appearanceColour('planned','#654321');
+    assert.notEqual(visit,plan);assert.notEqual(visit,settings.visited_color);pairs.push(visit+plan);
+    assert.equal(document.documentElement.dataset.colorblind,type);
+    assert.equal(stored['ike-colorblind'],type);
+  }
+  assert.equal(new Set(pairs).size,4);assert.equal(JSON.stringify(settings),original);
+  c.applyAppearance({...settings,colorblind_mode:'off'});
+  assert.equal(c.appearanceColour('visited',settings.visited_color),'#123456');
+  c.applyAppearance({...settings,colorblind_type:'invalid'});assert.equal(document.documentElement.dataset.colorblind,'off');
+});
+
+test('contrast and vision profiles restore original map paint after repeated changes',()=>{
+  const {c,flush}=setup(),handlers={},layer={id:'marks',type:'fill',paint:{'fill-color':['case',true,'#b695e5','#fff']}};
+  const original=JSON.stringify(layer.paint);
+  const map={on:(name,fn)=>handlers[name]=fn,getStyle:()=>({layers:[layer]}),setPaintProperty:(id,key,value)=>{layer.paint[key]=value;handlers.styledata();}};
+  c.registerThemedMap(map);flush();
+  for(let i=0;i<3;i++) {
+    for(const type of ['deuteranopia','protanopia','tritanopia','achromatopsia']) {
+      c.applyAppearance({dark_mode:'on',high_contrast:'on',colorblind_mode:'on',colorblind_type:type});flush();
+      assert.equal(layer.paint['fill-color'][2],c.appearanceColour('visited','unused'));
+      assert.equal(layer.paint['fill-color'].at(-1),'#050505');
+    }
+    c.applyAppearance({dark_mode:'off',high_contrast:'off',colorblind_mode:'off'});flush();
+    assert.equal(JSON.stringify(layer.paint),original);
+  }
+});
+
+test('new layers and paint updates retain their raw colours while a vision profile is active',()=>{
+  const {c,flush}=setup(),handlers={},layers=[];
+  const map={on:(name,fn)=>handlers[name]=fn,getStyle:()=>({layers}),addLayer:layer=>layers.push(layer),
+    setPaintProperty:(id,key,value)=>layers.find(l=>l.id===id).paint[key]=value};
+  c.registerThemedMap(map);flush();c.applyAppearance({dark_mode:'off',colorblind_mode:'on',colorblind_type:'tritanopia'});
+  map.addLayer({id:'cave',type:'circle',paint:{'circle-color':'#4380a2'}});flush();
+  assert.equal(layers[0].paint['circle-color'],c.appearanceColour('residence',''));
+  map.setPaintProperty('cave','circle-color','#bc5b4b');
+  assert.equal(layers[0].paint['circle-color'],c.appearanceColour('capital',''));
+  c.applyAppearance({dark_mode:'off',colorblind_mode:'off'});flush();
+  assert.equal(layers[0].paint['circle-color'],'#bc5b4b');
+});
 test('theme changes only map defaults and preserves chosen visited and planned colours',()=>{
   const {c}=setup();
   const value=['case',['get','visited'],'#fff',['get','planned'],'#f5c689','#fff'];

@@ -1,0 +1,50 @@
+IKE Travel Tracker - Microsoft Store preparation
+
+This is a preparation kit, not a package ready to upload yet.
+Your portable Windows version is separate and unchanged.
+
+1. Register a Microsoft Store developer account and reserve IKE Travel Tracker:
+   https://partner.microsoft.com/dashboard
+2. Open the app's Product identity page. Copy the following EXACT values
+   into Store-Identity.json:
+   Name = Package/Identity/Name
+   Publisher = Package/Identity/Publisher
+   PublisherDisplayName = Package/Properties/PublisherDisplayName
+3. Install Windows SDK if it is not already installed:
+   https://developer.microsoft.com/windows/downloads/windows-sdk/
+4. Open CREATE-MSIX.cmd. It validates the package and creates an unsigned MSIX
+   under Upload. No Python or Visual Studio installation is required.
+5. Upload the generated .msix, NOT this preparation ZIP, in Partner Center.
+   The Store signs approved MSIX submissions. Do not try to install the
+   unsigned upload file by double-clicking it.
+6. Fill the listing and age-rating questionnaire truthfully. Use Listing.en.md
+   and Certification-Notes.en.txt as starting points. Review Privacy-Policy.en.html,
+   host it at a public URL and enter that URL in Partner Center.
+7. Add screenshots from Screenshots. Complete the remaining Partner Center fields
+   and submit for Microsoft's certification. Certification has not been run here.
+
+App version: APP_VERSION
+MSIX version: PACKAGE_VERSION (the Store reserves the last component).
+Architecture: x64. Windows 10 version 2004 or later / Windows 11.
+The interface opens in the default browser. A local HTTP server runs on
+127.0.0.1 only; no Python installation, account, administrator privileges or
+separate server setup is needed by the customer.
+
+Store data: %LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalState
+Visits, settings, photos, languages and special maps stay outside the
+read-only installation and survive Store updates. Uninstalling the app may
+remove its data; export a backup before uninstalling.
+The achievements CSV is copied to LocalState\config for optional manual edits.
+Updates refresh unchanged shipped definitions and preserve edited copies.
+An unpacked preview uses %LOCALAPPDATA%\IKETravelTrackerStore\UserData instead.
+No progress from your portable version is copied automatically. Use the existing
+export/import settings to transfer progress deliberately.
+
+The manifest requests runFullTrust because this is an ordinary desktop process
+serving a local browser UI, not an AppContainer/web-only application.
+No Store account credentials, certificate or private data are bundled here.
+
+References:
+https://learn.microsoft.com/windows/apps/publish/store-readiness-checklist
+https://learn.microsoft.com/windows/win32/appxpkg/make-appx-package--makeappx-exe-
+https://learn.microsoft.com/windows/apps/publish/publish-your-app/package-version-numbering

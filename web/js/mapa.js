@@ -51,10 +51,12 @@ const clampZoom = (zoom, preset) => Math.min(preset.max, Math.max(preset.min, zo
 const presetZoom = (preset) => clampZoom(preset.zoom, preset);
 const regions = new Intl.DisplayNames(["pl"], { type: "region", fallback: "none" });
 const englishRegions = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
-const englishRegion = (code) => /^[A-Z]{2}$/.test(code) ? (code === "RU" ? "russia" : englishRegions.of(code)) : undefined;
+let optionalTerritoryMetadata=[];
+const englishRegion = (code) => optionalTerritoryMetadata.find(p=>p.code===code)?.english || (/^[A-Z]{2}$/.test(code) ? (code === "RU" ? "russia" : englishRegions.of(code)) : undefined);
+const localRegionName = code => optionalTerritoryMetadata.find(p=>p.code===code)?.name || regions.of(code);
 const normalize = (s) => s.toLocaleLowerCase("pl").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ł", "l");
 const key = (place) => place.category + ":" + place.id;
-const basePlaceName = (place) => place.category === "panstwo" && place.code === "RU" ? tr("rosja", "russia") : tr(place.name,
+const basePlaceName = (place) => place.id==='region:ES:529d0ae5ff6f' ? tr('Wyspy Kanaryskie','Canary Island') : place.category === "panstwo" && place.code === "RU" ? tr("rosja", "russia") : tr(place.name,
   (place.category === "panstwo" ? englishRegion(place.code) : place.original) || place.name);
 const displayPlaceName = (place) => {
   const name = basePlaceName(place);
@@ -90,6 +92,7 @@ function displayRegionName(place) {
 }
 const view = { x: 500, y: 252, zoom: 2 ** presetZoom(presets.countries) };
 const pointers = new Map();
+let mapTouchSequence = 0;
 let places = { kontynent: [], panstwo: [], miasto: [] };
 const continentsById = new Map();
 let marked = new Set();
@@ -243,7 +246,8 @@ function usesPlannedColour(row) {
 }
 
 function mapBorderColor(role) {
-  return layout[role+'_border_color'] || {birth:'#d5a522',residence:'#2682d9',important:'#26985c',capital:'#c33e4f'}[role];
+  const colour=layout[role+'_border_color'] || {birth:'#d5a522',residence:'#2682d9',important:'#26985c',capital:'#c33e4f'}[role];
+  return appearanceColour(role,colour);
 }
 
 function refreshMapColours() {
@@ -263,8 +267,8 @@ function refreshMapColours() {
 }
 
 function syncVisitColours() {
-  visitColor=layout.visited_color || defaultVisitColours.visited_color;
-  planColor=layout.planned_color || defaultVisitColours.planned_color;
+  visitColor=appearanceColour('visited',layout.visited_color || defaultVisitColours.visited_color);
+  planColor=appearanceColour('planned',layout.planned_color || defaultVisitColours.planned_color);
   document.documentElement.style.setProperty('--visited-colour',visitColor);
   document.documentElement.style.setProperty('--planned-colour',planColor);
   document.documentElement.style.setProperty('--visited-border-colour',visitPinColour());
@@ -310,6 +314,30 @@ function syncVisitedCountries() {
     : ["==", ["get", "kind"], "country"]);
   cityMap.setPaintProperty(countryFillLayer, "fill-color", (areaFocusActive() ? focusShowsCountries() : activePreset === "countries" || compactView) ? fill : "rgba(0,0,0,0)");
   cityMap.setPaintProperty(continentFillLayer, "fill-color", statusColor("kontynent", "id", "#fff"));
+  syncSealandOutline();
+}
+
+// Enlarge the actual platform silhouette at distant zooms, never its ownership geometry.
+function syncSealandOutline() {
+  if(!cityMap?.getSource('sealand-display'))return;
+  const place=optionalTerritoryMetadata.find(p=>p.key==='sealand'),id=place?.id;
+  const visible=id&&places.panstwo.some(p=>p.id===id)&&activePreset!=='continents'&&
+    (!areaFocusActive()||focusShowsCountries()||areaFocus.place?.id===id)&&
+    (!isSavedPreset()||savedRows.some(row=>row.id===id&&rowInSavedPreset(row)));
+  const features=[];
+  if(visible&&place.geometry) {
+    const polygons=place.geometry.type==='Polygon'?[place.geometry.coordinates]:place.geometry.coordinates;
+    const center=cityMap.project(place.position),points=polygons.flat(2).map(p=>cityMap.project(p));
+    const width=Math.max(...points.map(p=>p.x))-Math.min(...points.map(p=>p.x));
+    const height=Math.max(...points.map(p=>p.y))-Math.min(...points.map(p=>p.y));
+    const scale=Math.max(1,12/Math.max(width,height,.00001));
+    const coordinates=polygons.map(rings=>rings.map(ring=>ring.map(p=>{
+      const screen=cityMap.project(p);return cityMap.unproject([center.x+(screen.x-center.x)*scale,center.y+(screen.y-center.y)*scale]).toArray();
+    })));
+    features.push({type:'Feature',properties:{kind:'country',country_id:id},geometry:{type:'MultiPolygon',coordinates}});
+  }
+  cityMap.getSource('sealand-display').setData({type:'FeatureCollection',features});
+  cityMap.setPaintProperty('sealand-display-fill','fill-color',statusColor('panstwo','country_id','#fff'));
 }
 
 function syncCapitalOutlines() {
@@ -348,9 +376,11 @@ function loadRegions() {
   if (!basemapReady || !(["regions", "subregions"].includes(activePreset) || isSavedPreset() || focusShowsRegions() || focusShowsSubregions()) || regionData ||
     (!(isSavedPreset() && !areaFocusActive()) && !densityState()[activePreset === "subregions" ? "subregions" : "regions"] && !savedRows.some((row) => row.kategoria === "rejon") && search.value.trim().length < 2) ||
     (isSavedPreset() && !areaFocusActive() && !savedRows.some((row) => row.kategoria === "rejon" && rowInSavedPreset(row)))) return;
+  const profile=territoryRefreshGeneration;
   regionData = getRegionCatalogue().then((data) => {
+    if(profile!==territoryRefreshGeneration)return;
     for (const { properties: props } of data.features) {
-      const region = regions.of(props.country) || props.country;
+      const region = localRegionName(props.country) || props.country;
       adminRegions.set(props.id, { id: props.id, category: "rejon", name: props.name, region, country: props.country,
         level: props.level || "region", parent_id: props.parent_id,
         searchText: normalize(props.name + " " + props.alias + " " + region),
@@ -553,6 +583,7 @@ const pinZoom = {
 const pinLayers = [...Object.keys(pinZoom), visitedPinLayer, "area-capital-pins"];
 const geographyUrl = "/podklad.json";
 const worldOutlineRequests = new Map();
+let territoryProfilePending=false;
 let worldOutlineApplied;
 let fallbackOutlineApplied;
 
@@ -565,7 +596,8 @@ function currentWorldOutlineLevel() {
 }
 
 function worldOutlineKey(level=currentWorldOutlineLevel()) {
-  return level+(layout.hide_antarctica==='on'?':no-antarctica':'');
+  const territories=Object.keys(layout).filter(key=>key.startsWith('territory_')).sort().map(key=>key+'='+layout[key]).join(',');
+  return level+(layout.hide_antarctica==='on'?':no-antarctica':'')+(territories?':'+territories:'');
 }
 function visibleWorldOutlines(data) {
   if(layout.hide_antarctica!=='on')return data;
@@ -581,23 +613,54 @@ function worldPlaceVisible(place) {
 
 function syncWorldCameraBounds() {
   if (!cityMap || areaFocusActive()) return;
+  const wrapping=layout.horizontal_map_wrapping!=='off';
+  cityMap.setRenderWorldCopies(wrapping);
+  // The viewport must never span more than one world, even on wide screens.
+  const worldMinimum=wrapping?Math.max(mapZoomRange.min,Math.log2((cityMap.getCanvas().clientWidth+2)/512)):mapZoomRange.min;
+  cityMap.setMinZoom(worldMinimum);
   // MapLibre wraps both exact ±180° endpoints to the same x (a zero-width range).
-  if(layout.hide_antarctica==='on')cityMap.setMaxBounds([[-179.999999,-60],[179.999999,85.051129]]);
+  if(layout.hide_antarctica==='on'&&!wrapping)cityMap.setMaxBounds([[-179.999999,-60],[179.999999,85.051129]]);
   else if(cityMap.getMaxBounds())cityMap.setMaxBounds(null);
+  if(wrapping&&layout.hide_antarctica==='on') {
+    const south=mercatorY(-60),height=cityMap.getCanvas().clientHeight;
+    cityMap.setMinZoom(Math.max(worldMinimum,Math.log2(height/(512*south))));
+    constrainWrappedLatitude();
+  }
+  positionCustomPins();
+}
+function mercatorY(lat) {
+  return (1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2;
+}
+let constrainingWrappedLatitude=false;
+function constrainWrappedLatitude() {
+  if(constrainingWrappedLatitude||!cityMap||areaFocusActive()||layout.horizontal_map_wrapping==='off'||layout.hide_antarctica!=='on')return;
+  const center=cityMap.getCenter(),half=cityMap.getCanvas().clientHeight/(2*512*2**cityMap.getZoom());
+  const y=mercatorY(center.lat),clamped=Math.max(half,Math.min(mercatorY(-60)-half,y));
+  if(Math.abs(y-clamped)<1e-8)return;
+  constrainingWrappedLatitude=true;
+  try {cityMap.jumpTo({center:[center.lng,Math.atan(Math.sinh(Math.PI*(1-2*clamped)))*180/Math.PI]});}
+  finally {constrainingWrappedLatitude=false;}
+}
+function nearestWorldPosition(position) {
+  const [lon,lat]=position;
+  if(!cityMap?.getRenderWorldCopies())return position;
+  return [lon+360*Math.round((cityMap.getCenter().lng-lon)/360),lat];
 }
 
 function loadWorldOutlines(level) {
-  if (!worldOutlineRequests.has(level)) {
+  const cacheKey=worldOutlineKey(level).replace(':no-antarctica','');
+  if (!worldOutlineRequests.has(cacheKey)) {
     const urls = level === 'detail' ? ['/api/podklad?kind=country', '/kontynenty-obrysy.json']
       : level === 'simple' ? ['/panstwa-proste.json', '/kontynenty-proste.json']
         : ['/panstwa-lekkie.json', '/kontynenty-lekkie.json'];
-    worldOutlineRequests.set(level, Promise.all(urls.map((url) => request(url))).then(([countries, continents]) => ({countries, continents}))
-      .catch((error) => {worldOutlineRequests.delete(level);throw error;}));
+    worldOutlineRequests.set(cacheKey, Promise.all(urls.map((url) => request(url))).then(([countries, continents]) => ({countries, continents}))
+      .catch((error) => {worldOutlineRequests.delete(cacheKey);throw error;}));
   }
-  return worldOutlineRequests.get(level);
+  return worldOutlineRequests.get(cacheKey);
 }
 
-async function syncWorldOutlines() {
+async function syncWorldOutlines(force=false) {
+  if(territoryProfilePending&&!force)return;
   const level = currentWorldOutlineLevel(),key=worldOutlineKey(level);
   const needsMap = basemapReady && worldOutlineApplied !== key;
   const needsFallback = !hasInteractiveMap() && fallbackOutlineApplied !== key;
@@ -605,7 +668,7 @@ async function syncWorldOutlines() {
   try {
     const data = visibleWorldOutlines(await loadWorldOutlines(level));
     // A late response must not overwrite a newer zoom or checkbox choice.
-    if (key !== worldOutlineKey()) return;
+    if (key !== worldOutlineKey() || territoryProfilePending&&!force) return;
     if (basemapReady && worldOutlineApplied !== key) {
       cityMap.getSource('basemap').setData(data.countries);
       cityMap.getSource('continents').setData(data.continents);
@@ -619,7 +682,7 @@ async function syncWorldOutlines() {
       fallbackOutlineApplied = key;
       scheduleDraw();
     }
-  } catch (error) { console.error(error); }
+  } catch (error) { console.error(error);if(force)throw error; }
 }
 const mapColors = { river: "#93bed8", lake: "#dceef8", lakeBorder: "#9ac3db" };
 const retryMap = byId("retry-map");
@@ -879,7 +942,9 @@ function containsBounds(outer, inner) {
 
 function mapBounds(map = cityMap) {
   const bounds = map.getBounds();
-  return [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+  const west=bounds.getWest(),east=bounds.getEast();
+  const shift=360*Math.floor(((west+east)/2+180)/360);
+  return [west-shift, bounds.getSouth(), east-shift, bounds.getNorth()];
 }
 
 function visibleWorldBounds() {
@@ -1043,8 +1108,10 @@ function ensurePolishCities() {
 }
 
 async function loadMajorCities(dataRequest, capitalRequest) {
+  const profile=territoryRefreshGeneration;
   try {
     const [data, capitals] = await Promise.all([dataRequest, capitalRequest]);
+    if(profile!==territoryRefreshGeneration)return;
     for (const feature of data.features) {
       const place = cityFromFeature(feature);
       if (place) majorCities.set(place.id, place);
@@ -1072,9 +1139,12 @@ async function loadMajorCities(dataRequest, capitalRequest) {
     data.features.push(...extra);
     cityMap.getSource(capitalLayer).setData(capitals);
     cityMap.getSource("area-capital-points").setData(capitalPointData());
-    cityMap.addSource("major-settlements", { type: "geojson", data, maxzoom: 10, tolerance: 0 });
-    cityMap.addLayer({ id: majorCityLayer, type: "fill", source: "major-settlements",
-      paint: { "fill-color": "#ffffff", "fill-outline-color": "#797084" } }, "river-2");
+    if(cityMap.getSource('major-settlements'))cityMap.getSource('major-settlements').setData(data);
+    else {
+      cityMap.addSource("major-settlements", { type: "geojson", data, maxzoom: 10, tolerance: 0 });
+      cityMap.addLayer({ id: majorCityLayer, type: "fill", source: "major-settlements",
+        paint: { "fill-color": "#ffffff", "fill-outline-color": "#797084" } }, "river-2");
+    }
     syncPresetLayers();
     paintVisits();
     paintCityPins();
@@ -1359,7 +1429,7 @@ async function openCityMap() {
     maxZoom: mapZoomRange.max,
     zoomSnap: 0,
     maxTileCacheSize: 192,
-    renderWorldCopies: false,
+    renderWorldCopies: layout.horizontal_map_wrapping !== 'off',
     dragRotate: false,
     pitchWithRotate: false,
     attributionControl: false,
@@ -1393,10 +1463,14 @@ async function openCityMap() {
     },
   });
   cityMap.touchZoomRotate.disableRotation();
+  cityMap.touchPitch?.disable();
   registerThemedMap(cityMap);
   cityMap.boxZoom.disable();
   cityMap.doubleClickZoom.disable();
   cityMap.on("load", () => {
+    cityMap.addSource('sealand-display',{type:'geojson',data:emptyFeatures(),tolerance:0,maxzoom:24});
+    cityMap.addLayer({id:'sealand-display-fill',type:'fill',source:'sealand-display',paint:{'fill-color':'#fff'}});
+    cityMap.addLayer({id:'sealand-display-line',type:'line',source:'sealand-display',paint:{'line-color':'#8b8498','line-width':1}});
     cityMap.addSource(polishWaterSource, { type: "geojson", data: emptyFeatures(), maxzoom: 14, tolerance: 0.55 });
     cityMap.addLayer({ id: "polish-rivers", type: "line", source: polishWaterSource, minzoom: polishWaterZoom,
       filter: ["==", ["get", "kind"], "river"], paint: { "line-color": mapColors.river, "line-width": 1.1 } });
@@ -1450,8 +1524,12 @@ async function openCityMap() {
     paintCityPins();
     loadVisitedOutlines();
     loadMajorCities(majorData, capitalData);
-    cityContainer.classList.add("ready");
-    canvas.hidden = true;
+    // Reveal the final projection only after the correctly sized map paints.
+    cityMap.resize();
+    cityMap.once('render',()=>{
+      cityContainer.classList.add('ready');canvas.hidden=true;byId('map-loading').hidden=true;
+      positionCustomPins();updateMapScale();
+    });
     positionCustomPins();
     updateCityView(true);
     loadVisibleCities();
@@ -1460,6 +1538,7 @@ async function openCityMap() {
   });
   cityMap.on("webglcontextlost", () => {
     cityContainer.classList.remove("ready");
+    byId('map-loading').hidden=true;
     canvas.hidden = false;
     scheduleDraw();
     byId("map-hint").textContent = tr("Przywracanie interaktywnej mapy. Wyświetlam lokalny podkład.", "Restoring the interactive map. Showing the local basemap.");
@@ -1484,6 +1563,9 @@ async function openCityMap() {
     updateCityView(true);
   });
   cityMap.on("move", updateMapScale);
+  cityMap.on('move',constrainWrappedLatitude);
+  cityMap.on('zoom',syncSealandOutline);
+  cityMap.on('touchstart',event=>{if (event.originalEvent.touches.length > 1) ++mapTouchSequence;});
   cityMap.on("move", positionCustomPins);
 
   cityMap.on("moveend", () => {
@@ -1499,9 +1581,9 @@ async function openCityMap() {
     loadVisibleVillages();
     updateMapWater();
   });
-  const landLayers = [countryFillLayer, continentFillLayer];
+  const landLayers = ['sealand-display-fill',countryFillLayer, continentFillLayer];
   const landPlace = (features) => {
-    const countryId = features.find((feature) => feature.layer.id === countryFillLayer)?.properties.country_id;
+    const countryId = features.find((feature) => ['sealand-display-fill',countryFillLayer].includes(feature.layer.id))?.properties.country_id;
     const continentId = features.find((feature) => feature.layer.id === continentFillLayer)?.properties.id;
     if (continentId) return continentsById.get(continentId);
     return places.panstwo.find((place) => place.id === countryId);
@@ -1545,6 +1627,7 @@ async function openCityMap() {
   });
   cityMap.on("mouseout",()=>showHover(null));
   cityMap.on("click", (event) => {
+    if (event.originalEvent.target?.closest?.('.map-pin')) return;
     selectMapPlace(event.originalEvent, placeAt(event).place, event.lngLat.wrap().toArray());
   });
   bindMapPointerNavigation(cityMap.getCanvas(), (dx, dy) => cityMap.panBy([-dx, -dy], { duration: 0 }), () => {});
@@ -1552,7 +1635,8 @@ async function openCityMap() {
 }
 
 function size() {
-  return { w: canvas.clientWidth, h: canvas.clientHeight };
+  const stage=byId('map-stage');
+  return { w: stage.clientWidth, h: stage.clientHeight };
 }
 
 function scale() {
@@ -1570,6 +1654,11 @@ function world(x, y) {
   const { w, h } = size();
   const s = scale();
   return [(x - w / 2) / s + view.x, (y - h / 2) / s + view.y];
+}
+function fallbackPosition(x,y) {
+  let [px,py]=world(x,y);
+  if(layout.horizontal_map_wrapping!=='off'&&!areaFocusActive())px=((px%1000)+1000)%1000;
+  return cityPosition(px,py);
 }
 
 const scaleNumbers = Object.fromEntries(["pl", "en"].map((language) =>
@@ -1603,12 +1692,12 @@ function updateMapScale() {
   const usingCityMap = hasInteractiveMap();
   const pointAt = (x) => usingCityMap
     ? cityMap.unproject([x, stage.clientHeight / 2]).toArray()
-    : cityPosition(...world(x, stage.clientHeight / 2));
+    : fallbackPosition(x, stage.clientHeight / 2);
   updateDistanceScale(stage, pointAt, byId("scale-bar"), byId("scale-distance"));
 }
 
 function keepInBounds() {
-  view.x = Math.min(1000, Math.max(0, view.x));
+  view.x = layout.horizontal_map_wrapping!=='off'&&!areaFocusActive() ? ((view.x%1000)+1000)%1000 : Math.min(1000, Math.max(0, view.x));
   view.y = Math.min(520, Math.max(0, view.y));
   if (layout.hide_antarctica==='on' && !areaFocusActive() && scale()>0) {
     const bottom=project(0,-60)[1],half=size().h/(2*scale());
@@ -1663,6 +1752,11 @@ function draw() {
   ctx.scale(s, s);
   ctx.lineWidth = Math.min(1.15, 0.55 + 0.45 * s) / s;
   ctx.lineJoin = "round";
+  const wrapping=layout.horizontal_map_wrapping!=='off'&&!areaFocusActive();
+  const firstCopy=wrapping?Math.floor(world(0,0)[0]/1000)-1:0;
+  const lastCopy=wrapping?Math.ceil(world(w,0)[0]/1000):0;
+  for(let copy=firstCopy;copy<=lastCopy;copy++) {
+  ctx.save();ctx.translate(copy*1000,0);
   const continents = activePreset === "continents" && !areaFocusActive();
   const visited = isSavedPreset() && !areaFocusActive();
   if (!continents && visibility.seas) {
@@ -1698,6 +1792,8 @@ function draw() {
   drawAreaFocusOverlay();
   if(typeof drawPersonalFallback==='function')drawPersonalFallback(ctx,s);
   ctx.restore();
+  }
+  ctx.restore();
   positionCustomPins();
 
 }
@@ -1707,9 +1803,10 @@ function scheduleDraw() {
 }
 
 function findAt(x, y) {
-  const position=cityPosition(...world(x,y));
+  const position=fallbackPosition(x,y);
   if (!focusContains(position)) return focusNeighborAt(position);
-  const [px, py] = world(x, y);
+  let [px, py] = world(x, y);
+  if(layout.horizontal_map_wrapping!=='off'&&!areaFocusActive())px=((px%1000)+1000)%1000;
   ctx.save();
   ctx.resetTransform();
   const hit = (place) => worldPlaceVisible(place) && ctx.isPointInPath(place.path, px, py, "evenodd");
@@ -1720,7 +1817,7 @@ function findAt(x, y) {
 
 function showHover(place, x, y) {
   if (place && areaFocusActive() && Number.isFinite(x) && Number.isFinite(y)) {
-    const position = hasInteractiveMap() ? cityMap.unproject([x, y]).wrap().toArray() : cityPosition(...world(x, y));
+    const position = hasInteractiveMap() ? cityMap.unproject([x, y]).wrap().toArray() : fallbackPosition(x,y);
     if (!focusContains(position) && !place.focusNeighbor) place = null;
   }
   if (hovered !== place) {
@@ -1832,7 +1929,7 @@ function endPointer(event) {
   if (!dragged && event.type === "pointerup") {
     const position = coordinates(event);
     const place = ["continents", "countries", "regions"].includes(activePreset) || isSavedPreset() ? findAt(...position) : null;
-    selectMapPlace(event, place, cityPosition(...world(...position)));
+    selectMapPlace(event, place, fallbackPosition(...position));
   }
   if (!pointers.size) {
     canvas.classList.remove("dragging");
@@ -1847,8 +1944,11 @@ function mapQueryPoint(point) {
   // Plain {x, y} is treated as options by MapLibre, querying the entire viewport.
   return Array.isArray(point) ? point : [point.x, point.y];
 }
+function isTouchMapEvent(event) {
+  return event.pointerType === 'touch' || Boolean(event.sourceCapabilities?.firesTouchEvents) || /^touch/.test(event.type || '');
+}
 function selectMapPlace(event, place, position) {
-  if (event.button !== 0) return;
+  if ((event.button !== 0 && !isTouchMapEvent(event)) || /cancel$/.test(event.type || '')) return;
   if (placePinAt(event, position)) return;
   if (place?.focusNeighbor) { selectFocusArea(place); return; }
   if (focusDetailedActive()) {
@@ -1860,21 +1960,28 @@ function selectMapPlace(event, place, position) {
   else if (event.ctrlKey) { lastRightMapClick = undefined; planPlace(place); }
   else {
     const now = performance.now();
-    if (lastRightMapClick?.key === key(place) && now - lastRightMapClick.time < 500) {
+    if (!isTouchMapEvent(event) && lastRightMapClick?.key === key(place) && now - lastRightMapClick.time < 500) {
       lastRightMapClick = undefined;
       planPlace(place);
     } else {
-      lastRightMapClick = { key: key(place), time: now };
+      lastRightMapClick = isTouchMapEvent(event) ? undefined : { key: key(place), time: now };
       queuePlaceClick(place, () => openPlace(place));
     }
   }
 }
 
 // MapLibre handles left-button navigation itself; right dragging is navigation too.
-function bindMapPointerNavigation(element, pan, select, bothButtons = false) {
+function bindMapPointerNavigation(element, pan, select, bothButtons = false, nativeTouch = false) {
   let gesture;
+  const touches = new Set();
   element.addEventListener("contextmenu", (event) => event.preventDefault());
   element.addEventListener("pointerdown", (event) => {
+    if ((typeof nativeTouch === 'function' ? nativeTouch() : nativeTouch) && event.pointerType === 'touch') {
+      touches.add(event.pointerId);
+      if (touches.size > 1) { if (gesture) gesture.dragged = true; return; }
+      gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,dragged:false,touch:true,sequence:mapTouchSequence};
+      return;
+    }
     if (event.button !== 2 && !(bothButtons && event.button === 0)) return;
     gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, dragged: false };
     lastRightMapClick = event.button === 0 ? undefined : lastRightMapClick;
@@ -1884,6 +1991,7 @@ function bindMapPointerNavigation(element, pan, select, bothButtons = false) {
   element.addEventListener("pointermove", (event) => {
     if (!gesture || gesture.id !== event.pointerId) return;
     if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > 5) gesture.dragged = true;
+    if (gesture.touch) return; // Let MapLibre combine touch pan/pinch gestures.
     if (!gesture.dragged) return;
     lastRightMapClick = undefined;
     pan(event.clientX - gesture.x, event.clientY - gesture.y);
@@ -1891,12 +1999,14 @@ function bindMapPointerNavigation(element, pan, select, bothButtons = false) {
     showHover(null);
   });
   element.addEventListener("pointerup", (event) => {
+    touches.delete(event.pointerId);
     if (!gesture || gesture.id !== event.pointerId) return;
-    const click = !gesture.dragged && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 5;
+    const click = !gesture.dragged && (!gesture.touch || gesture.sequence === mapTouchSequence)
+      && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <= 5;
     gesture = undefined;
     if (click && bothButtons && event.button === 0) select(event);
   });
-  for (const name of ["pointercancel", "lostpointercapture"]) element.addEventListener(name, () => { gesture = undefined; });
+  for (const name of ["pointercancel", "lostpointercapture"]) element.addEventListener(name, event => { touches.delete(event.pointerId);gesture = undefined; });
 }
 function changePresetZoom(direction) {
   if (hasInteractiveMap()) {
@@ -1928,7 +2038,7 @@ function resetMapView() {
 new ResizeObserver(() => {
   if (byId("map-view").hidden) return;
   if (areaFocusActive() && cityMap) fitFocusedArea(true);
-  else cityMap?.resize();
+    else {cityMap?.resize();syncWorldCameraBounds();}
   updateControls();
   scheduleDraw();
 }).observe(byId("map-stage"));
@@ -2348,6 +2458,8 @@ function placePinAt(event, position) {
 
 function positionCustomPins() {
   if (workspace.hidden) return;
+  const pinParent = hasInteractiveMap() ? cityMap.getCanvasContainer() : byId('map-stage');
+  if (pinLayerElement.parentElement !== pinParent) pinParent.append(pinLayerElement);
   const draft = editedPin && !editedPin.saved;
   if (!draft) pinDraft.hidden = true;
   if (!pinMarkers.length && !draft) return;
@@ -2358,10 +2470,13 @@ function positionCustomPins() {
   for (const { pin, element } of markers) {
     const [lon, lat] = pin.position;
     let x, y;
-    if (interactive) ({ x, y } = cityMap.project(pin.position));
-    else [x, y] = screen(...project(lon, lat));
+    if (interactive) ({ x, y } = cityMap.project(nearestWorldPosition(pin.position)));
+    else {
+      const [px,py]=project(lon,lat),copy=layout.horizontal_map_wrapping!=='off'&&!areaFocusActive()?1000*Math.round((view.x-px)/1000):0;
+      [x,y]=screen(px+copy,py);
+    }
     element.hidden = (markingsHidden && element !== pinDraft) || !focusContains(pin.position) || (element !== pinDraft && !areaFocusActive() && isSavedPreset() && !rowInSavedPreset(pin)) || x < 0 || x > width || y < 0 || y > height;
-    if (!element.hidden) element.style.transform = `translate(${x - 13}px, ${y - 25}px)`;
+    if (!element.hidden) element.style.transform = `translate(${x - element.offsetWidth / 2}px, ${y - element.offsetHeight / 2 - 10.5}px)`;
   }
 }
 
@@ -2399,11 +2514,11 @@ function renderCustomPins(rows) {
         saveCustomPin({ usun: true }, editor);
       } else if (!placePinAt(event, pin.position)) openPinEditor(pin, true);
     };
-    element.addEventListener("click", (event) => { if (event.detail === 0) selectPin(event); });
+    element.addEventListener("click", (event) => { event.stopPropagation();if (event.detail === 0) selectPin(event); });
     bindMapPointerNavigation(element, (dx, dy) => {
       if (hasInteractiveMap()) cityMap.panBy([-dx, -dy], { duration: 0 });
       else { view.x -= dx / scale(); view.y -= dy / scale(); keepInBounds(); scheduleDraw(); }
-    }, selectPin, true);
+    }, selectPin, true, hasInteractiveMap);
     element.addEventListener("dblclick", (event) => event.stopPropagation());
     return { pin, element };
   });
@@ -2528,7 +2643,11 @@ function saveCustomPin(change, editor = editedPin) {
   });
 }
 
-addPinButton.addEventListener("click", () => { if (ready) setPinPlacement(!pinPlacement); });
+addPinButton.addEventListener("click", (event) => {
+  if (!ready) return;
+  setPinPlacement(!pinPlacement);
+  if (pinPlacement && event.detail === 0 && hasInteractiveMap()) cityMap.getCanvas().focus();
+});
 pinDraft.addEventListener("click", (event) => {
   if (event.shiftKey) closePinEditor(true, true);
   else pinName.focus({ preventScroll: true });
@@ -2712,6 +2831,9 @@ async function saveVisit(place, change) {
     });
     readMarked(rows);
     confirmed = true;
+    if (typeof announceAccessibility === 'function') announceAccessibility(change.odwiedzone
+      ? tr('Zapisano miejsce: ', 'Place saved: ') + place.name
+      : tr('Usunięto miejsce: ', 'Place removed: ') + place.name);
     if(personal)await savePersonalPlace(place,personal);
     visitUpdates?.postMessage("updated");
     showHover(null);
@@ -2900,7 +3022,8 @@ function syncCustomizeTheme() {
 byId('customize-dark-mode').addEventListener('click',()=>{
   if(!ready)return;
   saveLayout('dark_mode',layout.dark_mode==='on'?'off':'on');
-  applyTheme(layout.dark_mode==='on');
+  applyAppearance(layout);refreshMapColours();
+  document.dispatchEvent(new Event('atlas-appearance-change'));
   syncMainSettings();
 });
 document.addEventListener('atlas-theme-change',syncCustomizeTheme);
@@ -2986,6 +3109,7 @@ function showSection(id) {
     developerProgressState.loaded = false;
     renderMainSettings();
   }
+  document.dispatchEvent(new CustomEvent('atlas-section-change', { detail: { id } }));
 }
 for (const button of sections) {
   button.addEventListener("click", () => showSection(button.dataset.section));
@@ -3006,7 +3130,7 @@ function syncLanguageOptions() {
   }
   languageSelect.value = value;
 }
-let layout = { language: "en", sidebar: "auto", dark_mode: "on", online_details: "on", achievement_notifications: "on", editor_auto_close: "on", mixed_visits_planned_color: "off" };
+let layout = { language: "en", sidebar: "auto", dark_mode: "on", high_contrast: "off", colorblind_mode: "off", colorblind_type: "deuteranopia", online_details: "on", achievement_notifications: "on", editor_auto_close: "on", mixed_visits_planned_color: "off" };
 const renderDistanceInputs = new Map();
 for (const kind of ["regions", "subregions", "cities", "villages"]) {
   const input = document.createElement("input");
@@ -3139,6 +3263,7 @@ byId("toggle-marks").addEventListener("click", toggleMapMarkings);
 // Handle the view shortcut before MapLibre handles horizontal arrows as panning.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  if (event.target?.classList?.contains('maplibregl-canvas')) return;
   if (areaFocusActive()) return;
   if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || !canUseMapShortcuts(event)) return;
   const visibleTabs = tabs.filter((tab) => visibility[tab.dataset.preset]);
@@ -3292,6 +3417,7 @@ async function start() {
       request('/api/jezyki'),
     ]);
     registerLanguages(languages);
+    optionalTerritoryMetadata=data.optionalTerritories || [];
     placeReadings = readings;
     applyZoomRanges(settings);
     places.panstwo = data.panstwo.map(([id, name, path, x, y, code]) =>
@@ -3323,7 +3449,7 @@ async function start() {
     renderCustomPins(pins);
     ready = true;
     layout = { ...layout, ...settings.layout };
-    applyTheme(layout.dark_mode==='on');
+    applyAppearance(layout);
     syncVisitColours();
     mapSimpleInput.checked = layout.map_simple === 'on';
     savedOnline = Object.fromEntries(Object.keys(onlineLabels).map((key) => [key, layout[key] || "on"]));
@@ -3338,6 +3464,7 @@ async function start() {
     } catch (error) {
       console.error(error);
       cityContainer.hidden = true;
+      canvas.hidden=false;byId('map-loading').hidden=true;
       byId("map-hint").textContent = tr("WebGL jest niedostępny. Wyświetlam lokalny podkład państw.", "WebGL is unavailable. Showing the local country map.");
     }
     scheduleDraw();
@@ -3348,6 +3475,83 @@ async function start() {
 }
 
 // Main settings use the same controls and save handlers as the map and challenges.
+let territoryRefreshTimer;
+let territoryRefreshGeneration=0;
+let territoryRefreshController;
+function scheduleTerritoryRefresh() {
+  territoryProfilePending=true;
+  clearTimeout(territoryRefreshTimer);
+  territoryRefreshController?.abort();
+  const generation=++territoryRefreshGeneration;
+  territoryRefreshTimer=setTimeout(()=>refreshTerritoryProfile(generation),200);
+}
+async function refreshTerritoryProfile(generation) {
+  try {
+    await layoutQueue;
+    if(generation!==territoryRefreshGeneration)return;
+    const controller=territoryRefreshController=new AbortController(),options={signal:controller.signal};
+    const hasRegions=Boolean(cityMap?.getSource('admin-regions'));
+    const [data,rows,major,capitals,regionsData]=await Promise.all([
+      request('/mapa.json',options),request('/api/odwiedzone',options),request('/duze-miasta.json',options),request('/stolice.json',options),
+      hasRegions?request('/api/rejony?catalogue=1',options):null,
+    ]);
+    if(generation!==territoryRefreshGeneration)return;
+    const camera=cityMap&&{center:cityMap.getCenter().toArray(),zoom:cityMap.getZoom()};
+    const focused=areaFocus.place&&{...areaFocus.place},history=[...areaFocus.history];
+    applyTerritoryCatalogue(data);
+    worldOutlineRequests.clear();worldOutlineApplied=undefined;fallbackOutlineApplied=undefined;
+    regionViewportRequest?.abort();regionViewportKey=undefined;
+    worldCitiesView.pending?.controller.abort();worldCitiesView.bounds=undefined;
+    cityMap?.getSource(worldCitySource)?.setData(emptyFeatures());
+    adminRegions.clear();regionData=undefined;regionCatalogueRequest=undefined;
+    if(hasRegions) {
+      regionCatalogueRequest=Promise.resolve(regionsData);regionData=regionCatalogueRequest;
+      for(const {properties:p} of regionsData.features) {
+        if(compactCountries.has(p.country))continue;
+        const region=localRegionName(p.country)||p.country;
+        adminRegions.set(p.id,{id:p.id,category:'rejon',name:p.name,region,country:p.country,level:p.level||'region',parent_id:p.parent_id,
+          searchText:normalize(p.name+' '+p.alias+' '+region),getPosition:()=>[p.lon,p.lat]});
+      }
+      cityMap.getSource('admin-regions').setData(emptyFeatures());
+    }
+    readMarked(rows);
+    // Apply country geometry before city/region refreshes can request an old
+    // cached outline. This also updates the source while Settings is open.
+    await syncWorldOutlines(true);
+    if(basemapReady)await loadMajorCities(Promise.resolve(major),Promise.resolve(capitals));
+    if(generation!==territoryRefreshGeneration)return;
+    if(focused) {
+      let place=focused;
+      const lifted=optionalTerritoryMetadata.find(p=>p.regions.includes(focused.id)&&layout['territory_'+p.key]==='on');
+      if(lifted)place=places.panstwo.find(p=>p.id===lifted.id);
+      else if(focused.category==='panstwo') {
+        const metadata=optionalTerritoryMetadata.find(p=>p.id===focused.id);
+        place=places.panstwo.find(p=>p.id===(data.countryRedirects?.[focused.id]||focused.id))||places.panstwo.find(p=>p.code===metadata?.parent);
+      }
+      if(place){await selectFocusArea(place);areaFocus.history=history;}
+    }
+    if(camera&&cityMap)cityMap.jumpTo(camera);
+    territoryProfilePending=false;
+    cityMap?.triggerRepaint();
+    refreshPreset();updateSidebar();scheduleDraw();
+  }catch(error) {
+    if(error.name!=='AbortError'&&generation===territoryRefreshGeneration)
+      byId('main-settings-status').textContent=tr('Nie udało się odświeżyć granic. Spróbuj ponownie.','Could not refresh boundaries. Please try again.');
+  }finally {
+    if(generation===territoryRefreshGeneration)territoryProfilePending=false;
+  }
+}
+function applyTerritoryCatalogue(data) {
+  optionalTerritoryMetadata=data.optionalTerritories||[];
+  places.panstwo=data.panstwo.map(([id,name,path,x,y,code])=>({id,name,path:new Path2D(path),x,y,code,category:'panstwo',searchText:normalize([name,englishRegion(code)].filter(Boolean).join(' '))}));
+  places.miasto=data.miasto.map(([id,name,x,y,rank,code,country,original,capital])=>{
+    const region=/^[A-Z]{2}$/.test(code)?(code==='RU'?'rosja':localRegionName(code))||country:country;
+    return {id,name,original,x,y,rank,region,capital,country:code,category:'miasto',getPosition:()=>cityPosition(x,y),searchText:normalize([name,original,region,englishRegion(code)].filter(Boolean).join(' '))};
+  });
+  legacyCities.clear();capitalRecords.clear();capitalAliases.clear();capitalOutlines.clear();capitalOutlineNames.clear();majorCities.clear();
+  for(const place of places.miasto){legacyCities.set(place.id,place);const name=normalize(place.name);legacyCities.set(name,legacyCities.has(name)?null:place);
+    if(place.capital){capitalRecords.set(place.id,place);capitalAliases.set(normalize(place.original+' '+place.region),place.name);}}
+}
 let mainSettingsMirrors = [];
 const developerFillState = { preset: "countries", percentage: "10", status: "visited", arrivalFrom: null, arrivalUntil: null, stayMin: null, stayMax: null, allowRepeats: null, busy: false, result: null, error: false, refreshFailed: false };
 const developerProgressState = { loaded: false, loading: false, busy: false, achievementsUnlocked: false,
@@ -3611,6 +3815,7 @@ function scheduleSettingsCategory() {
 window.addEventListener("scroll", scheduleSettingsCategory, { passive: true });
 window.addEventListener("resize", scheduleSettingsCategory);
 function syncMainSettings() {
+  syncFooterVisibility();
   syncVisitColours();
   syncCustomizeTheme();
   for(const input of document.querySelectorAll('[data-layout-setting]')){
@@ -4310,6 +4515,8 @@ function addSettingDescription(row,description) {
 function describeSettings() {
   const descriptions=[
     ['Tryb ciemny','Dark mode','Zmienia kolory interfejsu i map na ciemne.','Uses dark colours for the interface and maps.'],
+    ['Wysoki kontrast','High contrast','Wzmacnia tekst, obrysy i przyciski w interfejsie oraz na mapach.','Strengthens text, outlines and controls throughout the app and maps.'],
+    ['Tryb dla osób z zaburzeniami widzenia barw','Colour vision support','Dopasowuje kolory oznaczeń do wybranego rodzaju widzenia barw.','Adapts marking colours to the selected type of colour vision.'],
     ['Ukryj Antarktydę','Hide Antarctica','Ukrywa kontynent i ogranicza przesuwanie mapy na południe.','Hides the continent and limits how far south you can pan.'],
     ['Uproszczone obrysy','Simplified outlines','Upraszcza obrysy mórz, aby mapa działała płynniej.','Uses simpler sea outlines to keep the map responsive.'],
     ['Ogranicz renderowanie sąsiednich miejsc','Limit rendering of neighboring places','W lupce i wyzwaniach ukrywa obrysy poza wybranym obszarem.','Hides outlines outside the selected area in focused maps and challenges.'],
@@ -4355,6 +4562,17 @@ function settingsToggle(section,key,pl,en,onChange=()=>{}) {
   text.textContent=tr(pl,en);input.type='checkbox';input.dataset.layoutSetting=key;input.checked=layout[key]!=='off';input.disabled=!ready;
   input.addEventListener('change',()=> {saveLayout(key,input.checked?'on':'off');onChange();});
   row.append(text,input);section.append(row);return input;
+}
+function settingsLayoutGroup(parent,pl,en) {
+  const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');
+  details.className='settings-layout-group';summary.textContent=tr(pl,en);details.append(summary,body);parent.append(details);return body;
+}
+function syncFooterVisibility() {
+  for(const [key,name] of [['footer_customize','footerCustomize'],['footer_legend','footerLegend'],['footer_shortcuts','footerShortcuts']])
+    document.documentElement.dataset[name]=layout[key]==='off'?'off':'on';
+  for(const [key,button,panel] of [['footer_legend','toggle-legend','legend-panel'],['footer_shortcuts','toggle-shortcuts','shortcuts-panel']]) {
+    if(layout[key]==='off') {byId(panel).hidden=true;byId(button).setAttribute('aria-expanded','false');}
+  }
 }
 function addBorderColour(section,row,role,pl,en) {
   const group=document.createElement('div');group.className='settings-border-row';
@@ -4562,7 +4780,22 @@ function renderMainSettings() {
       'Add custom languages in Import and export.');
     user.append(languageHint);
     const appearance=category('appearance','Wygląd','Appearance','','');
-    settingsToggle(appearance,'dark_mode','Tryb ciemny','Dark mode',()=>applyTheme(layout.dark_mode==='on'));
+    const updateAppearance=()=>{applyAppearance(layout);refreshMapColours();document.dispatchEvent(new Event('atlas-appearance-change'));};
+    settingsToggle(appearance,'dark_mode','Tryb ciemny','Dark mode',updateAppearance);
+    settingsToggle(appearance,'high_contrast','Wysoki kontrast','High contrast',updateAppearance);
+    const visionToggle=settingsToggle(appearance,'colorblind_mode','Tryb dla osób z zaburzeniami widzenia barw','Colour vision support',()=>{visionType.disabled=!visionToggle.checked || !ready;updateAppearance();});
+    const visionRow=document.createElement('label'),visionText=document.createElement('span'),visionType=document.createElement('select');
+    visionText.textContent=tr('Rodzaj widzenia barw','Colour vision type');
+    for(const [value,pl,en] of [
+      ['deuteranopia','Deuteranopia — zielony / czerwony','Deuteranopia — green / red'],
+      ['protanopia','Protanopia — czerwony / zielony','Protanopia — red / green'],
+      ['tritanopia','Tritanopia — niebieski / żółty','Tritanopia — blue / yellow'],
+      ['achromatopsia','Achromatopsja — skala szarości','Achromatopsia — greyscale'],
+    ])visionType.add(new Option(tr(pl,en),value));
+    visionType.value=layout.colorblind_type || 'deuteranopia';visionType.disabled=!visionToggle.checked || !ready;
+    visionType.id='settings-colorblind-type';visionType.addEventListener('change',()=>{saveLayout('colorblind_type',visionType.value);updateAppearance();});
+    visionRow.className='settings-vision-type';visionRow.append(visionText,visionType);appearance.append(visionRow);
+    addSettingDescription(visionRow,tr('Zmienia kolory odwiedzin, planów i wyróżnień. Twoje własne kolory wrócą po wyłączeniu trybu.','Changes visit, plan and highlight colours. Your custom colours return when this mode is switched off.'));
     const dateCard=category('user-date','Aktualna data','Current date','','');
     if(typeof renderBirthplaceSettings==='function')renderBirthplaceSettings(category('birthplace','Miejsce urodzenia','Birthplace','',''));
     renderSettingsUser(category('journal-user','Dostosuj dziennik','Customize journal','',''),dateCard);
@@ -4572,6 +4805,8 @@ function renderMainSettings() {
   mirror(notifications, achievementNotificationInput, () => tr("Powiadomienia o osiągnięciach", "Achievement notifications"),
     tr("Pokazuj zdobyte osiągnięcia w prawym górnym rogu.", "Show newly unlocked achievements in the top-right corner."));
   const optimization=category('optimization','Optymalizacja','Optimization','','');
+  const wrapping=settingsToggle(optimization,'horizontal_map_wrapping','Przewijanie mapy w poziomie','Horizontal Map Wrapping',()=>{syncWorldCameraBounds();keepInBounds();scheduleDraw();});
+  addSettingDescription(wrapping.closest('label'),tr('Pozwala płynnie przesuwać mapę przez lewą i prawą krawędź świata.','Lets you pan continuously across the left and right edges of the world map.'));
   settingsToggle(optimization,'hide_antarctica','Ukryj Antarktydę','Hide Antarctica',()=>{syncWorldOutlines();syncWorldCameraBounds();keepInBounds();scheduleDraw();});
   settingsToggle(optimization,'limit_neighbors','Ogranicz renderowanie sąsiednich miejsc','Limit rendering of neighboring places',()=>{
     if(basemapReady)syncAreaFocusLayers();scheduleDraw();document.dispatchEvent(new Event('atlas-context-change'));
@@ -4579,6 +4814,9 @@ function renderMainSettings() {
   mirror(optimization, mapSimpleInput, () => tr('Uproszczone obrysy lądów', 'Simplified land outlines'),
     tr('Upraszcza kontury państw i kontynentów, aby przyspieszyć mapę.', 'Simplifies country and continent outlines to speed up maps.'));
   const general = category("general", "Układ", "Layout", "", "");
+  const topPanel=settingsLayoutGroup(general,'Panel górny','Top panel');
+  const sidePanel=settingsLayoutGroup(general,'Panel boczny','Side panel');
+  const bottomPanel=settingsLayoutGroup(general,'Panel dolny','Bottom panel');
   const autoCloseLabel = document.createElement("label");
   const autoCloseText = document.createElement("span");
   autoCloseText.textContent = tr("Zamykaj edytor po kliknięciu mapy", "Close the editor when clicking the map");
@@ -4591,9 +4829,57 @@ function renderMainSettings() {
     updateEditorSaveLabels();
   });
   autoCloseLabel.append(autoCloseText, autoClose);
-  general.append(autoCloseLabel);
-  renderNavigationSettings(general);
+  sidePanel.append(autoCloseLabel);
+  renderNavigationSettings(topPanel);
+  for(const [key,pl,en] of [['footer_customize','Dostosuj','Customize'],['footer_legend','Legenda','Legend'],['footer_shortcuts','Skróty','Shortcuts']]) {
+    const input=settingsToggle(bottomPanel,key,pl,en,syncFooterVisibility);
+    addSettingDescription(input.closest('label'),tr('Pokazuje ten przycisk na dolnym pasku map.','Shows this button in map bottom toolbars.'));
+  }
   renderSmartSettings(category('smart','Inteligentne funkcje','Smart features','',''));
+  const territories=category('territories','Dodatkowe państwa i terytoria','Additional countries and territories',
+    'Wybierz obszary wyświetlane jako osobne państwa. Zmiana zachowuje zapisane wizyty.',
+    'Choose areas displayed as separate countries. Changing this preserves saved visits.');
+  for(const [pl,en,entries] of [
+    ['Obszary o ograniczonym uznaniu','Areas with limited recognition',[
+      ['kosovo','Kosowo','Kosovo'],['western_sahara','Sahara Zachodnia','Western Sahara'],['taiwan','Tajwan','Taiwan'],
+      ['somaliland','Somaliland','Somaliland']]],
+    ['Mikronacje','Micronations',[
+      ['sealand','Sealand','Sealand'],['liberland','Liberland','Liberland'],['seborga','Seborga','Seborga']]],
+    ['Regiony i terytoria','Regions and territories',[
+      ['bougainville','Bougainville','Bougainville'],['iraqi_kurdistan','Kurdystan (Iracki)','Iraqi Kurdistan'],
+      ['scotland','Szkocja','Scotland'],['greenland','Grenlandia','Greenland']]],
+  ]) {
+    const group=settingsLayoutGroup(territories,pl,en);
+    for(const [key,name,english] of entries) {
+      if(layout['territory_'+key]===undefined)layout['territory_'+key]=['kosovo','taiwan'].includes(key)?'on':'off';
+      const input=settingsToggle(group,'territory_'+key,name,english,scheduleTerritoryRefresh);
+      addSettingDescription(input.closest('label'),tr('Pokazuje ten obszar jako osobne państwo na mapie i w dzienniku.','Shows this area as a separate country on the map and in the journal.'));
+    }
+  }
+  const unions=settingsLayoutGroup(territories,'Warianty granic','Border variants');
+  for(const [key,pl,en,description,english] of [
+    ['united_cyprus','Zjednoczony Cypr','United Cyprus','Łączy Cypr i Cypr Północny.','Combines Cyprus and Northern Cyprus.'],
+    ['east_african_federation','Federacja Wschodnioafrykańska','East African Federation','Łączy Burundi, DR Konga, Kenię, Rwandę, Somalię, Sudan Południowy, Tanzanię i Ugandę.','Combines Burundi, DR Congo, Kenya, Rwanda, Somalia, South Sudan, Tanzania and Uganda.'],
+    ['united_romania','Zjednoczona Rumunia','United Romania','Łączy Rumunię i Mołdawię.','Combines Romania and Moldova.'],
+    ['united_ireland','Zjednoczona Irlandia','United Ireland','Pokazuje całą wyspę Irlandię jako jedno państwo.','Shows the whole island of Ireland as one country.'],
+  ]) {
+    const input=settingsToggle(unions,'territory_'+key,pl,en,scheduleTerritoryRefresh);
+    addSettingDescription(input.closest('label'),tr(description,english));
+  }
+  const variantSelect=(key,pl,en,options,description,english)=>{
+    const label=document.createElement('label'),text=document.createElement('span'),select=document.createElement('select');
+    text.textContent=tr(pl,en);label.append(text,select);
+    for(const [value,polish,eng] of options)select.add(new Option(tr(polish,eng),value));
+    select.value=layout[key]||options[0][0];select.disabled=!ready;
+    select.addEventListener('change',()=>{saveLayout(key,select.value);scheduleTerritoryRefresh();});
+    unions.append(label);addSettingDescription(label,tr(description,english));
+  };
+  variantSelect('territory_israel_palestine','Izrael i Palestyna','Israel and Palestine',[
+    ['separate','Izrael–Palestyna','Israel–Palestine'],['israel','Jednolity Izrael','Unified Israel'],['palestine','Jednolita Palestyna','Unified Palestine']],
+    'Wybierz osobne państwa albo wspólny obszar.','Choose separate countries or a single combined area.');
+  variantSelect('territory_expanded_japan','Rozszerzona Japonia','Expanded Japan',[
+    ['off','Wyłączona','Off'],['northern','Cztery Terytoria Północne','Four Northern Territories'],['all','Kuryle i południowy Sachalin','Kuril Islands and southern Sakhalin']],
+    'Dodaje wybrany obszar do Japonii na tej mapie.','Adds the selected area to Japan on this map.');
   const internet = category("internet", "Internet", "Internet", "Wyłącz te opcje, aby korzystać offline.", "Turn these options off to use the app offline.");
   const disableOnline = document.createElement("button");
   disableOnline.type = "button";
@@ -4613,7 +4899,7 @@ function renderMainSettings() {
     mirror(internet, input, () => tr(...onlineLabels[key]), description);
   }
   const layers = category("layers", "Warstwy mapy", "Map layers", "", "");
-  const views = category("views", "Panel boczny", "Sidebar", "", "");
+  const views = sidePanel;
   const deprecatedPresets = new Map([["regions", "regions"], ["subregions", "subregions"], ["cities", "cities"], ["settlements", "villages"]]);
   for (const [key, input] of visibilityInputs) {
     if (deprecatedPresets.has(key) || key === 'capitals') continue;

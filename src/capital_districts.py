@@ -73,6 +73,14 @@ def capital_districts(identifier, allow_online):
     key = area['country'] + ':' + normalized(area['name'])
     if key in bundled:
         return bundled[key]
+    # Display profiles may change the country code, not the bundled district IDs.
+    from .focus_map import local_features
+    original=json.loads(gzip.decompress(atlas.static_bytes('stolice.json.gz')))['features']
+    capital=next((f['properties'] for f in original if identifier in
+        (f['properties'].get('division_id'),f['properties'].get('legacy_id'),'overture:'+f['properties']['division_id'])),None)
+    if capital:
+        key=capital['country']+':'+normalized(capital['name'])
+        if key in bundled:return bundled[key]
     cache = atlas.USER_DATA / 'cache' / 'capital-districts' / (hashlib.sha256(identifier.encode()).hexdigest()+'.json')
     if cache.exists():
         try:

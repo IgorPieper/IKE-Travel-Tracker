@@ -37,7 +37,7 @@ test('mountain symbols switch to the visited triangle when a summit is reached',
 
 test('mountain images use gold, blue and red plus the shared visited shade',()=>{
   const images=new Map();
-  const c=vm.createContext({isCityChallenge:()=>false,isPoints:()=>false,pointChallenges:{},mountainVisitImageColour:undefined,visitColor:'#b695e5',mountainMarkerImage:colour=>colour,
+  const c=vm.createContext({isCityChallenge:()=>false,isPoints:()=>false,pointChallenges:{},mountainVisitImageColour:undefined,mountainPaletteSignature:undefined,document:{documentElement:{dataset:{}}},themeMapColour:value=>value,visitColor:'#b695e5',mountainMarkerImage:colour=>colour,
     map:{hasImage:id=>images.has(id),addImage:(id,image)=>images.set(id,image),updateImage:(id,image)=>images.set(id,image)}});
   vm.runInContext(block('  const mountainCategories =','  const cyprusCountryIds =')+block('  function syncMountainImages()', '  function updateMapState()'),c);
   c.syncMountainImages();

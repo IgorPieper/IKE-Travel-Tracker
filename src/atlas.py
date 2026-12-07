@@ -28,20 +28,21 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import build_opener, Request
 from .branding import APP_NAME, APP_VERSION
+from .runtime_paths import package_family_name, user_data_path, initialize_store_config
 from .http_assets import accepts_gzip, send_asset, basemap_layer
 from .geometry_codec import decode_geometry
 from .language_packs import read_packs, store_pack, remove_pack, remove_all_packs
-from . import custom_maps, journal_tags, personal_places
+from . import custom_maps, journal_tags, personal_places, optional_territories
 from .photos import gallery_tag_catalog, remove_gallery_tag, remove_all_photos
 from .photos import photo_refs, encoded_refs, photo_path, photo_thumbnail, store_photo, archive_photos, gallery, update_gallery
 
 ROOT = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
-INSTANCE_KEY = hashlib.sha256(os.fsencode(str(ROOT).casefold())).hexdigest()
-USER_DATA = ROOT / "data" / "user"
+USER_DATA, STORE_MODE = user_data_path(ROOT, package_family_name())
+INSTANCE_KEY = hashlib.sha256(os.fsencode(str(USER_DATA if STORE_MODE else ROOT).casefold())).hexdigest()
 MAP_DATA = ROOT / "data" / "maps"
 CSV = USER_DATA / "odwiedzone.csv"
 SETTINGS = USER_DATA / "ustawienia.csv"
-ACHIEVEMENTS = ROOT / "config" / "osiagniecia.csv"
+ACHIEVEMENTS = (USER_DATA if STORE_MODE else ROOT) / "config" / "osiagniecia.csv"
 SETTLEMENTS = MAP_DATA / "miejscowosci.sqlite3"
 WORLD_CITIES = MAP_DATA / "miasta-swiat.sqlite3"
 HYDROGRAPHY = MAP_DATA / "hydrografia.sqlite3"
@@ -77,7 +78,18 @@ LAYOUT_VALUES = {"language": ("pl", "en"), "sidebar": ("auto", "open", "closed")
 DEFAULT_LAYOUT["current_date"] = ""
 DEFAULT_LAYOUT["date_auto_update"] = "on"
 DEFAULT_LAYOUT['dark_mode'] = 'on'
+for _territory in optional_territories.KEYS:
+    DEFAULT_LAYOUT['territory_'+_territory]=optional_territories.defaults()['territory_'+_territory]
+    LAYOUT_VALUES['territory_'+_territory]=('off','on')
+DEFAULT_LAYOUT.update(optional_territories.defaults())
+LAYOUT_VALUES['territory_israel_palestine']=('separate','israel','palestine')
+LAYOUT_VALUES['territory_expanded_japan']=('off','northern','all')
 LAYOUT_VALUES['dark_mode'] = ('off','on')
+for key in ('high_contrast', 'colorblind_mode'):
+    DEFAULT_LAYOUT[key] = 'off'
+    LAYOUT_VALUES[key] = ('off', 'on')
+DEFAULT_LAYOUT['colorblind_type'] = 'deuteranopia'
+LAYOUT_VALUES['colorblind_type'] = ('deuteranopia', 'protanopia', 'tritanopia', 'achromatopsia')
 DEFAULT_LAYOUT['mixed_visits_planned_color'] = 'off'
 LAYOUT_VALUES['mixed_visits_planned_color'] = ('off', 'on')
 for key,color in [('visited_color','#b695e5'),('planned_color','#f5c689')]:
@@ -95,6 +107,9 @@ for feature in ('smart_planned', 'birthplace_border', 'residence_borders', 'impo
 for feature in ('sidebar_link_apps', 'sidebar_link_feedback', 'sidebar_link_support'):
     DEFAULT_LAYOUT[feature] = 'on'
     LAYOUT_VALUES[feature] = ('off', 'on')
+for feature in ('footer_customize','footer_legend','footer_shortcuts'):
+    DEFAULT_LAYOUT[feature]='on'
+    LAYOUT_VALUES[feature]=('off','on')
 DEFAULT_LAYOUT['smart_tag_rules'] = '[]'
 LAYOUT_VALUES['smart_tag_rules'] = ()
 LAYOUT_VALUES["current_date"] = ()
@@ -121,6 +136,8 @@ DEFAULT_LAYOUT['seas_simple'] = 'on'
 LAYOUT_VALUES['seas_simple'] = ('off', 'on')
 DEFAULT_LAYOUT['hide_antarctica']='off'
 LAYOUT_VALUES['hide_antarctica']=('off','on')
+DEFAULT_LAYOUT['horizontal_map_wrapping']='on'
+LAYOUT_VALUES['horizontal_map_wrapping']=('off','on')
 DEFAULT_LAYOUT['limit_neighbors']='off'
 LAYOUT_VALUES['limit_neighbors']=('off','on')
 DEFAULT_LAYOUT['map_simple'] = 'off'
@@ -164,6 +181,7 @@ ASSETS = {
     "/nawigacja.js": ("web/js/nawigacja.js", "text/javascript; charset=utf-8"),
     "/galeria.js": ("web/js/galeria.js", "text/javascript; charset=utf-8"),
     "/wyzwania.js": ("web/js/wyzwania.js", "text/javascript; charset=utf-8"),
+    "/dostepnosc.js": ("web/js/dostepnosc.js", "text/javascript; charset=utf-8"),
     "/dziennik.js": ("web/js/dziennik.js", "text/javascript; charset=utf-8"),
     "/parki-wyzwanie.json": ("data/challenges/parki-wyzwanie.json.gz", "application/geo+json"),
     "/atrakcje-parkow.json": ("data/challenges/atrakcje-parkow.json", "application/json"),
@@ -220,6 +238,7 @@ for _z in range(_relief['maxzoom']+1):
         for _y in range(2**_z):
             _tile=f'{_z}-{_x}-{_y}.webp'
             ASSETS['/mountain-relief-'+_tile]=('data/challenges/mountain-relief/'+(_tile if _tile in _relief_tiles else 'empty.webp'),'image/webp')
+ASSETS['/optional-territories.json']=('data/maps/optional-territories.json.gz','application/geo+json')
 ASSET_FILES = {Path(filename).name: ROOT / filename for filename, _ in ASSETS.values()}
 
 
@@ -293,7 +312,8 @@ def read_settlements(params, world=False):
                              "geometry": decode_geometry(geometry)})
             if not world:
                 features.append(village_marker(props, west, east, south, north))
-        return {"type": "FeatureCollection", "features": features}
+        data={"type": "FeatureCollection", "features": features}
+        return optional_territories.place_features(data) if world else data
 
 
 def village_marker(props, west, east, south, north):
@@ -499,10 +519,11 @@ def journal_model(rows, server, language="en", title="", user_name="", include_p
     """Match journal ordering and trip membership, including separate repeat visits."""
     from .journal_export import day_label, WORDS
     names = json.loads(static_bytes("journal-locales.json"))[language]
+    names.update(optional_territories.country_names(language))
     readings = json.loads(gzip.decompress(static_bytes("odczyt-nazw.json.gz")))
     country_codes = {id: code for code, id in server.country_codes.items()}
     continents = {item["id"]: item for item in json.loads(static_bytes("kontynenty.json"))}
-    visited_countries = {row["id"] for row in rows if row["kategoria"] == "panstwo" and row.get("tryb") not in ("plan", SKIP_LINKED)}
+    visited_countries = {optional_territories.row_country(row,row["id"],split=False) for row in rows if row["kategoria"] == "panstwo" and row.get("tryb") not in ("plan", SKIP_LINKED)}
     visits = {}
     all_visits = diary_visits(rows, include_planned=True)
     for key, row in diary_visits(rows, include_planned=include_planned).items():
@@ -514,10 +535,12 @@ def journal_model(rows, server, language="en", title="", user_name="", include_p
             country_id = row["id"]
         elif category == "rejon" and not country_id:
             country_id = server.places.get((category, row["id"]), {}).get("panstwo_id")
+        country_id=optional_territories.row_country(row,country_id,split=category!='panstwo')
         if country_id in server.countries and row.get("tryb") != "plan":
             visited_countries.add(country_id)
         code = country_codes.get(country_id, "")
         name = row.get("nazwa") or server.places.get((category, row["id"]), {}).get("nazwa") or row["id"]
+        name = optional_territories.place_name(row['id'],language) or name
         if category == "panstwo":
             name = names.get(code, name)
         elif category == "kontynent" and row["id"] in continents:
@@ -1082,7 +1105,7 @@ def write_settings(ranges, visibility, layout):
 @lru_cache(maxsize=1)
 def country_shapes():
     shapes = []
-    for feature in json.loads(gzip.decompress(static_bytes("podklad.json.gz")))["features"]:
+    for feature in optional_territories.geography_file('podklad.json.gz')["features"]:
         country_id = feature["properties"].get("country_id")
         if not country_id:
             continue
@@ -1128,7 +1151,7 @@ def city_country_id(row, server, code=""):
             code = "PL"
         country_id = server.country_codes.get(code)
     if country_id and country_id != server.country_codes.get("RU"):
-        return country_id
+        return optional_territories.row_country(row,country_id)
     try:
         lon, lat = float(row["lon"]), float(row["lat"])
     except (KeyError, ValueError, TypeError):
@@ -1140,7 +1163,7 @@ def city_country_id(row, server, code=""):
         ukraine = server.country_codes.get("UA")
         if country_at(lon, lat) == ukraine:
             return ukraine
-    return country_id
+    return optional_territories.row_country(row,country_id)
 
 
 def most_countries_in_trip(rows, server):
@@ -1165,6 +1188,7 @@ def most_countries_in_trip(rows, server):
                 country = visit.get("panstwo_id") or server.places.get((category, visit["id"]), {}).get("panstwo_id")
             else:
                 continue
+            country=optional_territories.row_country(visit,country,split=category!='panstwo')
             if country in server.countries and country != antarctica:
                 countries.add(country)
         maximum = max(maximum, len(countries))
@@ -1190,10 +1214,12 @@ def city_region_id(row, server, country_id):
         lon, lat = float(row["lon"]), float(row["lat"])
     except (KeyError, ValueError, TypeError):
         return None
-    return region_at(lon, lat, server.region_shapes.get(country_id, ()))
+    return region_at(lon, lat, [shape for id in optional_territories.related_country_ids(country_id) for shape in server.region_shapes.get(id, ())])
 
 
 def visit_continent(row, country_id, server):
+    optional=optional_territories.by_id().get(row['id']) if row['kategoria']=='panstwo' else None
+    if optional:return optional['continent']
     continent = server.continents_by_country.get(country_id)
     territories = server.continent_territories.get(country_id)
     if not territories or row["kategoria"] == "panstwo":
@@ -1237,13 +1263,15 @@ def add_linked_visits(rows, server, renew_from=None):
         else:
             country_id = city_country_id(row, server)
 
+        country_id=optional_territories.row_country(row,country_id,split=category!='panstwo')
+
         continent_id = visit_continent(row, country_id, server)
         continent_key = ("kontynent", continent_id)
         if continent_id:
             link(continent_key, server.places[continent_key], renew)
 
-        if category != "panstwo" and country_id in server.countries:
-            row["panstwo_id"] = country_id
+        if (category != "panstwo" or country_id != row['id']) and country_id in server.countries:
+            if category != 'panstwo':row["panstwo_id"] = country_id
             key = ("panstwo", country_id)
             link(key, server.countries[country_id], renew)
         if category == "miasto":
@@ -1252,7 +1280,7 @@ def add_linked_visits(rows, server, renew_from=None):
                 link(key, server.places[key], renew)
             try:
                 lon, lat = float(row["lon"]), float(row["lat"])
-                subregion = region_at(lon, lat, getattr(server, "subregion_shapes", {}).get(country_id, ()))
+                subregion = region_at(lon, lat, [shape for id in optional_territories.related_country_ids(country_id) for shape in getattr(server, "subregion_shapes", {}).get(id, ())])
                 if subregion is None:
                     from .admin_boundaries import subregion_at
                     subregion = subregion_at(lon, lat, country_id)
@@ -1282,7 +1310,8 @@ def developer_candidates(server, preset):
         return cache[preset]
     if preset in ("continents", "countries", "regions", "subregions"):
         category = {"continents": "kontynent", "countries": "panstwo", "regions": "rejon", "subregions": "rejon"}[preset]
-        result = [place.copy() for (kind, _), place in server.places.items() if kind == category]
+        result = [place.copy() for (kind, _), place in server.places.items() if kind == category
+                  and (category!='panstwo' or optional_territories.visible(place['id']))]
         if preset in ("regions", "subregions"):
             subregions = getattr(server, "subregion_ids", set())
             result = [place for place in result if (place["id"] in subregions) == (preset == "subregions")]
@@ -1373,7 +1402,7 @@ class AtlasServer(ThreadingHTTPServer):
 
     def linked_visits(self):
         stat = CSV.stat() if CSV.exists() else None
-        version = (str(CSV), stat.st_mtime_ns, stat.st_size, stat.st_ino) if stat else None
+        version = (str(CSV), stat.st_mtime_ns, stat.st_size, stat.st_ino, optional_territories.signature()) if stat else None
         if not hasattr(self, '_linked_version') or self._linked_version != version:
             self._linked_rows = add_linked_visits(read_visits(), self)
             self._linked_version = version
@@ -1418,6 +1447,7 @@ class App(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def send_visits(self, rows):
+        rows=optional_territories.display_rows(rows,self.server)
         visits = [{**row, "kolejne_wizyty": additional_visits(row)} for row in rows if row["kategoria"] in MAP_CATEGORIES
                   and row.get("tryb") != SKIP_LINKED]
         for row in visits:
@@ -1441,6 +1471,7 @@ class App(BaseHTTPRequestHandler):
         self.send_data(json.dumps(result, ensure_ascii=False).encode(), 'application/json')
 
     def send_diary(self, rows):
+        rows=optional_territories.display_rows(rows,self.server,diary=True)
         visits = {key: row.copy() for key, row in diary_visits(rows, include_planned=True).items()}
         tags = journal_tags.read_tags(USER_DATA, journal_entry_keys(rows))
         for key, row in visits.items():
@@ -1541,6 +1572,9 @@ class App(BaseHTTPRequestHandler):
                 if kind not in ('country', 'water'):
                     self.send_error(400)
                     return
+                if kind=='country':
+                    self.send_data(json.dumps(optional_territories.geography_file('podklad.json.gz'),ensure_ascii=False,separators=(',',':')).encode(),'application/geo+json')
+                    return
                 path = ASSET_FILES['podklad.json.gz']
                 stat = path.stat()
                 encoded = accepts_gzip(self.headers.get('Accept-Encoding', ''))
@@ -1553,16 +1587,21 @@ class App(BaseHTTPRequestHandler):
                 return
             if parsed.path == "/api/rejony":
                 params = parse_qs(parsed.query, keep_blank_values=True)
+                profile=optional_territories.signature()
+                if getattr(self.server,'_territory_index_key',None)!=profile:
+                    self.server._territory_boundary_index=optional_territories.region_index(self.server.admin_boundary_index)
+                    self.server._territory_index_key=profile
+                boundary_index=self.server._territory_boundary_index
                 if params.get("catalogue") == ["1"]:
                     data = {"type": "FeatureCollection", "features": [
                         {"type": "Feature", "properties": f["properties"], "geometry": None}
-                        for f, _ in self.server.admin_boundary_index
+                        for f, _ in boundary_index
                         if (not params.get('country', [''])[0] or f['properties']['country'] == params['country'][0])
                         and (not params.get('levels', [''])[0] or f['properties'].get('level', 'region') in params['levels'][0].split(','))]}
                 else:
                     from .admin_boundaries import viewport_features, hydrate_features
                     try:
-                        data = hydrate_features(viewport_features(self.server.admin_boundary_index, params))
+                        data = hydrate_features(viewport_features(boundary_index, params))
                     except ValueError:
                         self.send_error(400)
                         return
@@ -1731,6 +1770,13 @@ class App(BaseHTTPRequestHandler):
                 self.send_data(path.read_bytes(), "text/plain; charset=utf-8")
             elif parsed.path in ASSETS:
                 filename, media_type = ASSETS[parsed.path]
+                if Path(filename).name in ('mapa.json','podklad.json.gz','panstwa-lekkie.json.gz','panstwa-proste.json.gz'):
+                    self.send_data(json.dumps(optional_territories.geography_file(Path(filename).name),ensure_ascii=False,separators=(',',':')).encode(),media_type)
+                    return
+                if Path(filename).name in ('stolice.json.gz','duze-miasta.json.gz'):
+                    data=optional_territories.place_features(json.loads(gzip.decompress(static_bytes(Path(filename).name))))
+                    self.send_data(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode(),media_type)
+                    return
                 send_asset(self, ROOT / filename, media_type)
             else:
                 self.send_error(404)
@@ -2013,6 +2059,8 @@ class App(BaseHTTPRequestHandler):
                     if updated.get('date_auto_update') == 'on':
                         layout['current_date'] = date.today().isoformat()
                 write_settings(ranges, visibility, layout)
+                if any(key.startswith('territory_') for key in change.get('layout',{})):
+                    optional_territories.invalidate(self.server)
                 self.send_settings(ranges, visibility, layout)
                 return
             category, place_id = change["kategoria"], change["id"]
@@ -2107,7 +2155,9 @@ class App(BaseHTTPRequestHandler):
 
 def run_atlas(instance_file):
     USER_DATA.mkdir(parents=True, exist_ok=True)
-    records = json.loads(static_bytes("mapa.json"))
+    if STORE_MODE:
+        initialize_store_config(ROOT, USER_DATA)
+    records = optional_territories.all_records()
     polish_cities = json.loads(gzip.decompress(static_bytes("miasta-polska.json.gz")))["features"]
     major_cities = json.loads(gzip.decompress(static_bytes("duze-miasta.json.gz")))["features"]
     from .focus_map import administrative_features
@@ -2149,7 +2199,8 @@ def run_atlas(instance_file):
             for code, west, south, east, north in continent.get("territories", []):
                 country_id = server.country_codes[code]
                 server.continent_territories.setdefault(country_id, []).append((west, south, east, north, id))
-        server.continents_by_country = {item[0]: country_continents[item[5] or item[0]] for item in records["panstwo"]}
+        optional_continents={p['id']:p['continent'] for p in optional_territories.metadata()}
+        server.continents_by_country = {item[0]: optional_continents.get(item[0]) or country_continents[item[5] or item[0]] for item in records["panstwo"]}
         server.city_codes = {item[0]: item[5] for item in records["miasto"] if item[5]}
         server.static_cities = {feature["properties"]["division_id"]: feature for feature in polish_cities}
         for feature in major_cities:
@@ -2285,8 +2336,9 @@ def launch():
         main()
     except Exception:
         details = traceback.format_exc()
-        log_path = ROOT / "blad-uruchamiania.log"
+        log_path = (USER_DATA if STORE_MODE else ROOT) / "blad-uruchamiania.log"
         try:
+            log_path.parent.mkdir(parents=True, exist_ok=True)
             log_path.write_text(details, encoding="utf-8")
             message = f"Nie udało się uruchomić aplikacji. Szczegóły zapisano w pliku:\n{log_path}"
         except OSError:

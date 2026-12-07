@@ -63,3 +63,20 @@ test('pin overlays allow both buttons to drag but only left clicks select',()=>{
  l.pointerdown(event(0));l.pointerup(event(0));assert.equal(moved,1);assert.equal(selected,1);
  l.pointerdown(event(2));l.pointerup(event(2));assert.equal(selected,1);
 });
+
+test('touch taps keep visited status and never act as a mouse double-click or cancelled touch',()=>{
+ const {c,calls,place}=setup();
+ const touch={type:'click',button:0,sourceCapabilities:{firesTouchEvents:true}};
+ c.selectMapPlace(touch,place,[0,0]);c.selectMapPlace(touch,place,[0,0]);
+ assert.deepEqual(calls,['tool','visit','tool','visit']);
+ c.selectMapPlace({type:'touchcancel',pointerType:'touch'},place,[0,0]);assert.equal(calls.length,4);
+});
+test('touch over pin lets native pan and pinch handle movement without selecting or double panning',()=>{
+ const {c,listeners:l,el,event}=setup();c.mapTouchSequence=0;let selected=0,moved=0;
+ c.bindMapPointerNavigation(el,()=>moved++,()=>selected++,true,true);
+ const t=(x=0)=>({...event(0,x),pointerType:'touch'});
+ l.pointerdown(t());l.pointermove(t(30));l.pointerup(t(30));assert.equal(moved,0);assert.equal(selected,0);
+ l.pointerdown(t());l.pointerup(t());assert.equal(selected,1);
+ l.pointerdown(t());c.mapTouchSequence++;l.pointerup(t());assert.equal(selected,1,'a second finger outside the marker cancels the tap');
+ l.pointerdown(t());l.pointercancel(t());l.pointerup(t());assert.equal(selected,1);
+});
