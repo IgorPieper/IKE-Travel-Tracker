@@ -17,10 +17,15 @@ function refreshPersonalPlaces(){
 function ensurePersonalPlaces(){return personalPlaceState.loaded?Promise.resolve():personalPlaceState.pending || refreshPersonalPlaces();}
 function personalValues(prefix){return personalPlaceState.editors.get(prefix)?.read();}
 function mountPersonalEditor(prefix,place){
+  if(prefix==='place'&&byId('place-rating-block'))byId('place-fields').append(byId('place-rating-block'));
   byId(prefix+'-personal')?.remove();const state=personalPlaceState.data,record=state.places[personalPlaceKey(place)];
   const section=document.createElement('details');section.id=prefix+'-personal';section.className='personal-options';
   const summary=document.createElement('summary');summary.textContent=tr('Funkcje dodatkowe','Additional functions');section.append(summary);
   function toggle(pl,en){const label=document.createElement('label');label.className='personal-toggle';const input=document.createElement('input');input.type='checkbox';const text=document.createElement('span');text.textContent=tr(pl,en);label.append(input,text);section.append(label);return {label,input};}
+  const frequent=toggle('Miejsce często odwiedzane','Frequently visited place');frequent.input.id=prefix+'-frequent';
+  frequent.input.checked=(prefix==='pin'?editedPin?.pin:savedPlaces.get(personalPlaceKey(place)))?.frequent==='1';
+  frequent.label.title=tr('Bez daty pozostaje tylko na mapie. Data przyjazdu dodaje wizytę do dziennika.','Without an arrival date it stays on the map only. An arrival date adds a journal entry.');
+  frequent.input.addEventListener('change',updateEditorSaveLabels);
   const birth=toggle('Miejsce urodzenia','Birthplace');birth.label.hidden=Boolean(state.birth);birth.input.checked=false;
   const controls={};
   for(const [role,pl,en] of [['residence','Miejsce zamieszkania','Residence'],['important','Ważne miejsce','Important place']]){
@@ -44,6 +49,13 @@ function mountPersonalEditor(prefix,place){
   const read=()=>({birth:birth.input.checked,residence:{enabled:controls.residence.input.checked,from:controls.residence.from.value,to:controls.residence.to.value},
     important:{enabled:controls.important.input.checked,from:controls.important.from.value,to:controls.important.to.value,reason:controls.important.reason.value}});
   personalPlaceState.editors.set(prefix,{read});
+  if(prefix==='place')syncRatingPlacement();
+}
+function syncRatingPlacement(){
+  const block=byId('place-rating-block');if(!block)return;
+  block.hidden=layout.visit_rating==='hidden';
+  if(layout.visit_rating==='outside')byId('place-fields').insertBefore(block,byId('place-note').previousElementSibling);
+  else (byId('place-personal')||byId('place-fields')).append(block);
 }
 async function savePersonalPlace(place,values){
   if(!values)return;
@@ -51,13 +63,13 @@ async function savePersonalPlace(place,values){
   personalPlaceState.data=await request('/api/osobiste',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',category:place.category || place.kategoria,id:place.id,values})});
   personalPlaceState.loaded=true;personalPlaceState.revision++;personalPlacesChanged();visitUpdates?.postMessage('personal');
 }
-function personalRoleVisible(role){return layout[{birth:'birthplace_border',residence:'residence_borders',important:'important_borders'}[role]]!=='off';}
+function personalRoleVisible(role){return role!=='lodging'&&layout[{birth:'birthplace_border',residence:'residence_borders',important:'important_borders'}[role]]!=='off';}
 function syncPersonalBorders(){
   if(!cityMap?.getStyle() || !basemapReady)return;
   const source='personal-place-borders';
   if(!cityMap.getSource(source)){
     cityMap.addSource(source,{type:'geojson',data:personalPlaceState.data.features,maxzoom:14,tolerance:.4});
-    for(const [role,color] of [['birth','#d5a522'],['residence','#2682d9'],['important','#26985c']])for(const past of [false,true]){
+    for(const [role,color] of [['birth','#d5a522'],['residence','#2682d9'],['important','#26985c'],['lodging','#b56ad9']])for(const past of [false,true]){
       cityMap.addLayer({id:source+'-'+role+'-'+past,type:'line',source,
         filter:['all',['==',['get','role'],role],['==',['get','past'],past],['!=',['geometry-type'],'Point']],
         paint:{'line-color':mapBorderColor(role),'line-width':2.8,'line-offset':['get','offset'],'line-dasharray':past?[2,2]:[1,0]}});
@@ -68,10 +80,11 @@ function syncPersonalBorders(){
   if(personalPlaceState.drawn!==personalPlaceState.revision){cityMap.getSource(source).setData(personalPlaceState.data.features);personalPlaceState.drawn=personalPlaceState.revision;}
   for(const layer of cityMap.getStyle().layers.filter(layer=>layer.id.startsWith(source+'-'))){
     const role=layer.id.slice((source+'-').length).split('-')[0];
-    cityMap.setLayoutProperty(layer.id,'visibility',markingsHidden || (layer.type==='line' && !personalRoleVisible(role))?'none':'visible');
+    const show = !markingsHidden && isSavedPreset() && !areaFocusActive();
+    cityMap.setLayoutProperty(layer.id,'visibility',!show || (layer.type==='line' && !personalRoleVisible(role))?'none':'visible');
     if(layer.type==='circle'){
-      cityMap.setFilter(layer.id,['all',['==',['geometry-type'],'Point'],['in',['get','role'],['literal',['birth','residence','important'].filter(personalRoleVisible)]]]);
-      cityMap.setPaintProperty(layer.id,'circle-stroke-color',['match',['get','role'],'birth',mapBorderColor('birth'),'residence',mapBorderColor('residence'),'important',mapBorderColor('important'),['get','color']]);
+      cityMap.setFilter(layer.id,['all',['==',['geometry-type'],'Point'],['in',['get','role'],['literal',['birth','residence','important','lodging'].filter(personalRoleVisible)]]]);
+      cityMap.setPaintProperty(layer.id,'circle-stroke-color',['match',['get','role'],'birth',mapBorderColor('birth'),'residence',mapBorderColor('residence'),'important',mapBorderColor('important'),'lodging',mapBorderColor('lodging'),['get','color']]);
     }
     if(layer.type==='line'){
       const [role,past]=layer.id.slice((source+'-').length).split('-');
@@ -82,7 +95,7 @@ function syncPersonalBorders(){
   }
 }
 function drawPersonalFallback(context,s){
-  if(markingsHidden)return;
+  if(markingsHidden || !isSavedPreset() || areaFocusActive())return;
   for(const feature of personalPlaceState.data.features.features){
     if(!personalRoleVisible(feature.properties.role) || activePreset==='continents' && feature.properties.category!=='kontynent')continue;
     context.save();context.strokeStyle=mapBorderColor(feature.properties.role);context.lineWidth=(feature.properties.role==='birth'?8:feature.properties.role==='residence'?5:2.5)/s;

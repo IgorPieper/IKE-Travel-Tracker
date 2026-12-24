@@ -3,7 +3,7 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../web/js/mapa
 test('future arrival plans once per date change, respects User date and can be manually unchecked',()=>{
   let handler;let labels=0;
   const c=vm.createContext({placeDate:{value:'2030-01-02',addEventListener:(event,fn)=>handler=fn},placePlanned:{checked:false},layout:{current_date:'2030-01-01'},savePlacePlanning:()=>labels++,updatePlaceLabels:()=>labels++,updateEditorSaveLabels:()=>{}});
-  vm.runInContext(source.slice(source.indexOf("placeDate.addEventListener('change'"),source.indexOf('addPlaceVisit.addEventListener("click", () => appendVisitDate().focus())')),c);
+  vm.runInContext(source.slice(source.indexOf("placeDate.addEventListener('change'"),source.indexOf('addPlaceVisit.addEventListener("click"')),c);
   handler();assert.equal(c.placePlanned.checked,true);assert.equal(labels,1);
   c.placePlanned.checked=false;assert.equal(c.placePlanned.checked,false);
   c.layout.smart_planned='off';handler();assert.equal(c.placePlanned.checked,false);

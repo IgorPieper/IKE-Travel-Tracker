@@ -37,6 +37,7 @@ def main():
         str(runtime), "-m", "PyInstaller",
         "--noconfirm", "--clean", "--onefile", "--windowed",
         "--name", "Tracker Wyjazdow",
+        "--icon", str(root / "packaging" / "travel-tracker.ico"),
         "--distpath", str(root),
         "--workpath", str(build / "work"),
         "--specpath", str(build),

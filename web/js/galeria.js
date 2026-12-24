@@ -16,7 +16,11 @@ function galleryMatchesTags(photo, selectedTags) {
   setupCollectionSorting(byId('gallery-tag-filters'),direction=>{sortDirection=direction;render();});
   const labels = { wycieczka: ["Wycieczka", "Trip"], pinezka: ["Pinezka", "Pin"],
     kontynent: ["Kontynent", "Continent"], panstwo: ["Państwo", "Country"], rejon: ["Rejon", "Region"], miasto: ["Miejscowość", "Locality"] };
-  const title = (photo) => photo.title || photo.uses[0]?.name || tr("Zdjęcie", "Photo");
+  function title(photo) {
+    const place = photo.uses.find((use) => use.category !== "wycieczka" && use.name);
+    if (place && /^(?:imagine|image|img)_/i.test(photo.title || "")) return place.name;
+    return photo.title || place?.name || photo.uses[0]?.name || tr("Zdjęcie", "Photo");
+  }
   const tagName = (tag) => tag.name || tr("Wycieczka", "Trip");
   function tagChip(tag) {
     const chip = document.createElement("span");
@@ -188,10 +192,6 @@ function galleryMatchesTags(photo, selectedTags) {
       const heading = document.createElement("h3");
       heading.textContent = title(photo);
       caption.append(heading);
-      const tags = document.createElement("div");
-      tags.className = "gallery-card-tags";
-      for (const tag of photo.tags || []) tags.append(tagChip(tag));
-      caption.append(tags);
       if (photo.description) {
         const description = document.createElement("p");
         description.textContent = photo.description;
@@ -231,6 +231,7 @@ function galleryMatchesTags(photo, selectedTags) {
     for (const use of photo.uses) {
       const item = document.createElement("li");
       item.textContent = tr(...(labels[use.category] || ["Miejsce", "Place"])) + " · " + use.name;
+      if (use.date) item.textContent += " · " + formatTravelDate(use.date);
       list.append(item);
     }
     if (!photo.uses.length) {

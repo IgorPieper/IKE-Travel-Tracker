@@ -110,14 +110,42 @@ def migrate_legacy_properties():
         write_metadata(metadata)
 
 
+def photo_slots(row):
+    """Photo slots on the main visit and its separately editable repeat visits."""
+    from .atlas import additional_visits
+    visits = additional_visits(row) if row.get('kolejne_wizyty') else []
+    return [(None, row), *((visit['id'], visit) for visit in visits)]
+
+
+def update_photo_slots(row, transform):
+    slots = photo_slots(row)
+    updated = row.copy()
+    visits_changed = False
+    for visit_id, slot in slots:
+        refs = photo_refs(slot.get('zdjecia'))
+        updated_refs = transform(visit_id, refs)
+        if updated_refs == refs:
+            continue
+        if visit_id is None:
+            updated['zdjecia'] = encoded_refs(updated_refs, True)
+        else:
+            slot['zdjecia'] = updated_refs
+            visits_changed = True
+    if visits_changed:
+        updated['kolejne_wizyty'] = json.dumps([slot for _, slot in slots[1:]], ensure_ascii=False, separators=(',', ':'))
+    return updated
+
+
 def photo_uses(rows):
     uses = {}
     for row in rows:
-        for position, photo in enumerate(photo_refs(row.get('zdjecia'))):
-            uses.setdefault(photo['id'], []).append({
-                'category': row['kategoria'], 'id': row['id'], 'name': row.get('nazwa', ''),
-                'caption': photo['caption'], 'position': position,
-            })
+        for visit_id, slot in photo_slots(row):
+            for position, photo in enumerate(photo_refs(slot.get('zdjecia'))):
+                use = {'category': row['kategoria'], 'id': row['id'], 'name': row.get('nazwa', ''),
+                       'caption': photo['caption'], 'position': position}
+                if visit_id is not None:
+                    use.update(visit=visit_id, date=slot['data'])
+                uses.setdefault(photo['id'], []).append(use)
     return uses
 
 
@@ -202,13 +230,9 @@ def update_gallery(change, rows):
         previous_metadata = {key: value.copy() for key, value in metadata.items()}
         metadata[identifier] = {'id': identifier, 'title': '', 'taken': '', 'description': change['description'],
                                 'tags': json.dumps(tags, ensure_ascii=False)}
-        updated = []
-        for row in rows:
-            refs = photo_refs(row.get('zdjecia'))
-            for photo in refs:
-                if photo['id'] == identifier:
-                    photo['caption'] = change['description']
-            updated.append({**row, 'zdjecia': encoded_refs(refs, True)} if refs else row)
+        def update_caption(_visit, refs):
+            return [{**photo, 'caption': change['description']} if photo['id'] == identifier else photo for photo in refs]
+        updated = [update_photo_slots(row, update_caption) for row in rows]
         write_visits(updated)
         try:
             write_metadata(metadata)
@@ -225,11 +249,8 @@ def update_gallery(change, rows):
         trash.mkdir(exist_ok=True)
         tombstone = trash / (identifier + '.json')
         tombstone.write_text(json.dumps(photo_uses(rows).get(identifier, []), ensure_ascii=False), encoding='utf-8')
-        updated = []
-        for row in rows:
-            refs = photo_refs(row.get('zdjecia'))
-            remaining = [photo for photo in refs if photo['id'] != identifier]
-            updated.append({**row, 'zdjecia': encoded_refs(remaining, True)} if len(remaining) != len(refs) else row)
+        updated = [update_photo_slots(row, lambda _visit, refs: [photo for photo in refs if photo['id'] != identifier])
+                   for row in rows]
         write_visits(updated)
         try:
             path.replace(trash / path.name)
@@ -246,16 +267,19 @@ def update_gallery(change, rows):
         record = json.loads(tombstone.read_text(encoding='utf-8'))
         replacement = record.get('replacement') if isinstance(record, dict) else None
         uses = record['uses'] if isinstance(record, dict) else record
-        lookup = {(row['kategoria'], row['id']): row for row in rows}
-        for use in uses:
-            row = lookup.get((use['category'], use['id']))
-            if row is None:
-                continue
-            refs = [ref for ref in photo_refs(row.get('zdjecia')) if ref['id'] != replacement]
-            if any(ref['id'] == identifier for ref in refs) or len(refs) >= (100 if row['kategoria'] == 'wycieczka' else 1):
-                continue
-            refs.insert(min(use['position'], len(refs)), {'id': identifier, 'caption': use['caption']})
-            row['zdjecia'] = encoded_refs(refs, True)
+        by_slot = {(use['category'], use['id'], use.get('visit')): use for use in uses}
+        def restore_slot(row):
+            def restore_ref(visit_id, refs):
+                use = by_slot.get((row['kategoria'], row['id'], visit_id))
+                if use is None:
+                    return refs
+                restored = [ref for ref in refs if ref['id'] != replacement]
+                if any(ref['id'] == identifier for ref in restored) or len(restored) >= (100 if row['kategoria'] == 'wycieczka' else 1):
+                    return refs
+                restored.insert(min(use['position'], len(restored)), {'id': identifier, 'caption': use['caption']})
+                return restored
+            return update_photo_slots(row, restore_ref)
+        rows = [restore_slot(row) for row in rows]
         archived.replace(path)
         write_visits(rows)
         if replacement and replacement not in photo_uses(rows) and photo_path(replacement).exists():
@@ -342,8 +366,9 @@ def archive_photos(rows, destination):
     writer = csv.writer(manifest)
     writer.writerow(('photo', 'category', 'place_id', 'name', 'caption'))
     for row in rows:
-        for photo in photo_refs(row.get('zdjecia')):
-            references.setdefault(photo['id'], []).append((row, photo))
+        for _, slot in photo_slots(row):
+            for photo in photo_refs(slot.get('zdjecia')):
+                references.setdefault(photo['id'], []).append((row, photo))
     with zipfile.ZipFile(destination, 'w', allowZip64=True) as archive:
         if (photo_dir() / 'opisy.csv').exists():
             archive.write(photo_dir() / 'opisy.csv', 'photos/opisy.csv', compress_type=zipfile.ZIP_DEFLATED)
@@ -405,7 +430,7 @@ def remove_all_photos(rows):
                if PHOTO_ID.fullmatch(path.stem) and path.suffix in (('.jpg',) if directory == folder else ('.jpg','.json'))]
     targets += [path for path in (folder/'opisy.csv', folder/'hidden-trip-tags.json') if path.exists()]
     count = sum(path.suffix == '.jpg' for path in targets)
-    write_visits([{**row,'zdjecia':''} if row.get('zdjecia') else row for row in rows])
+    write_visits([update_photo_slots(row, lambda _visit, _refs: []) for row in rows])
     for path in targets:
         path.unlink(missing_ok=True)
     photo_thumbnail.cache_clear()

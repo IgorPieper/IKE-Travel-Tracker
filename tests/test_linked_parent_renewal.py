@@ -38,7 +38,7 @@ class LinkedParentRenewalTests(unittest.TestCase):
   self.assertEqual(next(r for r in result if r['id']=='pomorze')['tryb'],'')
   self.assertEqual(next(r for r in result if r['id']=='pl')['tryb'],'auto')
  def test_http_create_only_restores_parent_and_persists_it(self):
-  with tempfile.TemporaryDirectory() as folder,patch.object(atlas,'CSV',Path(folder)/'visits.csv'):
+  with tempfile.TemporaryDirectory() as folder,patch.object(atlas,'CSV',Path(folder)/'visits.csv'),patch.dict(atlas.DEFAULT_LAYOUT,hide_auto_marks='off'):
    atlas.write_visits([{**self.region,'tryb':'auto'},self.hidden])
    with atlas.AtlasServer(('127.0.0.1',0),atlas.App) as server:
     server.__dict__.update(self.server.__dict__)

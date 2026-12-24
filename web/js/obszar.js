@@ -168,10 +168,9 @@ async function selectFocusArea(place) {
     showHover(null);
     closePlaceDetails();
     closePinEditor();
-    search.value = "";
     schedulePlaceSearch();
     syncAreaFocusUi();
-    fitFocusedArea();
+    fitFocusedArea(true);
     refreshPreset();
     updateSidebar();
     scheduleDraw();
@@ -219,6 +218,13 @@ function fitFocusedArea(preserveCamera = false) {
   if (!area) return;
   const [west, south, east, north] = area.camera_bounds || area.bounds;
   if (cityMap) {
+    if(preserveCamera){
+      const current=cityMap.getCenter(),center=current.wrap?current.wrap().toArray():current.toArray(),zoom=cityMap.getZoom();
+      cityMap.setMaxBounds(null);cityMap.setMinZoom(zoom);
+      cityMap.setRenderWorldCopies?.(east>180||west< -180);
+      mapZoomRange.min=zoom;cityMap.jumpTo({center,zoom});
+      return;
+    }
     cityMap.setRenderWorldCopies?.(east > 180 || west < -180);
     const previous = preserveCamera ? { center: cityMap.getCenter().toArray(), zoom: cityMap.getZoom() } : null;
     // Measure the full-area view without constraints left by the previous selection.
@@ -267,7 +273,9 @@ function syncFocusLayerOrder() {
   const detailed=focusDetailedActive();
   if(areaFocus.layerOrderMap===cityMap && areaFocus.layerOrderRevision===revision && areaFocus.layerOrderDetailed===detailed)return;
   const layers=[...(detailed?['area-focus-streets','area-focus-status']:[]),
-    'capital-district-hover','capital-district-lines','area-focus-mask','area-focus-context','area-focus-boundary'];
+    ...(!detailed?[visitedPlaceLayer]:[]),
+    'capital-district-hover','capital-district-lines','area-focus-mask','area-focus-context','area-focus-boundary',
+    ...pinLayers,'saved-marker-clusters','search-location-fill','search-location-line','search-location-point'];
   for(const id of layers)if(cityMap.getLayer(id))cityMap.moveLayer(id);
   areaFocus.layerOrderMap=cityMap;areaFocus.layerOrderRevision=revision;areaFocus.layerOrderDetailed=detailed;
 }
@@ -296,7 +304,6 @@ function leaveAreaFocus() {
     }
   }
   syncAreaFocusUi();
-  search.value = "";
   updateSearchPrompt();
   schedulePlaceSearch();
   refreshPreset();
@@ -318,7 +325,6 @@ function backAreaFocus() {
   closePlaceDetails();
   closePinEditor();
   showHover(null);
-  search.value = "";
   syncAreaFocusUi();
   updateSearchPrompt();
   fitFocusedArea();

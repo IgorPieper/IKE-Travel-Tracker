@@ -1971,6 +1971,7 @@
         });
         recordProgress(data);
         target.textContent = "";
+        document.dispatchEvent(new Event('atlas-challenge-mark-change'));
       } catch {
         target.textContent = tr("Nie udało się zapisać postępu. Spróbuj ponownie.", "Could not save progress. Try again.");
       } finally {

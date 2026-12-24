@@ -148,7 +148,7 @@ test('back removes one magnifier level and restores its camera and layer choices
   vm.runInContext(source.slice(source.indexOf('function backAreaFocus('),source.indexOf('function syncAreaFocusLayers(')),c);
   c.backAreaFocus();assert.equal(state.area,parent);assert.equal(state.history.length,1);
   assert.equal(state.cities,false);assert.equal(state.villages,true);assert.equal(state.subregions,true);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))),{center:[18,54],zoom:8});assert.equal(c.search.value,'');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))),{center:[18,54],zoom:8});assert.equal(c.search.value,'city');
   c.backAreaFocus();assert.equal(state.area,country);assert.equal(state.history.length,0);
   c.backAreaFocus();assert.equal(calls.at(-1),'main');
 });
@@ -188,11 +188,13 @@ test('zooming does not reset the detailed map toggle at higher levels',()=>{
 
 test('focus keeps its layer order while panning and rebuilds it only for new layers or detail mode',()=>{
  let revision=1,detailed=false;const moves=[],state={};
- const c=vm.createContext({areaFocus:state,focusDetailedActive:()=>detailed,mapLayerRevision:()=>revision,
+ const c=vm.createContext({areaFocus:state,visitedPlaceLayer:'visited-places',pinLayers:['visited-pins'],focusDetailedActive:()=>detailed,mapLayerRevision:()=>revision,
    cityMap:{getLayer:()=>true,moveLayer:id=>moves.push(id)}});
  vm.runInContext(source.slice(source.indexOf('function syncFocusLayerOrder('),source.indexOf('function consumeFocusSelection(')),c);
- c.syncFocusLayerOrder();assert.equal(moves.length,5);
- for(let i=0;i<100;i++)c.syncFocusLayerOrder();assert.equal(moves.length,5);
- revision++;c.syncFocusLayerOrder();assert.equal(moves.length,10);
- detailed=true;c.syncFocusLayerOrder();assert.deepEqual(moves.slice(-7,-5),['area-focus-streets','area-focus-status']);
+ c.syncFocusLayerOrder();assert.equal(moves.length,11);
+ assert.ok(moves.indexOf('visited-places')<moves.indexOf('area-focus-mask'));
+ for(let i=0;i<100;i++)c.syncFocusLayerOrder();assert.equal(moves.length,11);
+ revision++;c.syncFocusLayerOrder();assert.equal(moves.length,22);
+ detailed=true;c.syncFocusLayerOrder();assert.deepEqual(moves.slice(-12,-10),['area-focus-streets','area-focus-status']);
+ assert.deepEqual(moves.slice(-5),['visited-pins','saved-marker-clusters','search-location-fill','search-location-line','search-location-point']);
 });

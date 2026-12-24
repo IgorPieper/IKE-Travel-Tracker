@@ -8,7 +8,7 @@ class StorePackageTests(unittest.TestCase):
   source=Path('packaging/microsoft-store/AppxManifest.xml.template').read_text(encoding='utf-8').replace('PACKAGE_VERSION',msix_version(APP_VERSION))
   root=ET.fromstring(source);ns={'p':'http://schemas.microsoft.com/appx/manifest/foundation/windows10','r':'http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities'}
   identity=root.find('p:Identity',ns)
-  self.assertEqual(identity.get('Version'),'1.5.0.0');self.assertEqual(identity.get('ProcessorArchitecture'),'x64')
+  self.assertEqual(identity.get('Version'),msix_version(APP_VERSION));self.assertEqual(identity.get('ProcessorArchitecture'),'x64')
   self.assertEqual(root.find('p:Applications/p:Application',ns).get('Executable'),'Tracker Wyjazdow.exe')
   self.assertEqual([c.get('Name') for c in root.find('p:Capabilities',ns)],['runFullTrust'])
   self.assertEqual(json.loads(Path('packaging/microsoft-store/Store-Identity.json').read_text()),{'Name':'','Publisher':'','PublisherDisplayName':''})

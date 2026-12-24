@@ -1,0 +1,356 @@
+/* Shared application surfaces. Map paint and rendering remain independent. */
+:root {
+  --ui-page: #f3f5fa;
+  --ui-surface: #fff;
+  --ui-inset: #f5f6fb;
+  --ui-hover: #edeef7;
+  --ui-radius: 20px;
+  --ui-control-radius: 10px;
+  --ui-gap: clamp(12px, 1.5vw, 20px);
+  --page-gutter: var(--ui-gap);
+}
+
+:root[data-theme="dark"] {
+  --dark-page: #10131d;
+  --dark-surface: #1a1f2d;
+  --dark-raised: #252c3e;
+  --dark-field: #141925;
+  --line: #343c50;
+  --ink: #edf0f9;
+  --muted: #b6bed2;
+  --ui-page: var(--dark-page);
+  --ui-surface: var(--dark-surface);
+  --ui-inset: var(--dark-field);
+  --ui-hover: var(--dark-raised);
+}
+
+:root[data-contrast="high"] {
+  --ui-page: var(--contrast-page);
+  --ui-surface: var(--contrast-surface);
+  --ui-inset: var(--contrast-page);
+  --ui-hover: var(--tint);
+}
+
+body { background: var(--ui-page); }
+.shell { width: min(1540px, calc(100% - 48px)); }
+:root .top { background: var(--ui-page); box-shadow: none; }
+.top-inner { gap: 12px; }
+.brand { gap: 10px; }
+.brand h1 { font-size: clamp(15px, 2vw, 21px); letter-spacing: -.035em; }
+.brand .logo { border-radius: 12px; }
+.atlas-nav-primary {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ui-inset);
+}
+:root .atlas-nav button {
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-control-radius);
+  color: var(--muted);
+}
+:root .atlas-nav button:hover { color: var(--ink); background: var(--ui-hover); }
+:root .atlas-nav button[aria-current="page"] {
+  color: var(--accent);
+  border-color: var(--line);
+  background: var(--ui-surface);
+  font-weight: 700;
+}
+
+.workspace { grid-template-columns: minmax(220px, 264px) minmax(0, 1fr); gap: var(--ui-gap); }
+.workspace.sidebar-closed { grid-template-columns: minmax(0, 1fr); }
+:root :is(.map, .map-card, .special-map-card, .sidebar, .main-settings-category, .diary-card,
+  .challenge-choice, .achievement-card, .gallery-card, .transfer-card) {
+  border-radius: var(--ui-radius);
+  box-shadow: none;
+}
+:root .map-heading { padding: 17px 18px 12px; }
+.map-heading h2 { font-size: clamp(18px, 2vw, 22px); }
+.map-heading-tools { top: 12px; }
+:root .map-heading-tools button { border-radius: var(--ui-control-radius); }
+:root :is(#map-stage, #challenge-map-stage, #special-map-canvas) {
+  margin-inline: 8px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+:root .map-footer { border-top: 0; padding: 8px; }
+.tool-buttons {
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--ui-inset);
+}
+:root .tool-buttons button { border-radius: 9px; }
+.map-scale { margin-inline-end: 6px; }
+:root .toolbar-panel { border-radius: 16px; }
+:root .controls { border-radius: 12px; }
+:root .controls button { border-radius: 10px; }
+#map-loading:not([hidden]) {
+  inset: auto auto 50% 50%;
+  transform: translate(-50%, 50%);
+  z-index: 1;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  font-size: 13px;
+}
+
+#map-sidebar { padding: 18px 14px 14px; }
+.places { padding-inline: 0; }
+.place-search-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.place-search-shortcut {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font: 11px/1.4 system-ui, sans-serif;
+}
+:root #search {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ui-inset);
+}
+.categories { gap: 4px; }
+:root .categories button { border-radius: 12px; min-width: 0; background: transparent; }
+:root .categories button[aria-pressed="true"] { background: var(--tint); color: var(--accent); border-color: var(--line); }
+:root .categories button:hover:not([aria-pressed="true"]) { background: var(--ui-hover); }
+:root .categories button.zoom-required { border-color: #d85a68; }
+:root [data-preset] strong { border-radius: 999px; background: var(--ui-inset); }
+:root #sidebar-links .sidebar-link-card { border-radius: 11px; }
+
+/* Sparse, wider cards for actions and details that need room. */
+:root main.shell > .card:not(.map):not(.sidebar) {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+:is(.challenge-picker > h2, .diary-heading h2, .achievements-heading h2, .gallery-heading h2, .settings-heading h2) {
+  font-size: clamp(25px, 4vw, 36px);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+}
+:is(.challenge-picker, .diary-view, .achievements-view, .gallery-page, .main-settings-view) {
+  padding-block-start: clamp(20px, 3vw, 36px);
+}
+main.shell { padding-block: var(--page-gutter); }
+main.shell .challenge-picker { padding-block-start: 0; }
+:is(.challenge-group, .achievement-group, .diary-year) > summary { padding-block: 10px; }
+.challenge-group { margin-top: 18px; }
+.challenge-group > summary, .achievement-group > summary { border-bottom-color: var(--line); }
+.challenge-cards { gap: var(--ui-gap); }
+.challenge-cards[data-challenge-group] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  grid-auto-rows: 1fr;
+}
+.challenge-choice { min-height: 170px; padding: 18px; }
+.challenge-cards[data-challenge-group] .challenge-choice { min-height: 224px; }
+.challenge-choice > :is(strong, span) { min-width: 0; overflow-wrap: anywhere; }
+.challenge-choice > .challenge-choice-icon { width: 48px; height: 48px; border-radius: 13px; }
+.challenge-choice .challenge-card-progress {
+  margin-top: 3px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ui-inset);
+  color: var(--accent);
+  font-size: 12px;
+}
+.challenge-pin { border-radius: 11px; }
+.achievement-card { padding: 18px; gap: 10px; }
+.achievement-tiers li { padding: 3px 8px; border-radius: 999px; }
+.achievement-notifications { top: calc(var(--header-height) + 10px); }
+.achievement-toast { border-radius: 16px; }
+
+.diary-card-grid { align-items: start; gap: var(--ui-gap); }
+.diary-card { padding: 16px; }
+.diary-card:is(.is-editable, .is-trip) { position: relative; padding: 0; }
+:root .diary-card.is-trip { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--ui-surface); }
+.diary-card-summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+  min-height: 126px;
+  min-width: 0;
+  padding: 38px 14px 14px;
+}
+.diary-card-summary:has(> .photo-gallery) { grid-template-columns: minmax(0, 1fr) min(30%, 96px); }
+.diary-card-summary .diary-card-content { display: grid; align-content: center; gap: 4px; min-width: 0; min-height: 72px; }
+.diary-card-summary :is(h3, .diary-country, .diary-date) { margin: 0; }
+.diary-card-summary :is(h3, .diary-country) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.diary-card-summary .photo-gallery { display: block; min-width: 0; margin: 0; }
+.diary-card-summary .photo-gallery img { width: 100%; height: 72px; }
+.diary-trip-disclosure[open] .diary-country { white-space: normal; overflow-wrap: anywhere; }
+.diary-trip-disclosure > .diary-card-summary { width: auto; margin: 0; cursor: pointer; }
+.diary-trip-disclosure > summary::-webkit-details-marker { display: none; }
+.diary-trip-disclosure > summary::before { content: "▸"; position: absolute; inset: 12px auto auto 14px; color: var(--muted); }
+.diary-trip-disclosure[open] > summary::before { content: "▾"; }
+.diary-trip-details { margin-inline: 14px; padding-block: 10px 14px; border-top: 1px solid var(--line); }
+.diary-trip-actions { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.diary-trip-actions .diary-delete { position: static; }
+.diary-panel .diary-trip-actions .diary-trip-edit { min-height: 30px; padding: 0 8px; font-size: 12px; }
+@media (hover: hover) and (pointer: fine) {
+  :is(.diary-card, .gallery-card) :is(.gallery-delete, .diary-trip-edit) { opacity: 0; pointer-events: none; }
+  :is(.diary-card, .gallery-card):is(:hover, :focus-within) :is(.gallery-delete, .diary-trip-edit) { opacity: 1; pointer-events: auto; }
+}
+.diary-date { font-variant-numeric: tabular-nums; }
+.diary-trip-row .diary-trip-place,
+:root[data-theme="dark"] .diary-panel .diary-trip-row .diary-trip-place {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+}
+:root .collection-tools { gap: 10px 6px; }
+:root .collection-tools > details > summary {
+  display: list-item;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--ui-surface);
+}
+:root .collection-tools > details[open] > summary { background: var(--tint); color: var(--accent); }
+.gallery-tag { border-radius: 999px; }
+.gallery-tag:has(input:checked) { border-color: var(--accent); }
+.attraction-editor { display: grid; gap: 7px; padding-block: 4px; min-width: 0; }
+.attraction-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.attraction-chips[hidden] { display: none; }
+.attraction-chips li {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 2px 8px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--ui-hover); color: var(--ink); font-size: 12px;
+}
+.attraction-chips li span { min-width: 0; overflow-wrap: anywhere; }
+.attraction-chips li button {
+  flex: none; min-width: 24px; min-height: 24px; padding: 0;
+  border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--ink);
+}
+.attraction-chips li button:hover { background: var(--ui-surface); border-color: var(--line); }
+.attraction-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+:root .attraction-editor .attraction-entry :is(input, .secondary-action) {
+  box-sizing: border-box; height: 36px; margin: 0; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: var(--ui-control-radius);
+  color: var(--ink); background: var(--ui-inset); font: 400 13px/1.3 system-ui, sans-serif;
+}
+:root .attraction-editor .attraction-entry .secondary-action:is(:hover, :focus-visible) { background: var(--tint); border-color: var(--accent); }
+:root .place-detail-actions > button { box-sizing: border-box; height: 36px; padding: 0 10px; font: 400 13px/1 system-ui, sans-serif; border-radius: var(--ui-control-radius); }
+.settings-visit-colour { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+:root .settings-visit-colour input[type="color"], :root .pin-colour-actions input[type="color"] {
+  box-sizing: border-box; width: 38px; height: 30px; margin: 0; padding: 2px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--ui-inset); cursor: pointer;
+}
+:root .pin-colour-actions .colour-reset {
+  box-sizing: border-box; display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--ui-inset); color: var(--accent);
+  font: 600 18px/1 system-ui, sans-serif;
+}
+:root .pin-colour-actions .colour-reset:hover { background: var(--ui-hover); border-color: var(--accent); }
+.place-return-visit > .attraction-editor { grid-column: 1 / -1; }
+.repeat-visit { margin-block: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.repeat-visit-entry { position: relative; }
+.repeat-visit > summary { min-height: 38px; padding: 9px 40px 9px 10px; cursor: pointer; color: var(--ink); }
+:root :is(#place-return-visits, #pin-return-visits) .repeat-visit-remove {
+  position: absolute; inset: 5px 5px auto auto; width: 28px; height: 28px; padding: 0;
+  border: 1px solid var(--line); border-radius: 8px; color: #a7354a; background: var(--ui-inset); font: 600 18px/1 system-ui, sans-serif;
+}
+:root[data-theme="dark"] :is(#place-return-visits, #pin-return-visits) .repeat-visit-remove { color: #ff9caf; }
+:root :is(#place-return-visits, #pin-return-visits) .repeat-visit-remove:hover { border-color: currentColor; }
+.repeat-visit > .place-return-visit { margin: 0; padding: 10px; border-radius: 0 0 11px 11px; }
+.repeat-visit-photos { grid-column: 1 / -1; }
+.diary-trip-attractions { margin-block-start: 10px; }
+.attraction-status { margin: 0; color: var(--muted); font-size: 12px; }
+.attraction-status:empty { display: none; }
+@media (pointer: coarse) {
+  .attraction-chips li button { min-width: 44px; min-height: 44px; }
+}
+.gallery-grid { gap: var(--ui-gap); }
+.gallery-empty, #diary-empty:not([hidden]) {
+  padding: 24px;
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.main-settings-view { max-width: none; }
+.settings-layout { grid-template-columns: 196px minmax(0, 1fr); gap: var(--ui-gap); }
+:root .settings-category-nav {
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--ui-surface);
+}
+.main-settings-categories { gap: var(--ui-gap); align-items: start; }
+.main-settings-category { min-width: 0; padding-inline: 18px; }
+.settings-section-heading { padding-block: 16px 14px; border-bottom-color: var(--line); }
+.settings-section-heading > div { min-width: 0; }
+:root .settings-section-heading > .settings-icon { background: var(--tint); }
+.settings-layout-group { background: var(--ui-inset); }
+:root .smart-rule {
+  background: var(--ui-surface);
+  color: var(--ink);
+}
+:root .main-settings-category .smart-rule :is(input, select, option) {
+  background: var(--ui-inset);
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .main-settings-category .smart-rule .reset-progress {
+  background: #3e2734;
+  color: #ff9caf;
+  border-color: #744656;
+}
+:root[data-theme="dark"] :is(.diary-current-visit, .place-return-visit, .csv-preview pre,
+  .settings-birthplace, .settings-layout-group, .settings-date-pause, .developer-date-settings,
+  #retry-map, #gallery-all-tags, #gallery-undo, #special-map-selection > button) {
+  background: var(--ui-inset);
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.photo-gallery figcaption, .diary-current-visit label) { color: var(--muted); }
+:root .settings-saved, :root .settings-local { border-radius: 999px; }
+.settings-code-form { margin-inline-start: calc(196px + var(--ui-gap)); }
+
+@media (min-width: 1080px) {
+  .main-settings-categories:not([data-settings-page="general"], [data-settings-page="user"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .main-settings-category:is([data-settings-category="transfer"], [data-settings-category="information"],
+    [data-settings-category="sources"], [data-settings-category="smart"], [data-settings-category="territories"],
+    [data-settings-category="shortcuts"], [data-settings-category="developer"], [data-settings-category="journal-user"]) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 850px) {
+  .shell { width: calc(100% - 32px); }
+  .workspace { grid-template-columns: minmax(190px, 215px) minmax(0, 1fr); }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-code-form { margin-inline-start: 0; }
+}
+
+@media (max-width: 640px) {
+  .shell { width: calc(100% - 20px); }
+  .atlas-nav-primary { padding: 2px; }
+  :root .atlas-nav button { padding-inline: 8px; }
+  :root .map-heading { padding: 10px 12px; }
+  #map-view .map-heading { padding-right: 12px; }
+  #map-view .map-heading-tools { position: static; justify-content: flex-start; margin-block: 8px 0; }
+  #map-view #map-sidebar {
+    z-index: 4;
+    inset: auto 0 max(62px, 12%) auto;
+    width: min(100%, 360px);
+    height: min(370px, 48dvh);
+    min-height: 0;
+    box-shadow: 0 6px 24px #0003;
+  }
+  .place-search-shortcut { display: none; }
+  .map-footer { gap: 4px; }
+  .tool-buttons { padding: 1px; }
+  .tool-buttons button { min-width: 0; }
+  .diary-card-grid, .gallery-grid { grid-template-columns: minmax(0, 1fr); }
+  .challenge-cards[data-challenge-group] { grid-template-columns: minmax(0, 1fr); }
+}

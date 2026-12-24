@@ -41,17 +41,20 @@ test('mixed visits use the selected display priority without changing visit stat
 
 test('custom outline colours update existing lines, point borders and the canvas fallback',()=>{
   const personal=fs.readFileSync(path.join(__dirname,'../web/js/osobiste.js'),'utf8');
-  const layers=[],paints={},strokes=[];let data;
+  const layers=[],paints={},strokes=[],visibility={};let data;
   const feature={type:'Feature',geometry:{type:'Point',coordinates:[1,2]},properties:{role:'birth',category:'miasto',offset:0,color:'#d5a522'}};
   const c=vm.createContext({appearanceColour:(_role,value)=>value,layout:{},markingsHidden:false,basemapReady:true,activePreset:'countries',
     personalPlaceState:{data:{features:{type:'FeatureCollection',features:[feature]}},revision:1,drawn:-1},
-    areaFocusActive:()=>false,project:(...p)=>p,
+    areaFocusActive:()=>false,isSavedPreset:()=>c.activePreset==='visited',project:(...p)=>p,
     cityMap:{getStyle:()=>({layers}),getSource:()=>data,addSource:()=>{data={setData:()=>{}}},
-      addLayer:layer=>layers.push(layer),setLayoutProperty:()=>{},setFilter:()=>{},setPaintProperty:(id,key,value)=>paints[id+':'+key]=value}});
+      addLayer:layer=>layers.push(layer),setLayoutProperty:(id,key,value)=>visibility[id]=value,setFilter:()=>{},setPaintProperty:(id,key,value)=>paints[id+':'+key]=value}});
   vm.runInContext(block('function mapBorderColor(', 'function refreshMapColours(')
     +personal.slice(personal.indexOf('function personalRoleVisible('),personal.indexOf('function renderBirthplaceSettings(')),c);
   assert.equal(c.mapBorderColor('birth'),'#d5a522');
+  c.syncPersonalBorders();assert.equal(visibility['personal-place-borders-birth-false'],'none');
+  c.activePreset='visited';
   c.syncPersonalBorders();c.layout.birth_border_color='#123456';c.syncPersonalBorders();
+  assert.equal(visibility['personal-place-borders-birth-false'],'visible');
   assert.equal(paints['personal-place-borders-birth-false:line-color'],'#123456');
   assert.equal(paints['personal-place-borders-birth-true:line-color'],'#123456');
   assert.equal(paints['personal-place-borders-points:circle-stroke-color'][3],'#123456');

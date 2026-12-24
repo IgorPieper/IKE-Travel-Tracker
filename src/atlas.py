@@ -49,7 +49,7 @@ HYDROGRAPHY = MAP_DATA / "hydrografia.sqlite3"
 VISIT_DETAILS = ("data", "ocena", "notatka", "data_niepewna")
 PIN_DETAILS = ("opis_krotki", "opis_dlugi", "kolor")
 FIELDS = ("kategoria", "id", "nazwa", "lon", "lat", "panstwo_id", "tryb", *VISIT_DETAILS, *PIN_DETAILS,
-          "data_konca", "data_konca_niepewna", "miejsca", "kolejne_wizyty", "zdjecia")
+          "data_konca", "data_konca_niepewna", "miejsca", "kolejne_wizyty", "zdjecia", "frequent", "nocleg", "source_challenge", "atrakcje", "pin_color_mode")
 MAP_CATEGORIES = ("kontynent", "panstwo", "rejon", "miasto")
 SKIP_LINKED = "pomin_auto"
 SETTINGS_FIELDS = ("widok", "min_zoom", "maks_zoom", "widoczny", "wartosc")
@@ -74,7 +74,12 @@ DEFAULT_VISIBILITY["seas"] = False
 DEFAULT_VISIBILITY["visited-only"] = False
 DEFAULT_VISIBILITY["planned-only"] = False
 DEFAULT_LAYOUT = {"language": "en", "sidebar": "auto", "cyprus": "show"}
+DEFAULT_LAYOUT.update(hide_auto_marks='on',challenge_pins='on',visit_rating='extra',lodging_borders='on',lodging_border_color='#b56ad9')
+DEFAULT_LAYOUT['date_order']='dmy'
 LAYOUT_VALUES = {"language": ("pl", "en"), "sidebar": ("auto", "open", "closed"), "cyprus": ("show", "hide")}
+LAYOUT_VALUES.update(hide_auto_marks=('off','on'),challenge_pins=('off','on'),visit_rating=('extra','outside','hidden'),lodging_borders=('off','on'))
+LAYOUT_VALUES['date_order']=('dmy','mdy')
+LAYOUT_VALUES['lodging_border_color']=('color',)
 DEFAULT_LAYOUT["current_date"] = ""
 DEFAULT_LAYOUT["date_auto_update"] = "on"
 DEFAULT_LAYOUT['dark_mode'] = 'on'
@@ -95,6 +100,8 @@ LAYOUT_VALUES['mixed_visits_planned_color'] = ('off', 'on')
 for key,color in [('visited_color','#b695e5'),('planned_color','#f5c689')]:
     DEFAULT_LAYOUT[key]=color
     LAYOUT_VALUES[key]=()
+DEFAULT_LAYOUT['pin_default_color'] = ''
+LAYOUT_VALUES['pin_default_color'] = ()
 for role,color in [('birth','#d5a522'),('residence','#2682d9'),('important','#26985c'),('capital','#c33e4f')]:
     DEFAULT_LAYOUT[role+'_border_color']=color
     LAYOUT_VALUES[role+'_border_color']=()
@@ -164,7 +171,10 @@ for tier in (*CASTLE_TIERS,"fortress"):
 ASSETS = {
     '/theme.js': ('web/js/theme.js', 'text/javascript; charset=utf-8'),
     '/theme.css': ('web/css/theme.css', 'text/css; charset=utf-8'),
+    '/interface.css': ('web/css/interface.css', 'text/css; charset=utf-8'),
     '/osobiste.js': ('web/js/osobiste.js', 'text/javascript; charset=utf-8'),
+    '/daty.js': ('web/js/daty.js','text/javascript; charset=utf-8'),
+    '/znaczniki.js': ('web/js/znaczniki.js','text/javascript; charset=utf-8'),
     '/mapy-specjalne.js': ('web/js/mapy-specjalne.js', 'text/javascript; charset=utf-8'),
     '/custom-map-template.json': ('data/templates/custom-map-template.json', 'application/json; charset=utf-8'),
     '/custom-map-guide.md': ('docs/custom-maps.md', 'text/plain; charset=utf-8'),
@@ -279,7 +289,7 @@ def read_water(params):
         }
 
 
-def read_settlements(params, world=False):
+def read_settlements(params, world=False, static_cities=None):
     source = WORLD_CITIES if world else SETTLEMENTS
     if "q" in params:
         query = params["q"][0].strip().casefold().replace("ł", "l")
@@ -287,7 +297,7 @@ def read_settlements(params, world=False):
         if not 2 <= len(query) <= 100:
             return []
         with open_database(source) as database:
-            return [
+            matches = [
                 {"id": place_id, "name": name, "country" if world else "region": label, "position": [lon, lat]}
                 for place_id, name, label, lon, lat in database.execute(
                     """SELECT id, name, label, lon, lat FROM settlements INDEXED BY settlements_search
@@ -297,6 +307,23 @@ def read_settlements(params, world=False):
                     LIMIT 50""", (query, query, query)
                 )
             ]
+        if world and static_cities:
+            local = []
+            for place_id, feature in static_cities.items():
+                if not place_id.startswith("prg:"):
+                    continue
+                name = feature["properties"]["name"]
+                normalized = "".join(c for c in unicodedata.normalize("NFD", name.casefold().replace("ł", "l"))
+                                     if not unicodedata.combining(c))
+                if query not in normalized:
+                    continue
+                boxes = [bounds for bounds, _, _ in polygon_bounds(place_id, feature["geometry"])]
+                lon = (min(box[0] for box in boxes) + max(box[2] for box in boxes)) / 2
+                lat = (min(box[1] for box in boxes) + max(box[3] for box in boxes)) / 2
+                local.append({"id": place_id, "name": name, "country": "PL", "position": [lon, lat],
+                              "major": feature["properties"].get("major", False)})
+            matches = local + matches
+        return matches
     with open_database(source) as database:
         rows = database.execute(
             """SELECT id, name, label, lon, lat, geometry, min_lon, max_lon, min_lat, max_lat
@@ -360,11 +387,18 @@ def _visit_rows(path, modified, size, inode):
     with path.open(encoding="utf-8-sig", newline="") as file:
         rows = list(csv.DictReader(file))
     for row in rows:
+        use_default_pin_colour(row)
         for field in csv_text_fields(row):
             value = row.get(field) or ""
             if value.startswith("'") and csv_note_needs_escape(value[1:]):
                 row[field] = value[1:]
     return rows
+
+
+def use_default_pin_colour(row):
+    # Older pins recorded the original default red as an explicit colour.
+    if row["kategoria"] == "pinezka" and not row.get("pin_color_mode") and row.get("kolor", "").lower() == "#d62f45":
+        row["kolor"] = ""
 
 
 def csv_note_needs_escape(note):
@@ -374,7 +408,7 @@ def csv_note_needs_escape(note):
 def csv_text_fields(row):
     if row["kategoria"] == "pinezka":
         return ("nazwa", "opis_krotki", "opis_dlugi")
-    return ("nazwa", "notatka") if row["kategoria"] == "wycieczka" else ("notatka",)
+    return ("nazwa", "notatka", "nocleg") if row["kategoria"] == "wycieczka" else ("notatka",)
 
 
 def pin_record(change, place_id):
@@ -389,17 +423,16 @@ def pin_record(change, place_id):
             raise ValueError
         text[field] = value.strip() if field == "nazwa" else value
     color = change["kolor"]
-    if not text["nazwa"] or not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+    if not text["nazwa"] or not isinstance(color, str) or (color and not re.fullmatch(r"#[0-9a-fA-F]{6}", color)):
         raise ValueError
     return {"kategoria": "pinezka", "id": place_id, "lon": round(lon, 6), "lat": round(lat, 6),
-            **text, "kolor": color.lower(),
-            **visit_details({key: change[key] for key in ("data", "data_niepewna", "data_konca", "data_konca_niepewna", "kolejne_wizyty", "zdjecia") if key in change})}
+            **text, "kolor": color.lower(), "pin_color_mode": "custom" if color else "",
+            **visit_details({key: change[key] for key in ("data", "data_niepewna", "data_konca", "data_konca_niepewna", "kolejne_wizyty", "zdjecia", "frequent", "atrakcje") if key in change})}
 
 
 def validate_date(value):
-    if not isinstance(value, str) or (value and date.fromisoformat(value).isoformat() != value):
-        raise ValueError
-    return value
+    from .date_input import parse_date
+    return parse_date(value)
 
 
 def uncertain_date(value):
@@ -410,8 +443,26 @@ def uncertain_date(value):
     raise ValueError
 
 
+def attraction_names(names):
+    if not isinstance(names, list) or len(names) > 50:
+        raise ValueError("Invalid attractions list")
+    if any(not isinstance(name, str) or not 1 <= len(name.strip()) <= 100
+           or any(ord(char) < 32 or 0xD800 <= ord(char) <= 0xDFFF for char in name)
+           for name in names):
+        raise ValueError("Invalid attraction name")
+    unique = {}
+    for name in names:
+        name = name.strip()
+        unique.setdefault(name.casefold(), name)
+    return list(unique.values())
+
+
 def visit_details(change):
     details = {}
+    if "atrakcje" in change:
+        names = attraction_names(change["atrakcje"])
+        details["atrakcje"] = json.dumps(names, ensure_ascii=False) if names else ""
+    if 'frequent' in change:details['frequent']='1' if uncertain_date(change['frequent']) else ''
     if "zdjecia" in change:
         details["zdjecia"] = encoded_refs(change["zdjecia"])
     if "data" in change:
@@ -444,7 +495,7 @@ def visit_details(change):
             raise ValueError
         seen = set()
         for visit in visits:
-            if not isinstance(visit, dict) or not {"id", "data"}.issubset(visit) or set(visit) - {"id", "data", "data_niepewna", "data_konca", "data_konca_niepewna", "tryb"}:
+            if not isinstance(visit, dict) or not {"id", "data"}.issubset(visit) or set(visit) - {"id", "data", "data_niepewna", "data_konca", "data_konca_niepewna", "tryb", "atrakcje", "zdjecia"}:
                 raise ValueError
             visit_id = visit["id"]
             if (not isinstance(visit_id, str) or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", visit_id)
@@ -455,11 +506,17 @@ def visit_details(change):
             if "data_niepewna" in visit:
                 uncertain_date(visit["data_niepewna"])
             departure = validate_date(visit.get("data_konca", ""))
-            if departure and departure < visit["data"]:
+            if departure and departure < validate_date(visit["data"]):
                 raise ValueError
             if "data_konca_niepewna" in visit:
                 uncertain_date(visit["data_konca_niepewna"])
             seen.add(visit_id)
+            visit['data']=validate_date(visit['data'])
+            if 'data_konca' in visit:visit['data_konca']=validate_date(visit['data_konca'])
+            if "atrakcje" in visit:
+                visit["atrakcje"] = attraction_names(visit["atrakcje"])
+            if "zdjecia" in visit:
+                visit["zdjecia"] = photo_refs(visit["zdjecia"], multiple=False)
         details["kolejne_wizyty"] = json.dumps(visits, separators=(",", ":")) if visits else ""
     return details
 
@@ -479,13 +536,14 @@ def diary_visits(rows, include_planned=False):
         if row["kategoria"] not in (*MAP_CATEGORIES, "pinezka") or row.get("tryb") in ("auto", SKIP_LINKED):
             continue
         key = row["kategoria"] + ":" + row["id"]
-        if row.get("tryb") != "plan" or include_planned:
+        if (row.get("tryb") != "plan" or include_planned) and not (row.get('frequent')=='1' and not row.get('data')):
             visits[key] = row
         for visit in additional_visits(row):
             mode=visit.get("tryb",row.get("tryb",""))
             if mode=="plan" and not include_planned:continue
             visits[key + ":visit:" + visit["id"]] = {**row, "tryb": mode, "data": visit["data"], "data_niepewna": "1" if uncertain_date(visit.get("data_niepewna", "")) else "",
-                "data_konca": visit.get("data_konca", ""), "data_konca_niepewna": "1" if uncertain_date(visit.get("data_konca_niepewna", "")) else "", "ocena": "", "notatka": ""}
+                "data_konca": visit.get("data_konca", ""), "data_konca_niepewna": "1" if uncertain_date(visit.get("data_konca_niepewna", "")) else "", "ocena": "", "notatka": "",
+                "atrakcje": json.dumps(visit.get("atrakcje", []), ensure_ascii=False), "zdjecia": visit.get("zdjecia", [])}
     return visits
 
 
@@ -505,17 +563,20 @@ def trip_record(change, trip_id, members):
     title = change["nazwa"]
     if not isinstance(title, str) or len(title) > 100 or "\x00" in title:
         raise ValueError
-    details = visit_details({"data": change["data"], "notatka": change["notatka"], "data_niepewna": change.get("data_niepewna", "")})
+    details = visit_details({"data": change["data"], "notatka": change["notatka"], "data_niepewna": change.get("data_niepewna", ""),
+                             "atrakcje": change.get("atrakcje", [])})
     end = validate_date(change["data_konca"])
     if details["data"] and end and end < details["data"]:
         raise ValueError
-    return {"kategoria": "wycieczka", "id": trip_id, "nazwa": title.strip(), **details,
+    lodging=change.get('nocleg','')
+    if not isinstance(lodging,str) or len(lodging)>2000 or '\x00' in lodging:raise ValueError('Invalid accommodation')
+    return {"kategoria": "wycieczka", "id": trip_id, "nazwa": title.strip(), **details, 'nocleg':lodging,
             "data_konca": end, "data_konca_niepewna": "1" if uncertain_date(change.get("data_konca_niepewna", "")) else "",
             "miejsca": json.dumps(members, separators=(",", ":")),
             "zdjecia": encoded_refs(change.get("zdjecia"), multiple=True)}
 
 
-def journal_model(rows, server, language="en", title="", user_name="", include_planned=False):
+def journal_model(rows, server, language="en", title="", user_name="", include_planned=False,date_order='dmy'):
     """Match journal ordering and trip membership, including separate repeat visits."""
     from .journal_export import day_label, WORDS
     names = json.loads(static_bytes("journal-locales.json"))[language]
@@ -567,7 +628,7 @@ def journal_model(rows, server, language="en", title="", user_name="", include_p
                       "date": row.get("data") or "", "end": row.get("data_konca") or "",
                       "uncertain": uncertain_date(row.get("data_niepewna", "")),
                       "end_uncertain": uncertain_date(row.get("data_konca_niepewna", "")),
-                      "note": row.get("notatka") or "", "members": members, "photos": photo_refs(row.get("zdjecia"))})
+                      "note": (row.get("notatka") or "") + (('\n\n'+('Nocleg: ' if language=='pl' else 'Accommodation: ')+row['nocleg']) if row.get('nocleg') else ''), "members": members, "photos": photo_refs(row.get("zdjecia"))})
     entries = [visit for key, visit in visits.items() if key not in claimed] + trips
     entries.sort(key=lambda entry: entry.get("date") or (entry.get("end") if entry["kind"] == "trip" else "") or "", reverse=True)
     years = {}
@@ -583,10 +644,10 @@ def journal_model(rows, server, language="en", title="", user_name="", include_p
             if trip[field]:
                 (approximate if trip[flag] else exact).add(trip[field])
     approximate -= exact
-    span = day_label(dates[0], language, dates[0] in approximate) if dates else ""
+    span = day_label(dates[0], language, dates[0] in approximate,date_order) if dates else ""
     if len(dates) > 1:
-        span += " - " + day_label(dates[-1], language, dates[-1] in approximate)
-    return {"language": language, "title": title or WORDS["title"][language == "en"], "author": user_name.strip(), "years": list(years.items()),
+        span += " - " + day_label(dates[-1], language, dates[-1] in approximate,date_order)
+    return {"language": language,'date_order':date_order, "title": title or WORDS["title"][language == "en"], "author": user_name.strip(), "years": list(years.items()),
             "range": span, "trips": len(trips), "visits": len(visits), "countries": len(visited_countries), "country_ids": visited_countries}
 
 
@@ -744,7 +805,13 @@ def write_csv(path, fields, rows):
             writer = csv.DictWriter(file, fields)
             writer.writeheader()
             writer.writerows(rows)
-        os.replace(temporary, path)
+        for attempt in range(5):
+            try:
+                os.replace(temporary, path)
+                break
+            except PermissionError:
+                if attempt == 4:raise
+                time.sleep(.025 * 2 ** attempt)
         if path == CSV:
             _visit_rows.cache_clear()
     finally:
@@ -777,7 +844,7 @@ def import_progress(content, format, server):
         reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff"), newline=""), strict=True)
         if (not reader.fieldnames or len(set(reader.fieldnames)) != len(reader.fieldnames)
                 or set(reader.fieldnames) - set(FIELDS)
-                or set(FIELDS) - {"data_niepewna", "data_konca_niepewna", "zdjecia"} - set(reader.fieldnames)):
+                or set(FIELDS) - {"data_niepewna", "data_konca_niepewna", "zdjecia", "frequent", "nocleg", "source_challenge", "atrakcje", "pin_color_mode"} - set(reader.fieldnames)):
             raise ValueError
         rows = list(reader)
         for row in rows:
@@ -808,6 +875,9 @@ def import_progress(content, format, server):
         if any("\x00" in value or len(value) > 65536 for value in row.values()):
             raise ValueError
         category, id = row["kategoria"], row["id"]
+        if row["pin_color_mode"] not in ("", "custom"):
+            raise ValueError("Invalid pin colour mode")
+        use_default_pin_colour(row)
         row["zdjecia"] = encoded_refs(row["zdjecia"], multiple=category == "wycieczka")
         if category not in ("pinezka", "wycieczka") and csv_note_needs_escape(row["nazwa"]):
             raise ValueError
@@ -839,17 +909,18 @@ def import_progress(content, format, server):
                 raise ValueError
         details = {field: row[field] for field in (*VISIT_DETAILS, "data_konca", "data_konca_niepewna")}
         details["kolejne_wizyty"] = json.loads(row["kolejne_wizyty"] or "[]")
-        visit_details(details)
+        details["atrakcje"] = json.loads(row["atrakcje"] or "[]")
+        row["atrakcje"] = visit_details(details)["atrakcje"]
         validate_date(row["data_konca"])
         uncertain_date(row["data_konca_niepewna"])
         if category == "pinezka":
-            pin_record({**row, "kolejne_wizyty": details["kolejne_wizyty"], "pozycja": [float(row["lon"]), float(row["lat"])]}, id)
+            pin_record({**row, "kolejne_wizyty": details["kolejne_wizyty"], "atrakcje": details["atrakcje"], "pozycja": [float(row["lon"]), float(row["lat"])]}, id)
         if category == "wycieczka":
             members = json.loads(row["miejsca"] or "[]")
             if (not isinstance(members, list) or len(members) > 500 or not all(isinstance(key, str) for key in members)
                     or len(members) != len(set(members))):
                 raise ValueError
-            trip_record(row, id, members)
+            trip_record({**row, "atrakcje": details["atrakcje"]}, id, members)
         elif row["miejsca"]:
             raise ValueError
         result.append(row)
@@ -979,7 +1050,9 @@ def validate_zoom(minimum, maximum):
 
 
 def valid_layout_value(key, value):
-    if key in ('visited_color','planned_color','birth_border_color','residence_border_color','important_border_color','capital_border_color'):
+    if key == 'pin_default_color':
+        return isinstance(value, str) and (not value or bool(re.fullmatch(r'#[0-9a-fA-F]{6}', value)))
+    if key in ('visited_color','planned_color','birth_border_color','residence_border_color','important_border_color','capital_border_color','lodging_border_color'):
         return isinstance(value,str) and bool(re.fullmatch(r'#[0-9a-fA-F]{6}',value))
     if key in ('developer_arrival_from','developer_arrival_until'):
         try:return isinstance(value,str) and validate_date(value)==value
@@ -992,7 +1065,7 @@ def valid_layout_value(key, value):
     if key == 'language':
         return isinstance(value, str) and (value in ('pl', 'en') or any(pack['code'] == value for pack in read_packs(USER_DATA)))
     if key == "current_date":
-        try: return bool(validate_date(value))
+        try: return bool(value) and validate_date(value) == value
         except (ValueError, TypeError): return False
     if key == "user_name":
         return isinstance(value, str) and len(value) <= 80 and not any(ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF for c in value)
@@ -1447,16 +1520,18 @@ class App(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def send_visits(self, rows):
+        hide_auto=read_settings()[2]['hide_auto_marks']=='on'
         rows=optional_territories.display_rows(rows,self.server)
         visits = [{**row, "kolejne_wizyty": additional_visits(row)} for row in rows if row["kategoria"] in MAP_CATEGORIES
-                  and row.get("tryb") != SKIP_LINKED]
+                  and row.get("tryb") != SKIP_LINKED and not (hide_auto and row.get('tryb')=='auto')]
         for row in visits:
             if row["kategoria"] == "rejon":
                 row["level"] = "subregion" if row["id"] in getattr(self.server, "subregion_ids", ()) else "region"
         self.send_data(json.dumps(visits, ensure_ascii=False).encode(), "application/json")
 
     def send_pins(self, rows):
-        pins = [{**row, "kolejne_wizyty": additional_visits(row)} for row in rows if row["kategoria"] == "pinezka"]
+        show_challenges=read_settings()[2]['challenge_pins']=='on'
+        pins = [{**row, "kolejne_wizyty": additional_visits(row)} for row in rows if row["kategoria"] == "pinezka" and (show_challenges or not row.get('source_challenge'))]
         self.send_data(json.dumps(pins, ensure_ascii=False).encode(), "application/json")
 
     def send_personal_places(self):
@@ -1474,10 +1549,19 @@ class App(BaseHTTPRequestHandler):
         rows=optional_territories.display_rows(rows,self.server,diary=True)
         visits = {key: row.copy() for key, row in diary_visits(rows, include_planned=True).items()}
         tags = journal_tags.read_tags(USER_DATA, journal_entry_keys(rows))
+        pin_countries = {}
         for key, row in visits.items():
             row["tags"] = tags.get(key, [])
-            if row["kategoria"] == "rejon" and row["id"] in getattr(self.server, "subregion_ids", ()):
-                row["diary_type"] = "subregions"
+            if row["kategoria"] == "rejon":
+                if row["id"] in getattr(self.server, "subregion_ids", ()):
+                    row["diary_type"] = "subregions"
+                if not row.get("panstwo_id"):
+                    row["panstwo_id"] = self.server.places.get(("rejon", row["id"]), {}).get("panstwo_id", "")
+            elif row["kategoria"] == "pinezka" and row.get("lon") and row.get("lat"):
+                if row["id"] not in pin_countries:
+                    country_id = country_at(float(row["lon"]), float(row["lat"]))
+                    pin_countries[row["id"]] = optional_territories.row_country(row, country_id) or ""
+                row["panstwo_id"] = pin_countries[row["id"]]
         if any(row["kategoria"] == "miasto" for row in visits.values()):
             if not hasattr(self.server, "diary_major_ids"):
                 self.server.diary_major_ids = {place["id"] for place in developer_candidates(self.server, "major")}
@@ -1500,7 +1584,10 @@ class App(BaseHTTPRequestHandler):
                         "diary_type": "villages" if id.startswith("simc:") else "major" if id in self.server.diary_major_ids else "cities",
                     }
                 row.update(metadata[id])
-        trips = [{**row, "tags": tags.get("wycieczka:" + row["id"], []), "miejsca": [key for key in trip_members(row) if key in visits]}
+        def inherited_tags(row):
+            own=tags.get('wycieczka:'+row['id'],[])
+            return list({tag['id']:tag for tag in [*own,*(tag for key in trip_members(row) for tag in tags.get(key,[]))]}.values())
+        trips = [{**row, "tags": inherited_tags(row), "own_tags":tags.get('wycieczka:'+row['id'],[]), "miejsca": [key for key in trip_members(row) if key in visits]}
                  for row in rows if row["kategoria"] == "wycieczka"]
         self.send_data(json.dumps({"visits": visits, "trips": trips}, ensure_ascii=False).encode(), "application/json")
 
@@ -1692,7 +1779,7 @@ class App(BaseHTTPRequestHandler):
                 with self.server.write_lock:
                     rows = read_visits()
                 export_settings=read_settings()[2]
-                model = journal_model(rows, self.server, language, title, export_settings["user_name"], include_planned == "1")
+                model = journal_model(rows, self.server, language, title, export_settings["user_name"], include_planned == "1",export_settings['date_order'])
                 model["hide_antarctica"]=export_settings["hide_antarctica"]=="on"
                 try:
                     data = build_journal(model, country_shapes(), format)
@@ -1722,7 +1809,8 @@ class App(BaseHTTPRequestHandler):
                     elif parsed.path == "/api/woda":
                         data = read_water(params)
                     else:
-                        data = read_settlements(params, world=parsed.path == "/api/miasta")
+                        data = read_settlements(params, world=parsed.path == "/api/miasta",
+                                                static_cities=getattr(self.server, "static_cities", None))
                 except (ValueError, KeyError):
                     self.send_error(400)
                     return
@@ -1785,7 +1873,7 @@ class App(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path not in ("/api/osobiste", "/api/dane", "/api/odswiez-date", "/api/dziennik-tagi", "/api/usun-wszystkie-jezyki", "/api/mapy-specjalne/usun-wszystkie", "/api/mapy-specjalne/wyczysc", "/api/mapy-specjalne/jezyk", "/api/mapy-specjalne/import-postepu", "/api/mapy-specjalne", "/api/mapy-specjalne/postep", "/api/mapy-specjalne/usun", "/api/mapy-specjalne/wyglad", "/api/usun-jezyk", "/api/jezyki", "/api/odwiedzone", "/api/pinezki", "/api/ustawienia", "/api/wyzwania",
-                             "/api/dziennik", "/api/reset-postepu", "/api/developer/fill-map", "/api/developer/progress", "/api/import-postepu", "/api/zdjecia", "/api/galeria"):
+                             "/api/challenge-pins-sync", "/api/dziennik", "/api/reset-postepu", "/api/developer/fill-map", "/api/developer/progress", "/api/import-postepu", "/api/zdjecia", "/api/galeria"):
             self.send_error(404)
             return
         origin = self.headers.get("Origin")
@@ -1794,7 +1882,7 @@ class App(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", 0))
-            size_limit = {"/api/pinezki": 24576, "/api/odwiedzone": 16384, "/api/dziennik": 131072, "/api/dziennik-tagi": 65536, "/api/osobiste": 16384, "/api/zdjecia": 35 * 1024 * 1024,
+            size_limit = {"/api/pinezki": 65536, "/api/odwiedzone": 65536, "/api/dziennik": 131072, "/api/dziennik-tagi": 65536, "/api/osobiste": 16384, "/api/zdjecia": 35 * 1024 * 1024,
                           '/api/mapy-specjalne': None, '/api/mapy-specjalne/import-postepu': None, '/api/mapy-specjalne/postep': 65536,
                           "/api/jezyki": 2 * 1024 * 1024,
                           "/api/import-postepu": 2 * TRANSFER_LIMIT, "/api/galeria": 32768}.get(self.path, 2048)
@@ -2028,9 +2116,15 @@ class App(BaseHTTPRequestHandler):
                 rows = [row for row in rows if (row["kategoria"], row["id"]) != (category, place_id)]
                 if selected:
                     rows.append({"kategoria": category, "id": place_id, "nazwa": name, "lon": lon, "lat": lat})
+                from .challenge_pins import sync_pins
+                rows=sync_pins(rows,read_settings()[2]['challenge_pins']=='on',(category,place_id))
                 write_visits(rows)
                 self.send_challenges(rows)
                 return
+            if self.path=='/api/challenge-pins-sync':
+                from .challenge_pins import sync_pins
+                rows=sync_pins(read_visits(),True)
+                write_visits(rows);self.send_pins(rows);return
             if self.path == "/api/ustawienia":
                 if not isinstance(change, dict) or not change or change.keys() - {"ranges", "visibility", "layout"}:
                     raise ValueError
@@ -2079,7 +2173,7 @@ class App(BaseHTTPRequestHandler):
 
             existing = [row for row in rows if same_place(row) and row.get("tryb") != SKIP_LINKED]
             stored = next((row for row in existing if row.get("tryb") != "plan"), existing[0] if existing else None)
-            if selected and create_only and stored:
+            if selected and create_only and stored and stored.get('tryb')!='auto':
                 updated = add_linked_visits(rows, self.server, renew_from=(category, place_id))
                 if updated != rows:
                     write_visits(updated)

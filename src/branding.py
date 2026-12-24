@@ -1,4 +1,4 @@
 """The application name is the same in every language."""
 
 APP_NAME = "IKE Travel Tracker"
-APP_VERSION = "1.5"
+APP_VERSION = "1.6"

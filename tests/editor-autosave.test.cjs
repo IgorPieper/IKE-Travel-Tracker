@@ -6,10 +6,12 @@ function setup(kind='place') {
   const editor={place:{id:'a'},pin:{id:'p'},initialSnapshot:JSON.stringify(original)};
   const c=vm.createContext({editedPlace:kind==='place'?editor:null,editedPin:kind==='pin'?editor:null,
     visitQueue:Promise.resolve(),byId:id=>nodes[id]||=( {hidden:false} ),key:p=>p.id,
+    placeVisitDates:{querySelectorAll:()=>[]},pinVisitDates:{querySelectorAll:()=>[]},
     readPlaceChange:validate=>validate&&!valid?null:change,readPinChange:validate=>validate&&!valid?null:change,
     commitPlace:async()=>{saved++;return succeeds;},saveCustomPin:async()=>{saved++;return succeeds;},
     syncEditorSidebar:()=>{},updateSidebar:()=>{},pinMarkers:[],pinDraft:{},addPinButton:{focus:()=>{}}});
-  vm.runInContext(block('async function closePlaceDetails(', 'function syncEditorSidebar(')+
+  vm.runInContext(block('function visitPhotoUploads(', 'function readAttractionNames(')+
+    block('async function closePlaceDetails(', 'function syncEditorSidebar(')+
     block('async function closePinEditor(', 'function setPinEditorBusy('),c);
   return {c,editor,change,nodes,saved:()=>saved,valid:v=>valid=v,succeeds:v=>succeeds=v};
 }
@@ -104,6 +106,7 @@ test('save label follows actual edits including photos and reverting a change',(
   let change={notatka:'original',zdjecia:[]};
   const editor={initialSnapshot:JSON.stringify(change)};
   const c=vm.createContext({editedPlace:editor,editedPin:null,placeSave,pinSave,layout:{editor_auto_close:'off'},
+    placeVisitDates:{querySelectorAll:()=>[]},
     readPlaceChange:()=>change,readPinChange:()=>({}),tr:(_,en)=>en,byId:id=>nodes[id]||={}});
   vm.runInContext(block('function updateEditorSaveLabels()', 'for (const form of [placeForm,'),c);
   c.updateEditorSaveLabels();assert.equal(placeSave.textContent,'Exit');assert.equal(nodes['close-place-details'].hidden,true);

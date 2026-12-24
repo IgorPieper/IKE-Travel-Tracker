@@ -146,13 +146,13 @@ function diaryTripPhotos(trip, visits) {
   }
 
   function countryName(visit) {
-    if (visit.kategoria !== "miasto") return "";
-    const country = places.panstwo.find((place) => place.id === visit.panstwo_id);
+    if (visit.kategoria === "panstwo") return placeName(visit);
+    const country = places.panstwo.find((place) => place.id === visit.panstwo_id && visit.panstwo_id);
     if (country) return displayPlaceName(country);
     const code = visit.country_code;
     if(code === "RU")return tr("rosja","russia");
     if (code && /^[A-Z]{2}$/.test(code)) return new Intl.DisplayNames([document.documentElement.lang], { type: "region" }).of(code);
-    return tr("Nieznany kraj", "Unknown country");
+    return "";
   }
 
   function appendCountry(parent, visit) {
@@ -169,9 +169,7 @@ function diaryTripPhotos(trip, visits) {
   }
 
   function dayLabel(day) {
-    const date = new Date(day + "T00:00:00Z");
-    if (Number.isNaN(+date)) return day;
-    return new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" }).format(date);
+    return formatTravelDate(day);
   }
 
   function tripDateLabel(trip) {
@@ -181,7 +179,7 @@ function diaryTripPhotos(trip, visits) {
     const firstLabel = uncertaintyPrefix(first ? dayLabel(first) : "", trip);
     const lastLabel = uncertaintyPrefix(last ? dayLabel(last) : "", { data_niepewna: trip.data_konca_niepewna });
     if (first && last) return firstLabel === lastLabel ? firstLabel : firstLabel + " – " + lastLabel;
-    if (first) return tr("Od ", "From ") + firstLabel;
+    if (first) return firstLabel;
     if (last) return tr("Do ", "Until ") + lastLabel;
     return tr("Bez daty", "Undated");
   }
@@ -228,20 +226,80 @@ function diaryTripPhotos(trip, visits) {
     return new Set(trips.filter((trip) => trip.id !== exceptId).flatMap((trip) => trip.miejsca));
   }
 
+  function memberAttractions(members, own = []) {
+    const seen = new Set(own.map((name) => name.toLowerCase()));
+    return [...members].flatMap((key) => readAttractionNames(visits[key]?.atrakcje)).filter((name) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function fillAttractionChips(list, names) {
+    list.replaceChildren();
+    for (const name of names) {
+      const chip = appendText(list, "li", "");
+      appendText(chip, "span", name);
+    }
+    list.hidden = !names.length;
+  }
+
+  function syncAutomaticTripTags() {
+    if (draft.existing) return;
+    const date = parseTravelDate(start.value);
+    let rules;
+    try { rules = JSON.parse(layout.smart_tag_rules || "[]"); } catch { return; }
+    const tags = draft.tags.filter((tag) => !draft.automaticTagIds.has(tag.id));
+    const catalog = tagCatalog();
+    const added = new Set();
+    if (date) {
+      for (const rule of rules) {
+        if (!(rule.when === "before" ? date < rule.date : date > rule.date)) continue;
+        const key = rule.tag.name.toLowerCase();
+        if (draft.dismissedAutomaticTags.has(key) || tags.some((tag) => tag.name.toLowerCase() === key) || tags.length >= 50) continue;
+        const tag = catalog.find((item) => item.name.toLowerCase() === key) || rule.tag;
+        tags.push(tag);
+        added.add(tag.id);
+      }
+    }
+    if (tags.length === draft.tags.length && tags.every((tag, index) => tag.id === draft.tags[index].id)) return;
+    draft.tags = tags;
+    draft.automaticTagIds = added;
+    draft.redrawTags();
+  }
+
   function updateSelection() {
     if (!draft) return;
     const count = draft.members.size;
     selectionStatus.textContent = tr(`Wybrane wizyty · ${count}`, `Selected visits · ${count}`)
       + (!draft.existing && count < 1 ? tr(" · wybierz co najmniej jedną wizytę", " · choose at least one visit") : "");
     save.disabled = saving || (!draft.existing && count < 1);
+    const inherited=byId('diary-inherited-tags');
+    if(inherited){inherited.replaceChildren();const tags=new Map([...draft.members].flatMap(key=>visits[key]?.tags||[]).map(tag=>[tag.id,tag]));
+      if(tags.size){appendText(inherited,'small',tr('Tagi miejsc','Place tags'));for(const tag of tags.values()){const chip=appendText(inherited,'span',tag.name,'gallery-tag');if(tag.color)chip.style.borderColor=tag.color;}}
+    }
+    const inheritedAttractions = byId("diary-inherited-attractions");
+    if (inheritedAttractions) fillAttractionChips(inheritedAttractions, memberAttractions(draft.members, draft.attractions));
     if (draft.existing) return;
     const dates = [...draft.members].map((key) => visits[key]?.data).filter(Boolean).sort();
     if (!draft.startEdited) start.value = dates[0] || "";
-    if (!draft.endEdited) end.value = dates.at(-1) || "";
+    if (!draft.endEdited) end.value = "";
     start.syncUncertainty(); end.syncUncertainty();
+    if (draft.automaticTagIds) syncAutomaticTripTags();
   }
 
-  function visitCard(key, visit, compact = false) {
+  function diaryCardSummary(header, title, countries, date, photo) {
+    header.className = "diary-card-summary";
+    const copy = appendText(header, "div", "", "diary-card-content");
+    const heading = appendText(copy, "h3", title);
+    heading.title = title;
+    if (countries) appendText(copy, "p", countries, "diary-country");
+    appendText(copy, "p", date, "diary-date");
+    if (photo) photoGallery(header, [{ ...photo, caption: "" }]);
+  }
+
+  function visitCard(key, visit) {
     const card = document.createElement("article");
     card.className = "diary-card" + (visit.tryb === "plan" ? " is-planned" : "");
     if (draft) {
@@ -263,28 +321,16 @@ function diaryTripPhotos(trip, visits) {
         if (dateDrivenSelection()) render();
         else updateSelection();
       });
-    } else {
-      appendText(card, "h3", placeName(visit));
+      appendCountry(card, visit);
+      appendText(card, "p", tripDateLabel(visit), "diary-date");
+      return card;
     }
-    if (visit.tryb === "plan") appendText(card, "span", tr("Zaplanowane", "Planned"), "diary-planned-label");
-    appendPlaceReading(card, visit);
-    appendCountry(card, visit);
-    const date = appendText(card, "p", tripDateLabel(visit), "diary-date");
-    if (visit.ocena !== "" && visit.ocena != null) {
-      const rating = String(visit.ocena);
-      appendText(date, "span", " · " + tr(rating.replace(".", ","), rating) + " / 10");
-    }
-    const note = visit.kategoria === "pinezka" ? visit.opis_dlugi : visit.notatka;
-    if (!compact && note) appendText(card, "p", note, "diary-note");
-    const tags=visit.tags || [], border=tags.find(tag=>tag.color);
-    if (border) { card.style.borderColor=border.color;card.style.borderWidth='2px'; }
-    if (tags.length) {
-      const chips=document.createElement('div');chips.className='diary-entry-tags gallery-tag-options';
-      for (const tag of tags) { const chip=appendText(chips,'span',tag.name,'gallery-tag');if(tag.color)chip.style.borderColor=tag.color; }
-      card.append(chips);
-    }
-    if (!compact) photoGallery(card, visit.zdjecia);
-    if (!draft) addVisitActions(card,key,visit);
+    const header = document.createElement("div");
+    diaryCardSummary(header, placeName(visit), visit.kategoria === "panstwo" ? "" : countryName(visit), tripDateLabel(visit), photoRefs(visit.zdjecia)[0]);
+    card.append(header);
+    const border = (visit.tags || []).find(tag => tag.color);
+    if (border) card.style.borderColor = border.color;
+    addVisitActions(card, key, visit);
     return card;
   }
 
@@ -348,7 +394,13 @@ function diaryTripPhotos(trip, visits) {
       });
     }
     function persist(tags){
-      if(draftOwner){draftOwner.tags=tags;draw();resetForm();render();return;}
+      if(draftOwner){
+        for(const tag of draftOwner.tags){
+          if(draftOwner.automaticTagIds.has(tag.id) && !tags.some((item)=>item.id===tag.id))
+            draftOwner.dismissedAutomaticTags.add(tag.name.toLowerCase());
+        }
+        draftOwner.tags=tags;draw();resetForm();render();return;
+      }
       if(tagSaving)return;tagSaving=true;fields.disabled=true;message.textContent='';
       tagQueue=(async()=> {
         try {
@@ -369,6 +421,7 @@ function diaryTripPhotos(trip, visits) {
       persist(tags);
     });
     if(draftOwner)input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submit.click();}});
+    if(draftOwner)draftOwner.redrawTags=draw;
     draw();return section;
   }
 
@@ -437,6 +490,8 @@ function diaryTripPhotos(trip, visits) {
       const repeatId = visitKey.includes(":visit:") ? visitKey.split(":visit:").at(-1) : null;
       const input = repeatId ? [...panel.querySelectorAll("[data-visit-id]")].find(el => el.dataset.visitId === repeatId)
         : byId(isPin ? "pin-date" : "place-date");
+      const disclosure = input?.closest("details.repeat-visit");
+      if (disclosure) disclosure.open = true;
       input?.focus();
       input?.closest(".place-return-visit")?.classList.add("diary-current-visit");
     } catch {
@@ -444,24 +499,35 @@ function diaryTripPhotos(trip, visits) {
       status.textContent = tr("Nie udało się otworzyć miejsca.", "Could not open the place.");
     }
   }
-  async function removeVisit(visit) {
+  async function removeVisit(visit, visitKey = "") {
     if (saving) return;
-    const row = visit.kategoria === "pinezka" ? diaryPin(visit) : savedPlaces.get(visit.kategoria+":"+visit.id);
-    const additional = Array.isArray(row?.kolejne_wizyty) ? row.kolejne_wizyty : JSON.parse(row?.kolejne_wizyty || "[]");
-    const count = 1+additional.length;
-    if (count > 1 && !window.confirm(tr(
-      `${placeName(visit)} — liczba zapisanych wizyt: ${count}. Czy usunąć je wszystkie?`,
-      `${placeName(visit)} has ${count} saved visits. Delete them all?`))) return;
+    const repeatId = visitKey.split(":visit:")[1];
     saving = true;let success = false;
     try {
       if (!await closePlaceDetails() || !await closePinEditor()) return;
-      if (visit.kategoria === "pinezka") success = await saveCustomPin({usun:true},{pin:row});
+      const isPin = visit.kategoria === "pinezka";
+      const row = isPin ? diaryPin(visit) : savedPlaces.get(visit.kategoria + ":" + visit.id);
+      const additional = Array.isArray(row?.kolejne_wizyty) ? row.kolejne_wizyty : JSON.parse(row?.kolejne_wizyty || "[]");
+      const remaining = additional.filter(visit => visit.id !== repeatId);
+      if (repeatId && remaining.length === additional.length) { success = true; return; }
+      const count = 1 + additional.length;
+      if (!repeatId && count > 1 && !window.confirm(tr(
+        `${placeName(visit)} — liczba zapisanych wizyt: ${count}. Czy usunąć je wszystkie?`,
+        `${placeName(visit)} has ${count} saved visits. Delete them all?`))) return;
+      if (isPin) {
+        const change = repeatId ? { nazwa: row.nazwa, opis_dlugi: row.opis_dlugi, kolor: row.kolor, kolejne_wizyty: remaining } : { usun: true };
+        success = await saveCustomPin(change, { pin: row });
+      }
       else {
-        const pending = visitQueue.then(() => saveVisit(diaryPlace(visit),{odwiedzone:false}));
+        const change = repeatId ? { odwiedzone: true, planowane: row.tryb === "plan", kolejne_wizyty: remaining } : { odwiedzone: false };
+        const pending = visitQueue.then(() => saveVisit(diaryPlace(visit), change));
         visitQueue = pending.catch(() => false);success = await pending;
       }
       if (!success) throw new Error();
-    } catch {status.textContent = tr("Nie udało się usunąć miejsca.", "Could not remove the place.");}
+    } catch {
+      status.textContent = repeatId ? tr("Nie udało się usunąć wizyty.", "Could not remove the visit.")
+        : tr("Nie udało się usunąć miejsca.", "Could not remove the place.");
+    }
     finally {saving = false;if (success) await load();}
   }
   function addVisitActions(card, visitKey, visit) {
@@ -470,29 +536,45 @@ function diaryTripPhotos(trip, visits) {
     open.setAttribute("aria-label",tr("Edytuj miejsce: ","Edit place: ")+placeName(visit));
     open.addEventListener("click",(event) => {event.stopPropagation();openVisitEditor(visitKey,visit);});
     const remove = document.createElement("button");remove.type = "button";remove.className = "gallery-delete diary-delete";
-    remove.textContent = "×";remove.title = tr("Usuń miejsce", "Remove place");
-    remove.setAttribute("aria-label",tr("Usuń miejsce: ","Remove place: ")+placeName(visit));
+    remove.textContent = "×";
+    remove.title = visitKey.includes(":visit:") ? tr("Usuń wizytę", "Remove visit") : tr("Usuń miejsce", "Remove place");
+    remove.setAttribute("aria-label", remove.title + " · " + placeName(visit));
     remove.disabled = saving;
-    remove.addEventListener("click",(event) => {event.stopPropagation();removeVisit(visit);});
+    remove.addEventListener("click",(event) => {event.stopPropagation();removeVisit(visit, visitKey);});
     card.classList.add("is-editable");card.append(open,remove);
   }
 
   function tripCard(trip) {
     const card = document.createElement("article");
     card.className = "diary-card is-trip";
-    const header = document.createElement("div");
-    header.className = "diary-card-header";
     const title = trip.nazwa || tr("Wycieczka", "Trip");
-    appendText(header, "h3", title);
-    const edit = appendText(header, "button", tr("Edytuj", "Edit"));
+    const photos = diaryTripPhotos(trip, visits);
+    const countries = [...new Set(trip.miejsca.map(key => visits[key]).filter(Boolean).map(countryName).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, document.documentElement.lang));
+    const disclosure = appendText(card, "details", "", "diary-trip-disclosure");
+    const summary = document.createElement("summary");
+    diaryCardSummary(summary, title, countries.join(", "), tripDateLabel(trip), photos[0]);
+    disclosure.append(summary);
+    const details = appendText(disclosure, "div", "", "diary-trip-details");
+    const actions = appendText(card, "div", "", "diary-trip-actions");
+    const edit = appendText(actions, "button", tr("Edytuj", "Edit"), "diary-trip-edit");
     edit.type = "button";
     edit.setAttribute("aria-label", tr("Edytuj wycieczkę", "Edit trip") + " · " + title);
     edit.addEventListener("click", () => openForm(trip));
-    card.append(header);
-    appendText(card, "p", tripDateLabel(trip), "diary-date");
-    const ownTags=trip.tags || [],border=ownTags.find(tag=>tag.color);
-    if(border){card.style.borderColor=border.color;card.style.borderWidth='2px';}
-    if(ownTags.length){const chips=appendText(card,'div','','gallery-tag-options diary-entry-tags');for(const tag of ownTags){const chip=appendText(chips,'span',tag.name,'gallery-tag');if(tag.color)chip.style.borderColor=tag.color;}}
+    const removeTrip = appendText(actions, "button", "×", "gallery-delete diary-delete");
+    removeTrip.type = "button";
+    removeTrip.disabled = saving;
+    removeTrip.title = tr("Usuń wycieczkę", "Remove trip");
+    removeTrip.setAttribute("aria-label", removeTrip.title + " · " + title);
+    removeTrip.addEventListener("click", () => commit({ usun: true }, trip.id));
+    const ownTags = trip.tags || [];
+    if (ownTags.length) {
+      const chips = appendText(details, "div", "", "gallery-tag-options diary-entry-tags");
+      for (const tag of ownTags) {
+        const chip = appendText(chips, "span", tag.name, "gallery-tag");
+        if (tag.color) chip.style.borderColor = tag.color;
+      }
+    }
     const ownMatch=selectedTags.size && ownTags.some(tag=>selectedTags.has(tag.id));
     const members = trip.miejsca.map((key) => visits[key]).filter((visit) => visit && (ownMatch ? visitVisible({...visit,tags:ownTags}) : visitVisible(visit))).sort(descendingDates);
     if (members.length) {
@@ -500,18 +582,24 @@ function diaryTripPhotos(trip, visits) {
       list.className = "diary-members diary-trip-places";
       for (const visit of members) {
         const visitKey = trip.miejsca.find(key => visits[key] === visit);
-        const item = document.createElement("li");item.append(visitCard(visitKey,visit,true));list.append(item);
+        const item = document.createElement('li');item.className='diary-trip-row'+(visit.tryb==='plan'?' is-planned':'');
+        const open=appendText(item,'button',placeName(visit),'diary-trip-place');open.type='button';open.dataset.editDiaryVisit=visitKey;
+        open.addEventListener('click',()=>openVisitEditor(visitKey,visit));
+        const date=appendText(open,'time',tripDateLabel(visit));if(visit.data)date.dateTime=visit.data;
+        const remove=appendText(item,'button','×','diary-trip-remove');remove.type='button';remove.disabled=saving;
+        remove.title=visitKey.includes(":visit:") ? tr("Usuń wizytę", "Remove visit") : tr("Usuń miejsce", "Remove place");
+        remove.setAttribute('aria-label',remove.title+' · '+placeName(visit));
+        remove.addEventListener('click',()=>removeVisit(visit, visitKey));list.append(item);
       }
-      card.append(list);
-    } else appendText(card, "p", tr("Brak zapisanych wizyt w tej wycieczce.", "No saved visits in this trip."), "diary-date");
-    card.addEventListener("click",(event) => {
-      if (!event.target.closest("button, input, textarea, label, .diary-trip-places")) openForm(trip);
-    });
-    if (trip.notatka) appendText(card, "p", trip.notatka, "diary-note");
-    const photos = diaryTripPhotos(trip, visits);
-    photoGallery(card, photos.slice(0, 1));
+      details.append(list);
+    } else appendText(details, "p", tr("Brak zapisanych wizyt w tej wycieczce.", "No saved visits in this trip."), "diary-date");
+    if (trip.notatka) appendText(details, "p", trip.notatka, "diary-note");
+    if(trip.nocleg)appendText(details,'p',tr('Nocleg: ','Accommodation: ')+trip.nocleg,'diary-note');
+    const ownAttractions = readAttractionNames(trip.atrakcje);
+    const attractions = [...ownAttractions, ...memberAttractions(trip.miejsca, ownAttractions)];
+    if (attractions.length) fillAttractionChips(appendText(details, "ul", "", "attraction-chips diary-trip-attractions"), attractions);
     if (photos.length > 1) {
-      const more = appendText(card, "button", tr("Zobacz więcej zdjęć", "View more photos"), "diary-view-more");
+      const more = appendText(details, "button", tr("Zobacz więcej zdjęć", "View more photos"), "diary-view-more");
       more.type = "button";
       more.setAttribute("aria-label", tr("Zobacz zdjęcia wycieczki: ", "View trip photos: ") + title);
       more.addEventListener("click", () => document.dispatchEvent(new CustomEvent("atlas-open-gallery", { detail: { tripId: trip.id } })));
@@ -587,7 +675,8 @@ function diaryTripPhotos(trip, visits) {
   function openForm(trip) {
     draft = {
       id: trip?.id || crypto.randomUUID(), existing: Boolean(trip), members: new Set(trip?.miejsca),
-      startEdited: Boolean(trip), endEdited: Boolean(trip), tags:structuredClone(trip?.tags || []),
+      startEdited: Boolean(trip), endEdited: Boolean(trip), tags:structuredClone(trip?.own_tags || trip?.tags || []),
+      automaticTagIds: new Set(), dismissedAutomaticTags: new Set(),
     };
     photoPicker(byId("trip-photos"), draft, trip?.zdjecia, true);
     byId("diary-form-title").textContent = trip ? tr("Edytuj wycieczkę", "Edit trip") : tr("Nowa wycieczka", "New trip");
@@ -599,9 +688,17 @@ function diaryTripPhotos(trip, visits) {
     start.syncUncertainty(); end.syncUncertainty();
     end.setCustomValidity("");
     notes.value = trip?.notatka || "";
+    byId('diary-lodging').value=trip?.nocleg || '';
+    const tripAttractions = byId("diary-attractions");
+    const refreshInherited = () => fillAttractionChips(inheritedAttractions, memberAttractions(draft.members, draft.attractions));
+    mountAttractions(tripAttractions, draft, trip?.atrakcje, refreshInherited);
+    const inheritedAttractions = appendText(tripAttractions, "ul", "", "attraction-chips");
+    inheritedAttractions.id = "diary-inherited-attractions";
+    inheritedAttractions.setAttribute("aria-label", tr("Atrakcje z wizyt", "Attractions from visits"));
     byId('diary-trip-tags')?.remove();
     const tripTags=createTagEditor('wycieczka:'+draft.id,draft);tripTags.id='diary-trip-tags';
     byId('diary-trip-fields').insertBefore(tripTags,form.querySelector('.diary-form-actions'));
+    byId('diary-inherited-tags')?.remove();const inherited=document.createElement('div');inherited.id='diary-inherited-tags';inherited.className='gallery-tag-options diary-entry-tags';tripTags.append(inherited);
     form.hidden = false;
     selectionStatus.hidden = false;
     ungroup.hidden = !trip;
@@ -618,8 +715,8 @@ function diaryTripPhotos(trip, visits) {
     render();
   }
 
-  async function commit(change) {
-    if (!draft || saving) return;
+  async function commit(change, id = draft?.id) {
+    if (!id || saving) return;
     saving = true;
     ++loadNumber;
     byId("diary-trip-fields").disabled = true;
@@ -629,7 +726,7 @@ function diaryTripPhotos(trip, visits) {
     try {
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: draft.id, ...change }),
+        body: JSON.stringify({ id, ...change }),
       });
       if (response.status === 409) {
         setData(await request(endpoint));
@@ -639,7 +736,7 @@ function diaryTripPhotos(trip, visits) {
       }
       if (!response.ok) throw new Error(response.statusText);
       const data = await response.json();
-      closeForm();
+      if (draft) closeForm();
       setData(data);
       visitUpdates?.postMessage("journal");
       document.dispatchEvent(new Event("atlas-journal-change"));
@@ -686,12 +783,13 @@ function diaryTripPhotos(trip, visits) {
     commit({
       nazwa: name.value, data: start.value, data_konca: end.value,
       data_niepewna: startUncertain.checked, data_konca_niepewna: endUncertain.checked,
-      notatka: notes.value, miejsca: [...draft.members], zdjecia: draft.photos, tags:draft.tags,
+      notatka: notes.value, nocleg:byId('diary-lodging').value, miejsca: [...draft.members], zdjecia: draft.photos, tags:draft.tags, atrakcje: draft.attractions,
     });
   });
   document.querySelector('[data-section="diary-view"]').addEventListener("click", load);
   document.addEventListener("atlas-visits-change", load);
   document.addEventListener("atlas-pins-change", load);
   document.addEventListener("atlas-journal-change", load);
+  document.addEventListener('atlas-date-format-change',()=>{if(!view.hidden)render();});
   visitUpdates?.addEventListener("message", (event) => { if (event.data === "journal" || event.data === "photos") load(); });
 })();

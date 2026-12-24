@@ -6,6 +6,7 @@ import math
 import os
 import re
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -155,7 +156,14 @@ def atomic_write(path, content):
         with tempfile.NamedTemporaryFile(mode='wb', dir=path.parent, suffix='.tmp', delete=False) as file:
             temporary = Path(file.name)
             file.write(content)
-        os.replace(temporary, path)
+        # Windows scanners and sync clients can briefly hold the destination.
+        for attempt in range(5):
+            try:
+                os.replace(temporary, path)
+                break
+            except PermissionError:
+                if attempt == 4:raise
+                time.sleep(.025 * 2 ** attempt)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)

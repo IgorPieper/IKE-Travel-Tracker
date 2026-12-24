@@ -2,6 +2,12 @@
 
 A local application for marking visited and planned places on a world map. Includes a travel journal, achievements, and themed challenges. The interface runs in your browser, and your data is saved in CSV files on your device.
 
+## Project principles
+
+- **Iteration** — Improve the app with each update.
+- **Simplicity** — Make common actions easy to find and use.
+- **Functionality** — Add features that serve a clear purpose for travellers.
+
 ## Running on Windows
 
 1. [Download the Windows application](https://github.com/IgorPieper/IKE-Travel-Tracker/releases/latest/download/Tracker-Wyjazdow-Windows.zip).

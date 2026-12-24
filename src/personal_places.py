@@ -19,13 +19,15 @@ def write(user_data,value):
 
 def save(user_data,record,values):
     from .atlas import validate_date
-    fields(values,('birth','residence','important'))
+    fields(values,('birth','residence','important'),('lodging',))
+    values={**values,'lodging':values.get('lodging',{'enabled':False,'from':'','to':''})}
     if type(values['birth']) is not bool:raise ValueError('Invalid birthplace flag')
-    for role in ('residence','important'):
+    for role in ('residence','important','lodging'):
         item=values[role];fields(item,('enabled','from','to'),('reason',) if role=='important' else ())
         if type(item['enabled']) is not bool:raise ValueError('Invalid personal place flag')
         first,last=validate_date(item['from']),validate_date(item['to'])
         if first and last and first>last:raise ValueError('End date must not precede start date')
+        item['from'],item['to']=first,last
         if role=='important' and not text(item.get('reason',''),2000):raise ValueError('Invalid reason')
     data=read(user_data);key=record['kategoria']+':'+record['id']
     if values['birth']:
@@ -35,8 +37,8 @@ def save(user_data,record,values):
     try:position=[float(record['lon']),float(record['lat'])]
     except (ValueError,TypeError,KeyError):pass
     data['places'][key]={'category':record['kategoria'],'id':record['id'],'name':record['nazwa'],'position':position,
-                         'residence':values['residence'],'important':values['important']}
-    if not values['residence']['enabled'] and not values['important']['enabled'] and (not data['birth'] or data['birth']['key']!=key):
+                         'residence':values['residence'],'important':values['important'],'lodging':values['lodging']}
+    if not any(values[role]['enabled'] for role in ('residence','important','lodging')) and (not data['birth'] or data['birth']['key']!=key):
         data['places'].pop(key,None)
     write(user_data,data)
     return data
@@ -53,7 +55,7 @@ def clear_visit_roles(user_data, keys):
         if not place:continue
         if place['residence']['enabled']:
             place['residence']={'enabled':False,'from':'','to':''};changed=True
-        if not place['important']['enabled']:
+        if not any(place.get(role,{}).get('enabled') for role in ('important','lodging')):
             data['places'].pop(key);changed=True
     if changed:write(user_data,data)
 
@@ -69,7 +71,7 @@ def manage_birth(user_data,change):
         if change['confirm'] is not True:raise ValueError('Confirmation required')
         old_key=data['birth']['key'] if data['birth'] else None
         data['birth']=None
-        if old_key in data['places'] and not any(data['places'][old_key][role]['enabled'] for role in ('residence','important')):
+        if old_key in data['places'] and not any(data['places'][old_key].get(role,{}).get('enabled') for role in ('residence','important','lodging')):
             data['places'].pop(old_key)
     else:raise ValueError('Unknown birthplace action')
     write(user_data,data)
@@ -85,8 +87,8 @@ def features(data,server,reference_date):
     for key,place in data['places'].items():
         roles=[]
         if data['birth'] and data['birth']['key']==key:roles.append(('birth','#d5a522',False))
-        for role,color in [('residence','#2682d9'),('important','#26985c')]:
-            value=place[role]
+        for role,color in [('residence','#2682d9'),('important','#26985c'),('lodging','#b56ad9')]:
+            value=place.get(role,{'enabled':False})
             if value['enabled']:roles.append((role,color,bool(value['to'] and value['to']<reference_date)))
         if not roles:continue
         category=place['category'];geometry=None

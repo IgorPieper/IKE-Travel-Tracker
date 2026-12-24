@@ -15,7 +15,7 @@ test('date checkbox shows a tilde without changing the date value',()=>{
   c.bindUncertainDate(date,check,prefix);
   assert.equal(prefix.hidden,false);
   assert.equal(date.value,'2026-02-03');
-  const visits=c.readVisitDates({querySelectorAll:selector=>{assert.equal(selector,'input[type="date"][data-visit-id]');return [date];}});
+  const visits=c.readVisitDates({querySelectorAll:selector=>{assert.equal(selector,'input[data-visit-id]');return [date];}});
   assert.equal(visits[0].data,'2026-02-03');
   assert.equal(visits[0].data_niepewna,true);
   date.departureInput={value:'2026-02-08',uncertaintyInput:{checked:true}};

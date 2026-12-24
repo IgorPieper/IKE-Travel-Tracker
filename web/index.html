@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./mapa.css">
   <link rel="stylesheet" href="./maplibre.css">
   <link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./interface.css">
   <script>
     if (location.protocol === "file:") document.documentElement.classList.add("local-file");
     document.documentElement.dataset.theme='dark';
@@ -20,10 +21,12 @@
   <script src="./maplibre.js" defer></script>
   <script src="./pmtiles.js" defer></script>
   <script src="./jezyk.js" defer></script>
+  <script src="./daty.js" defer></script>
   <script src="./skroty.js" defer></script>
   <script src="./zdjecia.js" defer></script>
   <script src="./obszar.js" defer></script>
   <script src="./mapa.js" defer></script>
+  <script src="./znaczniki.js" defer></script>
   <script src="./osobiste.js" defer></script>
   <script src="./wyzwania.js" defer></script>
   <script src="./dziennik.js" defer></script>
@@ -60,6 +63,16 @@
   <main id="map-view" class="shell workspace">
   <p id="map-keyboard-help" class="sr-only" data-en="On the map, use arrow keys to pan and plus or minus to zoom. To add a pin, enable Add pin, move the map and press Enter. Use the place search to select geographic places without a mouse.">Na mapie użyj strzałek do przesuwania i plusa lub minusa do przybliżania. Aby dodać pinezkę, włącz Dodaj pinezkę, przesuń mapę i naciśnij Enter. Wyszukiwarka pozwala wybierać miejsca bez myszy.</p>
     <aside id="map-sidebar" class="sidebar card" aria-label="Kategorie i miejsca" data-en-label="Views and places">
+      <div id="map-places" class="places">
+        <div class="place-search-label">
+          <label for="search" data-en="Find a place">Znajdź miejsce</label>
+          <kbd class="place-search-shortcut" aria-hidden="true">Ctrl K</kbd>
+        </div>
+        <input type="search" id="search" placeholder="Wpisz nazwę…" autocomplete="off" maxlength="100" aria-keyshortcuts="Control+k Meta+k">
+        <h2 id="list-title" data-en="Search results" hidden>Wyniki wyszukiwania</h2>
+        <ul id="results"></ul>
+        <p id="empty" data-en="No results." hidden>Brak wyników.</p>
+      </div>
       <section id="place-details" class="map-detail" aria-labelledby="place-details-title" hidden>
         <div class="place-details-heading">
           <div class="place-details-name">
@@ -72,14 +85,15 @@
           <fieldset id="place-fields" class="detail-fields">
             <div id="place-photos" class="photo-picker"></div>
             <div class="visit-date-pair">
-              <div><label for="place-date" id="place-date-label"></label><div class="visit-date-line"><span class="visit-date-value"><span id="place-date-approx" hidden aria-hidden="true">~</span><input id="place-date" type="date" max="9999-12-31"></span><label class="uncertain-date-option"><input id="place-date-uncertain" type="checkbox"><span data-en="Approximate">Około</span></label></div></div>
-              <div><label for="place-departure" id="place-departure-label" data-en="Departure date">Data odjazdu</label><div class="visit-date-line"><span class="visit-date-value"><span id="place-departure-approx" hidden aria-hidden="true">~</span><input id="place-departure" type="date" max="9999-12-31"></span><label class="uncertain-date-option"><input id="place-departure-uncertain" type="checkbox"><span data-en="Approximate">Około</span></label></div></div>
+              <div><label for="place-date" id="place-date-label"></label><div class="visit-date-line"><span class="visit-date-value"><span id="place-date-approx" hidden aria-hidden="true">~</span><input id="place-date" type="text" data-date-input max="9999-12-31"></span><label class="uncertain-date-option"><input id="place-date-uncertain" type="checkbox"><span data-en="Approximate">Około</span></label></div></div>
+              <div><label for="place-departure" id="place-departure-label" data-en="Departure date">Data odjazdu</label><div class="visit-date-line"><span class="visit-date-value"><span id="place-departure-approx" hidden aria-hidden="true">~</span><input id="place-departure" type="text" data-date-input max="9999-12-31"></span><label class="uncertain-date-option"><input id="place-departure-uncertain" type="checkbox"><span data-en="Approximate">Około</span></label></div></div>
             </div>
-            <label for="place-rating" id="place-rating-label"></label>
-            <input id="place-rating" type="text" inputmode="decimal" maxlength="32" autocomplete="off">
+            <div id="place-rating-block" class="rating-field"><label for="place-rating" id="place-rating-label"></label>
+            <input id="place-rating" type="text" inputmode="decimal" maxlength="32" autocomplete="off"></div>
             <label class="place-plan-option"><input id="place-planned" type="checkbox"><span data-en="Planned">Zaplanowane</span></label>
             <label for="place-note" data-en="Note">Notatka</label>
             <textarea id="place-note" rows="3" maxlength="2000"></textarea>
+            <div id="place-attractions"></div>
             <div id="place-return-visits">
               <div id="place-visit-dates"></div>
               <button id="add-place-visit" type="button" data-en="Add another visit">Dodaj kolejną wizytę</button>
@@ -91,13 +105,6 @@
           </div>
         </form>
       </section>
-      <div id="map-places" class="places">
-        <label for="search" data-en="Find a place">Znajdź miejsce</label>
-        <input type="search" id="search" placeholder="Wpisz nazwę…" autocomplete="off" maxlength="100">
-        <h2 id="list-title" data-en="Search results" hidden>Wyniki wyszukiwania</h2>
-        <ul id="results"></ul>
-        <p id="empty" data-en="No results in this view." hidden>Brak wyników w tym widoku.</p>
-      </div>
       <details class="map-views" open>
       <summary><span data-en="Map views">Widoki mapy</span></summary>
       <div class="categories" role="group" aria-label="Widok mapy" data-en-label="Map views">
@@ -124,8 +131,8 @@
             <label for="pin-name" data-en="Name">Nazwa</label>
             <input id="pin-name" type="text" maxlength="100" required>
             <div class="visit-date-pair">
-              <div><label for="pin-date" data-en="Arrival date">Data przyjazdu</label><div class="visit-date-line"><span class="visit-date-value"><span id="pin-date-approx" hidden aria-hidden="true">~</span><input id="pin-date" type="date" max="9999-12-31"></span><label class="uncertain-date-option"><input id="pin-date-uncertain" type="checkbox"><span data-en="Approximate">Około</span></label></div></div>
-              <div><label for="pin-departure" data-en="Departure date">Data odjazdu</label><div class="visit-date-line"><span class="visit-date-value"><span id="pin-departure-approx" hidden aria-hidden="true">~</span><input id="pin-departure" type="date" max="9999-12-31"></span><label class="uncertain-date-option"><input id="pin-departure-uncertain" type="checkbox"><span data-en="Approximate">Około</span></label></div></div>
+              <div><label for="pin-date" data-en="Arrival date">Data przyjazdu</label><div class="visit-date-line"><span class="visit-date-value"><span id="pin-date-approx" hidden aria-hidden="true">~</span><input id="pin-date" type="text" data-date-input max="9999-12-31"></span><label class="uncertain-date-option"><input id="pin-date-uncertain" type="checkbox"><span data-en="Approximate">Około</span></label></div></div>
+              <div><label for="pin-departure" data-en="Departure date">Data odjazdu</label><div class="visit-date-line"><span class="visit-date-value"><span id="pin-departure-approx" hidden aria-hidden="true">~</span><input id="pin-departure" type="text" data-date-input max="9999-12-31"></span><label class="uncertain-date-option"><input id="pin-departure-uncertain" type="checkbox"><span data-en="Approximate">Około</span></label></div></div>
             </div>
             <div id="pin-return-visits">
               <div id="pin-visit-dates"></div>
@@ -133,8 +140,12 @@
             </div>
             <label for="pin-long" data-en="Description">Opis</label>
             <textarea id="pin-long" rows="3" maxlength="3000"></textarea>
+            <div id="pin-attractions"></div>
             <label for="pin-color" data-en="Pin color">Kolor pinezki</label>
-            <input id="pin-color" type="color" value="#d62f45">
+            <div class="pin-colour-actions">
+              <input id="pin-color" type="color" value="#b695e5">
+              <button id="reset-pin-color" class="colour-reset" type="button" title="Przywróć domyślny kolor" data-en-title="Restore default colour" aria-label="Przywróć domyślny kolor" data-en-label="Restore default colour"><span aria-hidden="true">↶</span></button>
+            </div>
           </fieldset>
           <div class="place-detail-actions">
             <button id="save-pin" type="submit" data-en="Save">Zapisz</button>
@@ -209,6 +220,7 @@
             <dt data-en="Touch screen">Ekran dotykowy</dt><dd data-en="Tap to select, drag one finger to move the map, pinch with two fingers to zoom. Change Planned in the place editor.">Dotknij, aby wybrać. Przesuń jednym palcem, aby przesunąć mapę, lub dwoma, aby zmienić przybliżenie. Status Zaplanowane zmienisz w edytorze miejsca.</dd>
             <dt data-en="Drag either mouse button">Przeciąganie lewym lub prawym</dt><dd data-en="Move the map without marking places">Przesuń mapę bez zaznaczania miejsc</dd>
             <dt data-en="Left-click">Kliknięcie lewym</dt><dd data-en="Select a place or use the active pin / magnifier tool">Wybierz miejsce lub użyj włączonej pinezki / lupy</dd>
+            <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></dt><dd data-en="Find a place">Znajdź miejsce</dd>
             <dt><kbd data-shortcut-label="pin">P</kbd></dt><dd data-en="Toggle pin placement">Włącz / wyłącz dodawanie pinezki</dd>
             <dt><kbd data-shortcut-label="focus">F</kbd> / <span data-en="Middle mouse button">Środkowy przycisk myszy</span></dt><dd data-en="Toggle area selection (magnifier)">Włącz / wyłącz wybór obszaru lupą</dd>
             <dt><kbd data-shortcut-label="marks">H</kbd></dt><dd data-en="Hide / show your map markings">Ukryj / pokaż swoje zaznaczenia na mapie</dd>
@@ -507,9 +519,11 @@
           <div class="diary-input-grid">
             <div id="trip-photos" class="photo-picker diary-wide-field"></div>
             <label class="diary-wide-field" for="diary-trip-name"><span data-en="Trip name">Nazwa wycieczki</span><input id="diary-trip-name" type="text" maxlength="100"></label>
-            <div><label for="diary-start" data-en="Start date">Data początku</label><div class="visit-date-line"><span class="visit-date-value"><span id="diary-start-approx" hidden aria-hidden="true">~</span><input id="diary-start" type="date" max="9999-12-31"></span><label class="uncertain-date-option"><input id="diary-start-uncertain" type="checkbox"><span data-en="Uncertain">Niepewna</span></label></div></div>
-            <div><label for="diary-end" data-en="End date">Data końca</label><div class="visit-date-line"><span class="visit-date-value"><span id="diary-end-approx" hidden aria-hidden="true">~</span><input id="diary-end" type="date" max="9999-12-31"></span><label class="uncertain-date-option"><input id="diary-end-uncertain" type="checkbox"><span data-en="Uncertain">Niepewna</span></label></div></div>
+            <div><label for="diary-start" data-en="Start date">Data początku</label><div class="visit-date-line"><span class="visit-date-value"><span id="diary-start-approx" hidden aria-hidden="true">~</span><input id="diary-start" type="text" data-date-input max="9999-12-31"></span><label class="uncertain-date-option"><input id="diary-start-uncertain" type="checkbox"><span data-en="Uncertain">Niepewna</span></label></div></div>
+            <div><label for="diary-end" data-en="End date">Data końca</label><div class="visit-date-line"><span class="visit-date-value"><span id="diary-end-approx" hidden aria-hidden="true">~</span><input id="diary-end" type="text" data-date-input max="9999-12-31"></span><label class="uncertain-date-option"><input id="diary-end-uncertain" type="checkbox"><span data-en="Uncertain">Niepewna</span></label></div></div>
             <label class="diary-wide-field" for="diary-notes"><span data-en="Trip notes">Notatki z wycieczki</span><textarea id="diary-notes" rows="3" maxlength="2000"></textarea></label>
+            <label class="diary-wide-field" for="diary-lodging"><span data-en="Accommodation">Nocleg</span><textarea id="diary-lodging" rows="2" maxlength="2000"></textarea></label>
+            <div id="diary-attractions" class="diary-wide-field"></div>
           </div>
           <div class="diary-form-actions">
             <button id="diary-save" type="submit" data-en="Save trip">Zapisz wycieczkę</button>
@@ -662,7 +676,7 @@
         <button id="gallery-more-info" type="button" aria-expanded="false" aria-controls="gallery-metadata" data-en="More information">Więcej informacji</button>
         <div id="gallery-metadata" hidden>
           <label for="gallery-photo-title" data-en="Photo title">Tytuł zdjęcia</label><input id="gallery-photo-title" type="text" maxlength="150">
-          <label for="gallery-photo-date" data-en="Date taken">Data zrobienia</label><input id="gallery-photo-date" type="date" max="9999-12-31">
+          <label for="gallery-photo-date" data-en="Date taken">Data zrobienia</label><input id="gallery-photo-date" type="text" data-date-input max="9999-12-31">
           <p id="gallery-photo-size"></p>
         </div>
         <p id="gallery-detail-status" role="status"></p>

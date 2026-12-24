@@ -78,14 +78,19 @@ class PhotoTests(unittest.TestCase):
         self.assertEqual(result[two['id']]['tags'], result[one['id']]['tags'])
         trip['nazwa'] = 'Renamed trip'
         self.assertEqual(photos.trip_photo_tags(rows)[one['id']][0]['name'], 'Renamed trip')
-        # A return visit carries its place's photo into another trip too.
-        repeat = json.loads(rows[2]['kolejne_wizyty'])[0]['id']
+        # A return visit contributes only its own photo to another trip.
+        three = photos.store_photo(encoded_image(color='navy'))
+        repeated_visits = json.loads(rows[2]['kolejne_wizyty'])
+        repeat = repeated_visits[0]['id']
+        repeated_visits[0]['zdjecia'] = [{'id': three['id'], 'caption': 'Return photo'}]
+        rows[2]['kolejne_wizyty'] = json.dumps(repeated_visits)
         other = {**trip, 'id': '44444444-4444-4444-8444-444444444444', 'nazwa': 'Return trip',
                  'zdjecia': '', 'miejsca': json.dumps(['miasto:osm:1:visit:' + repeat])}
         rows.append(other)
-        self.assertEqual(len(photos.trip_photo_tags(rows)[one['id']]), 2)
+        self.assertEqual([tag['name'] for tag in photos.trip_photo_tags(rows)[one['id']]], ['Renamed trip'])
+        self.assertEqual([tag['name'] for tag in photos.trip_photo_tags(rows)[three['id']]], ['Return trip'])
         trip['miejsca'] = '[]'
-        self.assertEqual([tag['name'] for tag in photos.trip_photo_tags(rows)[one['id']]], ['Return trip'])
+        self.assertNotIn(one['id'], photos.trip_photo_tags(rows))
         self.assertNotIn(one['id'], photos.trip_photo_tags([row for row in rows if row['kategoria'] != 'wycieczka']))
 
     def test_manual_tags_persist_normalize_remove_and_survive_legacy_updates(self):
@@ -240,11 +245,16 @@ class PhotoTests(unittest.TestCase):
         two = photos.store_photo(encoded_image(color='gold'))
         rows[2]['zdjecia'] = photos.encoded_refs([{'id': one['id'], 'caption': ''}])
         rows[-1]['zdjecia'] = photos.encoded_refs([{'id': two['id'], 'caption': 'Family sunset'}], True)
+        separate = photos.store_photo(encoded_image(color='navy'))
+        repeats = json.loads(rows[2]['kolejne_wizyty'])
+        repeats[0]['zdjecia'] = [{'id': separate['id'], 'caption': 'Return photo'}]
+        rows[2]['kolejne_wizyty'] = json.dumps(repeats)
         output = io.BytesIO(); photos.archive_photos(rows, output)
         with zipfile.ZipFile(output) as archive:
             self.assertIsNone(archive.testzip())
             self.assertIn('photos/' + one['id'] + '.jpg', archive.namelist())
             self.assertIn('Family sunset', archive.read('photos.csv').decode('utf-8-sig'))
+            self.assertIn('Return photo', archive.read('photos.csv').decode('utf-8-sig'))
         model = atlas.journal_model(rows, server)
         trip = model['years'][0][1][0]
         self.assertEqual(trip['photos'][0]['id'], two['id'])

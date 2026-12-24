@@ -11,7 +11,7 @@ test('trip card marks start and end uncertainty separately without changing raw 
  trip.data_niepewna='1';assert.equal(c.tripDateLabel(trip),'Undated');
 });
 test('a single selected visit enables saving a new trip',()=>{
- const c=vm.createContext({draft:{existing:false,members:new Set(['one'])},saving:false,selectionStatus:{},save:{},
+ const c=vm.createContext({byId:()=>null,draft:{existing:false,members:new Set(['one'])},saving:false,selectionStatus:{},save:{},
   visits:{one:{data:'2026-01-01'}},start:{syncUncertainty:()=>{}},end:{syncUncertainty:()=>{}},tr:(pl,en)=>en});
  vm.runInContext(source.slice(source.indexOf('  function updateSelection('),source.indexOf('  function visitCard(')),c);
  c.updateSelection();assert.equal(c.save.disabled,false);

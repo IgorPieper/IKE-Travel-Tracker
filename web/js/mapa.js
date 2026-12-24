@@ -135,7 +135,6 @@ const pinVisitDates = byId("pin-visit-dates");
 const addPinVisit = byId("add-pin-visit");
 const pinLong = byId("pin-long");
 const pinColor = byId("pin-color");
-const defaultPinColor = pinColor.defaultValue;
 const pinDraft = byId("pin-draft");
 const pinRemove = byId("remove-pin");
 const pinSave = byId("save-pin");
@@ -246,7 +245,7 @@ function usesPlannedColour(row) {
 }
 
 function mapBorderColor(role) {
-  const colour=layout[role+'_border_color'] || {birth:'#d5a522',residence:'#2682d9',important:'#26985c',capital:'#c33e4f'}[role];
+  const colour=layout[role+'_border_color'] || {birth:'#d5a522',residence:'#2682d9',important:'#26985c',capital:'#c33e4f',lodging:'#b56ad9'}[role];
   return appearanceColour(role,colour);
 }
 
@@ -270,9 +269,14 @@ function syncVisitColours() {
   visitColor=appearanceColour('visited',layout.visited_color || defaultVisitColours.visited_color);
   planColor=appearanceColour('planned',layout.planned_color || defaultVisitColours.planned_color);
   document.documentElement.style.setProperty('--visited-colour',visitColor);
+  document.documentElement.style.setProperty('--default-pin-colour',layout.pin_default_color || visitColor);
   document.documentElement.style.setProperty('--planned-colour',planColor);
   document.documentElement.style.setProperty('--visited-border-colour',visitPinColour());
   document.documentElement.style.setProperty('--planned-border-colour',visitPinColour(true));
+  if (typeof editedPin !== "undefined" && editedPin?.usesDefaultColour) {
+    pinColor.value = layout.pin_default_color || layout.visited_color || defaultVisitColours.visited_color;
+    pinDraft.style.setProperty("--pin-color", "var(--default-pin-colour)");
+  }
 }
 
 function visitPinColour(planning=false) {
@@ -282,6 +286,7 @@ function visitPinColour(planning=false) {
 }
 
 function paintVisits() {
+  if(typeof paintLocatedSearch==='function')paintLocatedSearch();
   if (cityMap?.getLayer("area-focus-status")) cityMap.setPaintProperty("area-focus-status", "fill-color",
     statusColor("miasto", "id", "rgba(0,0,0,0)"));
   const fill = statusColor("miasto", "division_id", "#ffffff");
@@ -705,6 +710,8 @@ let villageBoundsRequest;
 let placeSearchRequest;
 let placeSearchTimer;
 let placeSearchResults = [];
+let placeSearchQuery = "";
+let placeSearchPending = false;
 
 function isMajorCity(id) {
   return Boolean(polishCities.get(id)?.major || majorCities.has(id) || capitalRecords.has(id));
@@ -860,6 +867,7 @@ function syncPresetLayers() {
     [visitedCountryLayer]: visited,
     [visitedPlaceLayer]: savedCities,
     [visitedPinLayer]: savedCities,
+    'saved-marker-clusters':savedCities&&!markingsHidden,
     [polishMajorLayer]: onlyMajor,
     [majorCityLayer]: onlyMajor || showCities,
     [polishCityLayer]: showCities,
@@ -1053,29 +1061,46 @@ async function loadVisibleVillages() {
 }
 
 function schedulePlaceSearch() {
+  const query = normalize(search.value.trim());
+  if (typeof locatedSearch !== "undefined" && locatedSearch.place && query !== locatedSearch.query) clearLocatedSearch();
+  if (query === placeSearchQuery) return;
+  placeSearchQuery = query;
   clearTimeout(placeSearchTimer);
   placeSearchRequest?.abort();
   placeSearchResults = [];
-  const query = search.value.trim();
-  if ((areaFocusActive() ? !(focusShowsCities() || focusShowsVillages()) : !["cities", "settlements"].includes(activePreset)) || query.length < 2) return;
-  const preset = activePreset;
-  placeSearchTimer = setTimeout(async () => {
-    const controller = new AbortController();
-    placeSearchRequest = controller;
-    const focus = areaFocus.area;
-    const suffix = "?q=" + encodeURIComponent(query) + (focus ? "&" + new URLSearchParams({ category: focus.category, id: focus.id, villages: focusShowsVillages() ? "1" : "0" }) : "");
-    const sources = focus ? ["/api/obszar-szukaj"] : ["/api/miasta"];
-    if (!focus && preset === "settlements") sources.push("/api/wsie");
-    const responses = await Promise.allSettled(sources.map((source) => request(source + suffix, { signal: controller.signal })));
-    if (controller.signal.aborted || activePreset !== preset || query !== search.value.trim()) return;
-    placeSearchResults = responses.flatMap((response) => response.status === "fulfilled"
-      ? response.value.map(({ id, name, region, country, position }) => ({
-        id, name, region: region || regions.of(country) || country, country, category: "miasto",
-        getPosition: () => position,
-      })) : []);
-    if (focus && !focusShowsVillages()) placeSearchResults = placeSearchResults.filter((place) => !place.id.startsWith("simc:"));
+  placeSearchPending = query.length >= 2;
+  if (!placeSearchPending) return;
+
+  const controller = new AbortController();
+  placeSearchRequest = controller;
+  const isCurrent = () => !controller.signal.aborted && placeSearchRequest === controller;
+  const addResults = (places) => {
+    if (!isCurrent()) return;
+    placeSearchResults.push(...places);
     updateSidebar();
-  }, 160);
+  };
+  placeSearchTimer = setTimeout(async () => {
+    const suffix = "?q=" + encodeURIComponent(query);
+    const settlementResults = (path, defaultCountry) => request(path + suffix, { signal: controller.signal }).then((rows) =>
+      addResults(rows.map((place) => ({
+        ...place, country: place.country || defaultCountry, category: "miasto",
+        region: place.region || localRegionName(place.country || defaultCountry),
+        getPosition: () => place.position,
+      }))));
+    const regions = getRegionCatalogue().then(({ features }) => addResults(features
+      .map(({ properties }) => properties)
+      .filter((place) => normalize(place.name + " " + (place.alias || "")).includes(query))
+      .slice(0, 50)
+      .map((place) => ({ ...place, category: "rejon", region: localRegionName(place.country),
+        getPosition: () => [place.lon, place.lat] }))));
+    const outcomes = await Promise.allSettled([settlementResults("/api/miasta"), settlementResults("/api/wsie", "PL"), regions]);
+    if (!isCurrent()) return;
+    placeSearchPending = false;
+    updateSidebar();
+    if (!results.childElementCount && outcomes.some(({ status }) => status === "rejected")) {
+      byId("empty").textContent = tr("Część wyników jest niedostępna.", "Some search results are unavailable.");
+    }
+  }, 180);
 }
 
 async function loadPolishCities(dataRequest) {
@@ -1405,14 +1430,6 @@ function refreshPreset() {
 
 async function openCityMap() {
   const base = { source: "basemap" };
-  const majorData = request("/duze-miasta.json").catch((error) => {
-    console.error(error);
-    return emptyFeatures();
-  });
-  const capitalData = request("/stolice.json").catch((error) => {
-    console.error(error);
-    return emptyFeatures();
-  });
   const waterLayers = (kind, type, paint) => Array.from({ length: 7 }, (_, i) => ({
     id: kind + "-" + (i + 2), type, source: 'local-water', minzoom: worldWaterZoom + Math.floor(i / 2),
     filter: ["all", ["==", ["get", "kind"], kind], ["==", ["get", "detail"], i + 2]], paint,
@@ -1491,7 +1508,7 @@ async function openCityMap() {
     cityMap.addLayer({ id: visitedPlaceLayer, type: "fill", source: visitedPlaceLayer,
       paint: { "fill-color": visitColor, "fill-outline-color": visitPinColour() } }, "river-2");
     cityMap.addSource(visitedCitiesSource, {
-      type: "geojson", data: { type: "FeatureCollection", features: [] },
+      type: "geojson", data: { type: "FeatureCollection", features: [] },cluster:true,clusterMaxZoom:7,clusterRadius:44,
     });
     cityMap.addImage("visited-pin", pinImage(visitPinColour()), { pixelRatio: 2 });
     cityMap.addImage("planned-pin", pinImage(visitPinColour(true)), { pixelRatio: 2 });
@@ -1505,6 +1522,8 @@ async function openCityMap() {
     }));
     cityMap.addLayer({ id: visitedPinLayer, type: "symbol", source: visitedCitiesSource,
       layout: pinLayout });
+    cityMap.addLayer({id:'saved-marker-clusters',type:'symbol',source:visitedCitiesSource,filter:['has','point_count'],
+      layout:{'icon-image':['concat','saved-cluster-',['to-string',['get','point_count']]],'icon-allow-overlap':true}});
     cityMap.addSource(capitalLayer, { type: "geojson", data: emptyFeatures(), maxzoom: 13, tolerance: 0 });
     cityMap.addLayer({ id: "area-capital-fill", type: "fill", source: capitalLayer, layout: { visibility: "none" },
       paint: { "fill-color": "#fff", "fill-outline-color": "#797084" } });
@@ -1523,12 +1542,17 @@ async function openCityMap() {
     paintVisits();
     paintCityPins();
     loadVisitedOutlines();
-    loadMajorCities(majorData, capitalData);
     // Reveal the final projection only after the correctly sized map paints.
     cityMap.resize();
     cityMap.once('render',()=>{
       cityContainer.classList.add('ready');canvas.hidden=true;byId('map-loading').hidden=true;
       positionCustomPins();updateMapScale();
+      const readCityLayer = (url) => request(url).catch((error) => {
+        console.error(error);
+        return emptyFeatures();
+      });
+      loadMajorCities(readCityLayer("/duze-miasta.json"), readCityLayer("/stolice.json"));
+      loadStartupDetails();
     });
     positionCustomPins();
     updateCityView(true);
@@ -1567,6 +1591,7 @@ async function openCityMap() {
   cityMap.on('zoom',syncSealandOutline);
   cityMap.on('touchstart',event=>{if (event.originalEvent.touches.length > 1) ++mapTouchSequence;});
   cityMap.on("move", positionCustomPins);
+  cityMap.on("zoomend", positionCustomPins);
 
   cityMap.on("moveend", () => {
     const { lng, lat } = cityMap.getCenter().wrap();
@@ -1596,12 +1621,20 @@ async function openCityMap() {
     }
 
   });
+  cityMap.on('styleimagemissing',event=>{
+    if(event.id.startsWith('saved-cluster-')&&!cityMap.hasImage(event.id))cityMap.addImage(event.id,savedClusterImage(Number(event.id.slice(14))),{pixelRatio:2});
+  });
   const cityLayers = [polishCityLayer, polishMajorLayer, cityLayer, majorCityLayer, villageLayer,
     overviewCities, overviewVillages, markerLayer(villageSource), markerLayer(overviewVillages), visitedPlaceLayer, "area-capital-fill"];
   const regionLayers = [regionLayer, subregionLayer, visitedRegionLayer];
   function placeAt(event) {
     const position=event.lngLat.wrap().toArray();
+    if(typeof locatedSearch!=='undefined'&&locatedSearch.place&&cityMap.getLayer('search-location-fill')){
+      const hits=cityMap.queryRenderedFeatures(mapQueryPoint(event.point),{layers:['search-location-fill','search-location-line','search-location-point']});
+      if(hits.length)return {place:locatedSearch.place};
+    }
     if (!focusContains(position)) return {place:focusNeighborAt(position)};
+    if (areaFocus.area?.category === 'miasto') return {place:areaFocus.place};
     const layers = [...cityLayers, ...pinLayers, ...regionLayers, ...landLayers]
       .filter((layer) => cityMap.getLayer(layer) && cityMap.getLayoutProperty(layer, "visibility") !== "none");
     const features = cityMap.queryRenderedFeatures(mapQueryPoint(event.point), { layers });
@@ -1618,7 +1651,7 @@ async function openCityMap() {
     }
     const region = features.find((feature) => regionLayers.includes(feature.layer.id));
     if (region) return { place: adminRegions.get(region.properties.id) };
-    return { place: landPlace(features) };
+    return { place: areaFocus.area?.category==='miasto' ? areaFocus.place : landPlace(features) };
   }
   cityMap.on("mousemove", event => {
     const place=placeAt(event).place;
@@ -1628,6 +1661,8 @@ async function openCityMap() {
   cityMap.on("mouseout",()=>showHover(null));
   cityMap.on("click", (event) => {
     if (event.originalEvent.target?.closest?.('.map-pin')) return;
+    const clusters=cityMap.getLayer('saved-marker-clusters')?cityMap.queryRenderedFeatures(mapQueryPoint(event.point),{layers:['saved-marker-clusters']}):[];
+    if(clusters.length){cityMap.easeTo({center:event.lngLat,zoom:Math.min(19,cityMap.getZoom()+2),duration:220});return;}
     selectMapPlace(event.originalEvent, placeAt(event).place, event.lngLat.wrap().toArray());
   });
   bindMapPointerNavigation(cityMap.getCanvas(), (dx, dy) => cityMap.panBy([-dx, -dy], { duration: 0 }), () => {});
@@ -1731,7 +1766,7 @@ function projectedPolygon(geometry) {
 function draw() {
   frame = 0;
   // The canvas is only the WebGL fallback. Never paint the hidden world twice.
-  if (hasInteractiveMap()) return;
+  if (canvas.hidden || hasInteractiveMap()) return;
   if (ready) syncWorldOutlines();
   const { w, h } = size();
   if (!w || !h) return;
@@ -1950,8 +1985,9 @@ function isTouchMapEvent(event) {
 function selectMapPlace(event, place, position) {
   if ((event.button !== 0 && !isTouchMapEvent(event)) || /cancel$/.test(event.type || '')) return;
   if (placePinAt(event, position)) return;
+  if(place?.category==='pinezka'&&place.pin){openPinEditor(place.pin,true);return;}
   if (place?.focusNeighbor) { selectFocusArea(place); return; }
-  if (focusDetailedActive()) {
+  if (focusDetailedActive() && !(areaFocus.area?.category==='miasto'&&place?.id===areaFocus.place?.id)) {
     if (areaFocus.selecting && place) consumeFocusSelection(place);
     return;
   }
@@ -2065,53 +2101,52 @@ function updateSidebar(focusKey) {
     if (focusKey) search.focus({ preventScroll: true });
     return;
   }
-  let matches;
-  if (focusShowsCountries()) {
-    matches = places.panstwo.filter((place) => place.searchText.includes(query));
-  } else if (focusShowsRegions()) {
-    matches = [...adminRegions.values(), ...capitalRecords.values()].filter((place) =>
-      normalize([place.name, displayPlaceName(place), place.region].filter(Boolean).join(" ")).includes(query));
-  } else if (isSavedPreset() && !areaFocusActive()) {
-    matches = savedRows.filter((row) => rowInSavedPreset(row)
-      && (row.tryb !== "plan" || !marked.has(row.kategoria + ":" + row.id))).map((row) => {
-      const category = row.kategoria;
-      const country = category === "panstwo" ? places.panstwo.find((place) => place.id === row.id) : null;
-      const region = category === "rejon" ? adminRegions.get(row.id) : null;
-      return { id: row.id, category, name: region?.name || row.nazwa, code: country?.code, country: region?.country,
-        region: region?.region, level: region?.level, navigateOnly: true,
-        getPosition: () => country ? cityPosition(country.x, country.y)
-          : region ? region.getPosition() : savedCityPosition(row) };
-    }).filter((place) => place &&
-      normalize([place.name, displayPlaceName(place), place.region, displayRegionName(place)].filter(Boolean).join(" ")).includes(query));
-  } else if (activePreset === "capital-cities" && !areaFocusActive()) {
-    matches = capitalLocations().filter((place) => place.searchText.includes(query))
-      .map((place) => ({ ...place, navigateOnly: true }));
-  } else if (["regions", "subregions"].includes(activePreset) && !areaFocusActive()) {
-    matches = [...adminRegions.values()].filter((place) => (place.level === "subregion") === (activePreset === "subregions") && place.searchText.includes(query));
-  } else if (category === "panstwo" || category === "kontynent") {
-    matches = places[category].filter((place) => place.searchText.includes(query));
-  } else {
-    const polygons = [...cityPlaces.values()].filter((p) => placeInPreset(p) && p.searchText.includes(query));
-    const names = new Set(polygons.map((p) => normalize(p.name + " " + p.region)));
-    const polishLocations = [...polishCities.values()].filter((p) =>
-      placeInPreset(p) && p.searchText.includes(query) && !cityPlaces.has(p.id));
-    const majorLocations = [...majorCities.values()].filter((p) =>
-      p.searchText.includes(query) && !cityPlaces.has(p.id) && (!areaFocusActive() || focusPlaceAllowed(p)));
-    const found = placeSearchResults.filter((p) => (areaFocusActive() ? !polygons.some((item) => item.id === p.id) : !cityPlaces.has(p.id)) && !majorLocations.some((item) => item.id === p.id));
-    const locations = [...capitalRecords.values()].filter((p) =>
-      p.capital && p.region !== "Polska" && p.searchText.includes(query) &&
-      ![p.name, p.original].some((name) => names.has(normalize(name + " " + p.region))) &&
-      ![p.name, p.original].some((name) => capitalOutlineNames.has(normalize(name + " " + p.region))) &&
-      ![...majorLocations, ...found].some((city) =>
-        city.region === p.region && [p.name, p.original].some((name) => normalize(city.name) === normalize(name))));
-    matches = polygons.concat([...polishLocations, ...majorLocations, ...found].filter(placeInPreset)
-      .map((p) => ({ ...p, navigateOnly: true })), locations);
+  const all=[...places.panstwo,...places.kontynent,...places.miasto,...adminRegions.values(),...polishCities.values(),...majorCities.values(),...capitalRecords.values(),
+    ...pinMarkers.map(({pin})=>({id:pin.id,category:'pinezka',name:pin.nazwa,pin,getPosition:()=>pin.position}))];
+  const localMatches = all.filter((place) => normalize([place.name, place.original, place.region, place.searchText, basePlaceName(place)].filter(Boolean).join(" ")).includes(query));
+  const countryIds = new Map(places.panstwo.map(({ code, id }) => [code, id]));
+  const visitedCountries = new Set(visits.flatMap((row) =>
+    row.kategoria === "panstwo" ? [row.id] : row.panstwo_id ? [row.panstwo_id] : []));
+  const wasInCountry = (place) => visitedCountries.has(countryIds.get(place.country));
+  const relevance = (place) => {
+    const name = normalize(place.name);
+    return name === query ? 0 : name.startsWith(query) ? 1 : 2;
+  };
+  const candidates = [...new Map([...localMatches, ...placeSearchResults]
+    .map((place) => [key(place), { ...place, navigateOnly: true }])).values()];
+  candidates.sort((a, b) => relevance(a) - relevance(b)
+    || Number(wasInCountry(b)) - Number(wasInCountry(a))
+    || Number(savedPlaces.has(key(b))) - Number(savedPlaces.has(key(a)))
+    || Number(b.id.startsWith("prg:")) - Number(a.id.startsWith("prg:")));
+  const matches = [];
+  const settlements = new Map();
+  const municipalCities = new Map(candidates
+    .filter((place) => place.id.startsWith("prg:") && place.major)
+    .map((place) => [normalize(place.name), place.getPosition?.()]));
+  for (const place of candidates) {
+    const position = place.getPosition?.();
+    const label = normalize(place.name);
+    if (place.category === "rejon" && place.level === "subregion" && place.country === "PL") {
+      const city = municipalCities.get(label);
+      if (city && position && Math.abs(position[0] - city[0]) < .02 && Math.abs(position[1] - city[1]) < .02) continue;
+    }
+    if (place.category === "miasto") {
+      const others = settlements.get(label) || [];
+      if (position && others.some(({ id, country, position: other }) =>
+        (!country || !place.country || country === place.country)
+        && !(id.startsWith("simc:") && place.id.startsWith("simc:"))
+        && !(id.startsWith("prg:") && place.id.startsWith("prg:"))
+        && Math.abs(position[0] - other[0]) < .10 && Math.abs(position[1] - other[1]) < .065)) continue;
+      if (position) {
+        others.push({ id: place.id, country: place.country, position });
+        settlements.set(label, others);
+      }
+    }
+    matches.push(place);
+    if (matches.length === 50) break;
   }
-  if (focusShowsSubregions()) matches.push(...[...adminRegions.values()].filter((place) => place.searchText.includes(query)));
-  if (areaFocusActive()) matches = [...new Map(matches.filter(focusPlaceAllowed).map((place) => [key(place), place])).values()]
-    .sort((a, b) => Number(normalize(b.name) === query) - Number(normalize(a.name) === query));
   let focusTarget;
-  for (const place of matches.slice(0, 50)) {
+  for (const place of matches) {
     const item = document.createElement("li");
     const button = document.createElement("button");
     const label = document.createElement("span");
@@ -2132,21 +2167,21 @@ function updateSidebar(focusKey) {
     icon.setAttribute("aria-hidden", "true");
     button.append(label, icon);
     const select = () => {
+      if(areaFocusActive()&&!focusPlaceAllowed(place))leaveAreaFocus();
+      if(place.navigateOnly){
+        if(areaFocus.selecting)setAreaSelection(false);
+        locateSearchPlace(place);
+        if(place.category==='pinezka')openPinEditor(place.pin,true);
+        else openPlace(place,{focus:true,fromSearch:true});
+        return;
+      }
+      if(place.category==='pinezka'){openPinEditor(place.pin,true);return;}
       if (consumeFocusSelection(place)) return;
       if (savedPlaces.has(key(place))) {
         if (place.category === "rejon" && place.getPosition) {
           cityMap?.jumpTo({ center: place.getPosition(), zoom: clampZoom(place.level === "subregion" ? 7 : 6, mapZoomRange) });
         }
         openPlace(place, { focus: true });
-        return;
-      }
-      if (place.navigateOnly) {
-        const center = place.getPosition?.() || (Number.isFinite(place.x) && cityPosition(place.x, place.y));
-        if (!center) return;
-        const preset = presets[activePreset];
-        const visitedZoom = { panstwo: 3, rejon: 6, miasto: 11 };
-        cityMap?.jumpTo({ center, zoom: areaFocusActive() ? visitedZoom[place.category] : isSavedPreset()
-          ? clampZoom(visitedZoom[place.category], preset) : presetZoom(preset) });
         return;
       }
       if (place.category === "rejon") {
@@ -2182,6 +2217,7 @@ function updateSidebar(focusKey) {
     results.append(item);
   }
   if (focusKey) (focusTarget || search).focus({ preventScroll: true });
+  empty.textContent = placeSearchPending ? tr("Wyszukiwanie…", "Searching…") : tr("Brak wyników.", "No results.");
   empty.hidden = matches.length > 0;
 }
 
@@ -2215,11 +2251,9 @@ function updatePlaceLabels() {
   const reading = byId("place-details-reading");
   reading.textContent = areaFocusActive() ? "" : placeReading(editedPlace.place);
   reading.hidden = !reading.textContent;
-  byId("place-return-visits").hidden = placePlanned.checked;
-  for (const button of placeVisitDates.querySelectorAll("button")) {
-    button.textContent = tr("Usuń wizytę", "Remove visit");
+  for (const button of placeVisitDates.querySelectorAll(".repeat-visit-remove")) {
+    labelRepeatVisitRemove(button);
   }
-  for (const date of placeVisitDates.querySelectorAll("input")) date.disabled = placePlanned.checked;
   byId("place-date-label").textContent = placePlanned.checked
     ? tr("Przyjazd", "Arrival") : tr("Data przyjazdu", "Arrival date");
   byId("place-departure-label").textContent = placePlanned.checked ? tr("Odjazd", "Departure") : tr("Data odjazdu", "Departure date");
@@ -2252,12 +2286,15 @@ function updateUncertainDateLabels() {
 }
 
 function readVisitDates(container) {
-  return [...container.querySelectorAll('input[type="date"][data-visit-id]')].map((date) => ({
-    id: date.dataset.visitId, data: date.value, data_niepewna: date.uncertaintyInput.checked,
-    data_konca: date.departureInput?.value || "", data_konca_niepewna: date.departureInput?.uncertaintyInput.checked || false,
+  return [...container.querySelectorAll('input[data-visit-id]')].map((date) => ({
+    id: date.dataset.visitId, data: dateInputValue(date), data_niepewna: date.uncertaintyInput.checked,
+    data_konca: date.departureInput?dateInputValue(date.departureInput):'', data_konca_niepewna: date.departureInput?.uncertaintyInput.checked || false,
     ...(date.modeExplicit?{tryb:date.modeInput.checked?"plan":""}:{}),
+    ...(date.attractionEditor?.attractions.length ? { atrakcje: date.attractionEditor.attractions } : {}),
+    ...(date.photoEditor?.photos.length ? { zdjecia: date.photoEditor.photos } : {}),
   }));
 }
+function dateInputValue(input){return typeof parseTravelDate==='function'?(parseTravelDate(input.value)??input.value):input.value;}
 
 bindUncertainDate(placeDate, placeDateUncertain, byId("place-date-approx"));
 bindUncertainDate(pinDate, pinDateUncertain, byId("pin-date-approx"));
@@ -2301,7 +2338,18 @@ function visitDateField(date, labelText, approximate, labelClass) {
   return field;
 }
 
-function appendVisitDate({ id = crypto.randomUUID(), data = "", data_niepewna = "", data_konca = "", data_konca_niepewna = "", tryb } = {}, container = placeVisitDates, addButton = addPlaceVisit) {
+function labelRepeatVisitRemove(button) {
+  button.title = tr("Usuń wizytę", "Remove visit");
+  button.setAttribute("aria-label", button.title);
+}
+
+function appendVisitDate({ id = crypto.randomUUID(), data = "", data_niepewna = "", data_konca = "", data_konca_niepewna = "", tryb, atrakcje = [], zdjecia = [] } = {}, container = placeVisitDates, addButton = addPlaceVisit, expanded = false) {
+  const entry = document.createElement("div");
+  entry.className = "repeat-visit-entry";
+  const disclosure = document.createElement("details");
+  disclosure.className = "repeat-visit";
+  disclosure.open = expanded;
+  const summary = document.createElement("summary");
   const row = document.createElement("div");
   row.className = "place-return-visit";
   const pair = document.createElement("div");
@@ -2324,9 +2372,12 @@ function appendVisitDate({ id = crypto.randomUUID(), data = "", data_niepewna = 
     visitDateField(departure, tr("Data odjazdu", "Departure date"), data_konca_niepewna, "visit-departure-label"));
   const remove = document.createElement("button");
   remove.type = "button";
-  remove.textContent = tr("Usuń wizytę", "Remove visit");
+  remove.className = "repeat-visit-remove";
+  remove.textContent = "×";
+  labelRepeatVisitRemove(remove);
   remove.addEventListener("click", () => {
-    row.remove();
+    date.photoEditor.dispose();
+    entry.remove();
     addButton.disabled = false;
     addButton.focus();
   });
@@ -2335,10 +2386,120 @@ function appendVisitDate({ id = crypto.randomUUID(), data = "", data_niepewna = 
   const planningText=document.createElement('span');planningText.textContent=tr('Zaplanowane','Planned');planningText.dataset.repeatStatus='';planningLabel.append(planning,planningText);
   date.modeInput=planning;date.modeExplicit=tryb!==undefined;date.required=!planning.checked;
   planning.addEventListener('change',()=>{date.modeExplicit=true;date.required=!planning.checked;});
-  row.append(pair, planningLabel, remove);
-  container.append(row);
+  row.append(pair, planningLabel);
+  const attractions = document.createElement("div");
+  attractions.id = "visit-attractions-" + id;
+  date.attractionEditor = {};
+  mountAttractions(attractions, date.attractionEditor, atrakcje);
+  row.append(attractions);
+  const photos = document.createElement("div");
+  photos.className = "photo-picker repeat-visit-photos";
+  date.photoEditor = {};
+  date.photoEditor.dispose = photoPicker(photos, date.photoEditor, zdjecia);
+  row.append(photos);
+  const updateSummary = () => {
+    const arrival = parseTravelDate(date.value);
+    summary.textContent = arrival ? uncertaintyPrefix(formatTravelDate(arrival), {data_niepewna: date.uncertaintyInput.checked})
+      : tr("Kolejna wizyta", "Additional visit");
+  };
+  row.addEventListener("input", updateSummary);
+  row.addEventListener("invalid", () => { disclosure.open = true; }, true);
+  updateSummary();
+  disclosure.append(summary, row);
+  entry.append(disclosure, remove);
+  container.append(entry);
   addButton.disabled = container.childElementCount >= 100;
   return date;
+}
+
+function resetVisitDates(container) {
+  for (const date of container.querySelectorAll("input[data-visit-id]")) date.photoEditor?.dispose();
+  container.replaceChildren();
+}
+
+function visitPhotoUploads(container) {
+  return [...container.querySelectorAll("input[data-visit-id]")].map((date) => date.photoEditor?.photoUpload);
+}
+
+function readAttractionNames(saved) {
+  let names;
+  try { names = Array.isArray(saved) ? saved : JSON.parse(saved || "[]"); } catch { names = []; }
+  return Array.isArray(names) ? names.filter((name) => typeof name === "string") : [];
+}
+
+function mountAttractions(container, editor, saved, onChange = updateEditorSaveLabels) {
+  editor.attractions = readAttractionNames(saved);
+
+  container.classList.add("attraction-editor");
+  const label = document.createElement("label");
+  label.htmlFor = container.id + "-name";
+  label.textContent = tr("Odwiedzone atrakcje", "Visited attractions");
+  const list = document.createElement("ul");
+  list.className = "attraction-chips";
+  const entry = document.createElement("div");
+  entry.className = "attraction-entry";
+  const input = document.createElement("input");
+  input.id = label.htmlFor;
+  input.type = "text";
+  input.autocomplete = "off";
+  input.maxLength = 100;
+  input.placeholder = tr("Nazwa atrakcji", "Attraction name");
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "secondary-action";
+  add.textContent = tr("Dodaj", "Add");
+  const status = document.createElement("p");
+  status.className = "attraction-status";
+  status.setAttribute("role", "status");
+  entry.append(input, add);
+  container.replaceChildren(label, list, entry, status);
+
+  function draw() {
+    list.replaceChildren();
+    for (const [index, name] of editor.attractions.entries()) {
+      const chip = document.createElement("li");
+      const text = document.createElement("span");
+      text.textContent = name;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", tr("Usuń atrakcję ", "Remove attraction ") + name);
+      remove.addEventListener("click", () => {
+        editor.attractions.splice(index, 1);
+        status.textContent = "";
+        draw();
+        (list.children[index]?.querySelector("button") || input).focus();
+        onChange();
+      });
+      chip.append(text, remove);
+      list.append(chip);
+    }
+    list.hidden = !editor.attractions.length;
+  }
+  function addAttraction() {
+    const name = input.value.trim();
+    if (!name) return;
+    if (editor.attractions.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
+      status.textContent = tr("Ta atrakcja jest już na liście.", "This attraction is already listed.");
+    } else if (editor.attractions.length >= 50) {
+      status.textContent = tr("Możesz dodać do 50 atrakcji.", "You can add up to 50 attractions.");
+    } else {
+      editor.attractions.push(name);
+      input.value = "";
+      status.textContent = "";
+      draw();
+      onChange();
+    }
+    input.focus();
+  }
+  add.addEventListener("click", addAttraction);
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    addAttraction();
+  });
+  input.addEventListener("input", () => { status.textContent = ""; });
+  draw();
 }
 
 function fillPlaceFields(row, planning = false) {
@@ -2355,7 +2516,8 @@ function fillPlaceFields(row, planning = false) {
   placeRating.value = tr(rating.replace(".", ","), rating.replace(",", "."));
   placeRating.setCustomValidity("");
   placeNote.value = row?.notatka || "";
-  placeVisitDates.replaceChildren();
+  mountAttractions(byId("place-attractions"), editedPlace, row?.atrakcje);
+  resetVisitDates(placeVisitDates);
   addPlaceVisit.disabled = false;
   for (const visit of row?.kolejne_wizyty || []) appendVisitDate(visit);
   if(typeof mountPersonalEditor==='function')mountPersonalEditor('place',editedPlace.place);
@@ -2368,9 +2530,9 @@ function setPlaceEditorBusy(busy) {
   placeRemove.disabled = busy;
 }
 
-async function openPlace(place, { planning = false, focus = false, fromJournal = false } = {}) {
+async function openPlace(place, { planning = false, focus = false, fromJournal = false, fromSearch = false } = {}) {
   if (!ready) return;
-  if (!fromJournal && consumeFocusSelection(place)) return;
+  if (!fromJournal && !fromSearch && consumeFocusSelection(place)) return;
   if (editedPlace && key(editedPlace.place) === key(place)) {
     if (planning && !placePlanned.checked) {
       placePlanned.checked = true;
@@ -2385,7 +2547,7 @@ async function openPlace(place, { planning = false, focus = false, fromJournal =
   if(requestId!==editorRequest)return;
   setMapSidebarOpen(true);
   const row = savedPlaces.get(key(place));
-  const editor = { place, busy: false, smartTagsPending: !row };
+  const editor = { place, busy: false, smartTagsPending: !row,preview:fromSearch&&(!row||row.tryb==='auto'),fromSearch };
   editedPlace = editor;
   fillPlaceFields(row, planning);
   editor.initialSnapshot = JSON.stringify(readPlaceChange(false));
@@ -2393,11 +2555,10 @@ async function openPlace(place, { planning = false, focus = false, fromJournal =
   syncEditorSidebar();
   placeRemove.hidden = !row;
   setPlaceEditorBusy(false);
-  byId("map-places").hidden = true;
   byId("place-details").hidden = false;
   byId("map-sidebar").scrollTop = 0;
   if (focus) byId("place-details-title").focus({ preventScroll: true });
-  if (!row || row.tryb === 'auto') commitPlace(editor, { odwiedzone: true, planowane: planning, tylko_nowe: true });
+  if (!editor.preview&&(!row || row.tryb === 'auto')) commitPlace(editor, { odwiedzone: true, planowane: planning, tylko_nowe: true });
 }
 
 async function closePlaceDetails(restoreFocus = false, discard = false) {
@@ -2407,7 +2568,7 @@ async function closePlaceDetails(restoreFocus = false, discard = false) {
     if (editor.closing) return editor.closing;
     editor.closing = (async () => {
       await visitQueue;
-      await editor.photoUpload;
+      await Promise.all([editor.photoUpload, ...visitPhotoUploads(placeVisitDates)]);
       if (editedPlace !== editor) return true;
       const change = readPlaceChange(false);
       if (JSON.stringify(change) !== editor.initialSnapshot) {
@@ -2432,7 +2593,10 @@ function syncEditorSidebar() {
   const open = Boolean(editedPlace || editedPin);
   if (open && !panel.classList.contains("editor-open")) editorSidebarScroll = panel.scrollTop;
   panel.classList.toggle("editor-open", open);
-  byId("map-places").hidden = open;
+  const searching=typeof locatedSearch!=='undefined'&&Boolean(search.value.trim()&&(locatedSearch.place||editedPlace?.fromSearch||editedPin?.fromSearch));
+  panel.classList.toggle('search-active',searching);
+  panel.classList.toggle('search-located',searching&&normalize(search.value.trim())===locatedSearch.query);
+  byId("map-places").hidden = open&&!searching;
   if (!open) panel.scrollTop = editorSidebarScroll;
 }
 
@@ -2452,7 +2616,7 @@ function placePinAt(event, position) {
   pendingMapClick = undefined;
   setPinPlacement(false);
   showHover(null);
-  openPinEditor({ id: crypto.randomUUID(), position, nazwa: "", opis_dlugi: "", kolor: defaultPinColor }, false);
+  openPinEditor({ id: crypto.randomUUID(), position, nazwa: "", opis_dlugi: "", kolor: "" }, false);
   return true;
 }
 
@@ -2462,12 +2626,19 @@ function positionCustomPins() {
   if (pinLayerElement.parentElement !== pinParent) pinParent.append(pinLayerElement);
   const draft = editedPin && !editedPin.saved;
   if (!draft) pinDraft.hidden = true;
-  if (!pinMarkers.length && !draft) return;
+  if (!pinMarkers.length && !draft) {if(typeof clusterCustomPins==='function')clusterCustomPins([]);return;}
   const width = pinLayerElement.clientWidth;
   const height = pinLayerElement.clientHeight;
   const interactive = hasInteractiveMap();
+  const showSavedPins = !markingsHidden && (areaFocusActive() || isSavedPreset());
   const markers = draft ? [...pinMarkers, { pin: editedPin.pin, element: pinDraft }] : pinMarkers;
+  const clusterCandidates = [];
   for (const { pin, element } of markers) {
+    const isDraft = element === pinDraft;
+    if ((!isDraft && (!showSavedPins || (!areaFocusActive() && !rowInSavedPreset(pin)))) || !focusContains(pin.position)) {
+      element.hidden = true;
+      continue;
+    }
     const [lon, lat] = pin.position;
     let x, y;
     if (interactive) ({ x, y } = cityMap.project(nearestWorldPosition(pin.position)));
@@ -2475,9 +2646,12 @@ function positionCustomPins() {
       const [px,py]=project(lon,lat),copy=layout.horizontal_map_wrapping!=='off'&&!areaFocusActive()?1000*Math.round((view.x-px)/1000):0;
       [x,y]=screen(px+copy,py);
     }
-    element.hidden = (markingsHidden && element !== pinDraft) || !focusContains(pin.position) || (element !== pinDraft && !areaFocusActive() && isSavedPreset() && !rowInSavedPreset(pin)) || x < 0 || x > width || y < 0 || y > height;
-    if (!element.hidden) element.style.transform = `translate(${x - element.offsetWidth / 2}px, ${y - element.offsetHeight / 2 - 10.5}px)`;
+    const visible = x >= -26 && x <= width + 26 && y >= -29 && y <= height + 29;
+    element.hidden = !visible;
+    if (visible) element.style.transform = `translate(${x}px, ${y - 10.5}px) translate(-50%, -50%)`;
+    if (interactive && !isDraft) clusterCandidates.push({ pin, element, x, y, visible });
   }
+  if(typeof clusterCustomPins==='function')clusterCustomPins(clusterCandidates);
 }
 
 function renderCustomPins(rows) {
@@ -2489,7 +2663,7 @@ function renderCustomPins(rows) {
     element.type = "button";
     element.className = "map-pin";
     element.setAttribute("aria-label", pin.nazwa);
-    element.style.setProperty("--pin-color", pin.kolor);
+    element.style.setProperty("--pin-color", pin.kolor || "var(--default-pin-colour)");
     glyph.className = "pin-glyph";
     glyph.setAttribute("aria-hidden", "true");
     element.append(glyph);
@@ -2530,7 +2704,7 @@ function renderCustomPins(rows) {
 function updatePinTitle() {
   updateUncertainDateLabels();
   if (!editedPin) return;
-  for (const button of pinVisitDates.querySelectorAll("button")) button.textContent = tr("Usuń wizytę", "Remove visit");
+  for (const button of pinVisitDates.querySelectorAll(".repeat-visit-remove")) labelRepeatVisitRemove(button);
   byId("pin-details-title").textContent = editedPin.saved ? editedPin.pin.nazwa : tr("Nowa pinezka", "New pin");
 }
 
@@ -2541,11 +2715,13 @@ async function openPinEditor(pin, saved) {
   if(requestId!==editorRequest)return;
   setMapSidebarOpen(true);
   if (editedPin?.pin.id !== pin.id) {
-    editedPin = { pin, saved, busy: false };
+    editedPin = { pin, saved, busy: false,fromSearch:typeof locatedSearch!=='undefined'&&locatedSearch.place?.category==='pinezka'&&locatedSearch.place.id===pin.id };
+    editedPin.usesDefaultColour = !pin.kolor;
     photoPicker(byId("pin-photos"), editedPin, pin.zdjecia);
     pinName.value = pin.nazwa;
     pinName.setCustomValidity("");
     pinLong.value = pin.opis_dlugi || "";
+    mountAttractions(byId("pin-attractions"), editedPin, pin.atrakcje);
     pinDate.value = pin.data || "";
     pinDateUncertain.checked = dateIsUncertain(pin);
     pinDate.syncUncertainty();
@@ -2553,10 +2729,10 @@ async function openPinEditor(pin, saved) {
     pinDepartureUncertain.checked = dateIsUncertain({ data_niepewna: pin.data_konca_niepewna });
     pinDeparture.syncUncertainty();
     pinDate.syncDepartureRange();
-    pinVisitDates.replaceChildren();
+    resetVisitDates(pinVisitDates);
     addPinVisit.disabled = false;
     for (const visit of pin.kolejne_wizyty || []) appendVisitDate(visit, pinVisitDates, addPinVisit);
-    pinColor.value = pin.kolor;
+    pinColor.value = pin.kolor || layout.pin_default_color || layout.visited_color || defaultVisitColours.visited_color;
     pinRemove.hidden = !saved;
     setPinEditorBusy(false);
     updatePinTitle();
@@ -2565,10 +2741,9 @@ async function openPinEditor(pin, saved) {
     updateEditorSaveLabels();
   }
   syncEditorSidebar();
-  byId("map-places").hidden = true;
   byId("pin-details").hidden = false;
   byId("map-sidebar").scrollTop = 0;
-  pinDraft.style.setProperty("--pin-color", pinColor.value);
+  pinDraft.style.setProperty("--pin-color", editedPin.usesDefaultColour ? "var(--default-pin-colour)" : pinColor.value);
   positionCustomPins();
   pinName.focus({ preventScroll: true });
 }
@@ -2580,7 +2755,7 @@ async function closePinEditor(restoreFocus = false, discard = false) {
     if (editor.closing) return editor.closing;
     editor.closing = (async () => {
       await visitQueue;
-      await editor.photoUpload;
+      await Promise.all([editor.photoUpload, ...visitPhotoUploads(pinVisitDates)]);
       if (editedPin !== editor) return true;
       const change = readPinChange(false);
       if (JSON.stringify(change) !== editor.initialSnapshot) {
@@ -2652,11 +2827,22 @@ pinDraft.addEventListener("click", (event) => {
   if (event.shiftKey) closePinEditor(true, true);
   else pinName.focus({ preventScroll: true });
 });
-pinColor.addEventListener("input", () => pinDraft.style.setProperty("--pin-color", pinColor.value));
+pinColor.addEventListener("input", () => {
+  if (!editedPin) return;
+  editedPin.usesDefaultColour = false;
+  pinDraft.style.setProperty("--pin-color", pinColor.value);
+});
+byId("reset-pin-color").addEventListener("click", () => {
+  if (!editedPin) return;
+  editedPin.usesDefaultColour = true;
+  syncVisitColours();
+  positionCustomPins();
+});
 byId("close-pin-details").addEventListener("click", () => closePinEditor(true));
 byId("cancel-pin").addEventListener("click", () => closePinEditor(true, true));
 pinName.addEventListener("input", () => pinName.setCustomValidity(""));
 function readPinChange(validate = true) {
+  if(validate&&typeof normalizeDateInputs==='function'&&!normalizeDateInputs(byId('pin-form'))){byId('pin-form').reportValidity();return null;}
   const name = pinName.value.trim();
   if (validate && !name) {
     pinName.setCustomValidity(tr("Wpisz nazwę pinezki.", "Enter a name for the pin."));
@@ -2665,9 +2851,10 @@ function readPinChange(validate = true) {
   }
   if (validate && !byId("pin-form").reportValidity()) return null;
   return {
-    nazwa: name, opis_dlugi: pinLong.value, kolor: pinColor.value, data: pinDate.value, data_niepewna: pinDateUncertain.checked,
-    data_konca: pinDeparture.value, data_konca_niepewna: pinDepartureUncertain.checked,
-    kolejne_wizyty: readVisitDates(pinVisitDates), zdjecia: editedPin?.photos || [],
+    nazwa: name, opis_dlugi: pinLong.value, kolor: editedPin?.usesDefaultColour ? "" : pinColor.value, data: dateInputValue(pinDate), data_niepewna: pinDateUncertain.checked,
+    data_konca: dateInputValue(pinDeparture), data_konca_niepewna: pinDepartureUncertain.checked,
+    kolejne_wizyty: readVisitDates(pinVisitDates), zdjecia: editedPin?.photos || [],frequent:byId('pin-frequent')?.checked || false,
+    atrakcje: editedPin?.attractions || [],
     personal:typeof personalValues==='function'?personalValues('pin'):undefined,
   };
 }
@@ -2678,7 +2865,7 @@ byId("pin-form").addEventListener("submit", async (event) => {
   if (editedPin !== editor) return;
   await closePinEditor(true);
 });
-addPinVisit.addEventListener("click", () => appendVisitDate({}, pinVisitDates, addPinVisit).focus());
+addPinVisit.addEventListener("click", () => appendVisitDate({}, pinVisitDates, addPinVisit, true).focus());
 pinRemove.addEventListener("click", () => saveCustomPin({ usun: true }));
 
 function commitPlace(editor, change) {
@@ -2689,6 +2876,7 @@ function commitPlace(editor, change) {
   return visitQueue = visitQueue.then(async () => {
     const saved = await saveVisit(editor.place, {...change, smart_new: Boolean(editor.smartTagsPending && change.data)});
     if (saved && change.data) editor.smartTagsPending = false;
+    if(saved&&change.odwiedzone)editor.preview=false;
     editor.busy = false;
     if (editedPlace !== editor) return saved;
     setPlaceEditorBusy(false);
@@ -2742,9 +2930,10 @@ placeDate.addEventListener('change', () => {
     updateEditorSaveLabels();
   }
 });
-addPlaceVisit.addEventListener("click", () => appendVisitDate().focus());
+addPlaceVisit.addEventListener("click", () => appendVisitDate({}, placeVisitDates, addPlaceVisit, true).focus());
 placeRating.addEventListener("input", () => placeRating.setCustomValidity(""));
 function readPlaceChange(validate = true) {
+  if(validate&&typeof normalizeDateInputs==='function'&&!normalizeDateInputs(placeForm)){placeForm.reportValidity();return null;}
   const rating = placeRating.value.trim().replace(",", ".");
   if (validate && rating) {
     const [whole, fraction = ""] = rating.split(".");
@@ -2757,19 +2946,21 @@ function readPlaceChange(validate = true) {
   }
   if (validate && !placeForm.reportValidity()) return null;
   return {
-    odwiedzone: true, planowane: placePlanned.checked, data: placeDate.value, data_niepewna: placeDateUncertain.checked,
-    data_konca: placeDeparture.value, data_konca_niepewna: placeDepartureUncertain.checked,
-    ocena: rating, notatka: placeNote.value, zdjecia: editedPlace?.photos || [],
+    odwiedzone: true, planowane: placePlanned.checked, data: dateInputValue(placeDate), data_niepewna: placeDateUncertain.checked,
+    data_konca: dateInputValue(placeDeparture), data_konca_niepewna: placeDepartureUncertain.checked,
+    ocena: rating, notatka: placeNote.value, zdjecia: editedPlace?.photos || [],frequent:byId('place-frequent')?.checked || false,
+    atrakcje: editedPlace?.attractions || [],
     personal:typeof personalValues==='function'?personalValues('place'):undefined,
-    kolejne_wizyty: placePlanned.checked ? undefined : readVisitDates(placeVisitDates),
+    kolejne_wizyty: readVisitDates(placeVisitDates),
   };
 }
 placeForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!editedPlace) return;
   const editor = editedPlace;
-  await editor.photoUpload;
+  await Promise.all([editor.photoUpload, ...visitPhotoUploads(placeVisitDates)]);
   if (editedPlace !== editor) return;
+  if(editor.preview){const change=readPlaceChange();if(!change||!await commitPlace(editor,change))return;}
   await closePlaceDetails(true);
 });
 byId("close-place-details").addEventListener("click", () => closePlaceDetails(true));
@@ -2779,9 +2970,11 @@ function updateEditorSaveLabels() {
     [editedPin, readPinChange, pinSave, "close-pin-details"],
   ]) {
     if (!editor) continue;
-    const dirty = editor.photoUploading || JSON.stringify(read(false)) !== editor.initialSnapshot;
+    const dates = button === pinSave ? pinVisitDates : placeVisitDates;
+    const dirty = editor.photoUploading || [...dates.querySelectorAll("input[data-visit-id]")].some((date) => date.photoEditor?.photoUploading)
+      || JSON.stringify(read(false)) !== editor.initialSnapshot;
     button.removeAttribute("data-en");
-    button.textContent = button === pinSave || dirty ? tr("Zapisz", "Save") : tr("Wyjdź", "Exit");
+    button.textContent = button === pinSave || dirty || editor.preview ? tr("Zapisz", "Save") : tr("Wyjdź", "Exit");
     byId(close).hidden = layout.editor_auto_close === "off";
   }
 }
@@ -2874,11 +3067,9 @@ visitUpdates?.addEventListener("message", (event) => {
 tabs.forEach((tab) => tab.addEventListener("click", () => {
   const next = tab.dataset.preset;
   if (activePreset === next || !visibility[next]) return;
-  const previousCategory = category;
   activePreset = next;
   category = areaFocusActive() ? focusSearchCategory() : presets[next].category;
   tabs.forEach((item) => item.setAttribute("aria-pressed", item === tab));
-  if (previousCategory !== category || isSavedPreset(next) || ["regions", "subregions"].includes(next)) search.value = "";
   updateSearchPrompt();
   cityPlaces.clear();
   searchSignature = "";
@@ -2890,16 +3081,7 @@ tabs.forEach((tab) => tab.addEventListener("click", () => {
 }));
 
 function updateSearchPrompt() {
-  search.placeholder = areaFocusActive() ? tr("Szukaj w tym obszarze…", "Search within this area…")
-    : isSavedPreset() ? activePreset === "visited-only" ? tr("Szukaj w odwiedzonych…", "Search visited places…")
-    : activePreset === "planned-only" ? tr("Szukaj w zaplanowanych…", "Search planned places…")
-      : tr("Szukaj zapisanych miejsc…", "Search saved places…")
-    : activePreset === "regions" ? tr("Szukaj rejonu…", "Search for a region…")
-    : activePreset === "subregions" ? tr("Szukaj podregionu…", "Search for a subregion…")
-    : activePreset === "capital-cities" ? tr("Szukaj stolicy…", "Search for a capital…")
-    : activePreset === "continents" ? tr("Wpisz nazwę kontynentu…", "Enter a continent name…")
-    : category === "miasto" ? tr("Szukaj miasta na świecie…", "Search for a city…")
-    : tr("Wpisz nazwę państwa…", "Enter a country name…");
+  search.placeholder=tr('Wpisz nazwę miejsca…','Enter a place name…');
 }
 
 function updateLayerLegend() {
@@ -3068,9 +3250,17 @@ byId("progress-reset-form").addEventListener("submit", async (event) => {
 });
 
 search.addEventListener("input", () => {
-  loadRegions();
+  if(locatedSearch.place&&normalize(search.value.trim())!==locatedSearch.query)clearLocatedSearch();
+  syncEditorSidebar();
   schedulePlaceSearch();
   updateSidebar();
+});
+search.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  const firstResult = results.querySelector("button");
+  if (!firstResult || !search.value.trim() || sidebar.classList.contains("search-located")) return;
+  event.preventDefault();
+  firstResult.click();
 });
 retryMap.addEventListener("click", () => {
   cityProblem = false;
@@ -3114,6 +3304,19 @@ function showSection(id) {
 for (const button of sections) {
   button.addEventListener("click", () => showSection(button.dataset.section));
 }
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey
+    || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k"
+    || document.querySelector("dialog[open]") || !ready) return;
+  event.preventDefault();
+  if (workspace.hidden) showSection("map-view");
+  setMapSidebarOpen(true);
+  byId("map-places").hidden = false;
+  sidebar.classList.add("search-active");
+  sidebar.classList.remove("search-located");
+  search.focus();
+  search.select();
+});
 byId("brand-home").addEventListener("click", (event) => {
   event.preventDefault();
   showSection("map-view");
@@ -3156,7 +3359,7 @@ achievementNotificationInput.addEventListener("change", () => {
   document.dispatchEvent(new Event("atlas-achievement-notifications-change"));
 });
 const onlineLabels = {
-  online_details: ["Zezwalaj na szczegółowe mapy", "Allow detailed maps"],
+  online_details: ["Szczegółowe mapy", "Detailed maps"],
   online_water: ["Szczegółowe rzeki i jeziora", "Detailed rivers and lakes"],
 };
 const onlineInputs = new Map();
@@ -3200,9 +3403,8 @@ function renderDataDates() {
   const overture = byId("overture-data-date");
   overture.hidden = !loadedOvertureRelease;
   if (loadedOvertureRelease) overture.querySelector("time").dateTime = loadedOvertureRelease.split(".")[0];
-  const formatter = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "long", timeZone: "UTC" });
   for (const element of byId("data-dates-panel").querySelectorAll("time[datetime]")) {
-    element.textContent = formatter.format(new Date(element.dateTime + "T00:00:00Z"));
+    element.textContent = formatTravelDate(element.dateTime);
   }
 }
 
@@ -3392,6 +3594,15 @@ function saveLayout(key, value) {
     }
   });
 }
+async function reloadMapRecords(){
+  await layoutQueue;
+  const [rows,pins]=await Promise.all([request('/api/odwiedzone'),request('/api/pinezki')]);
+  readMarked(rows);renderCustomPins(pins);refreshPreset();updateSidebar();scheduleDraw();
+}
+let challengePinRefresh;
+document.addEventListener('atlas-challenge-mark-change',()=>{
+  clearTimeout(challengePinRefresh);challengePinRefresh=setTimeout(()=>reloadMapRecords().catch(console.error),150);
+});
 document.addEventListener('atlas-theme-change',scheduleDraw);
 document.addEventListener('atlas-theme-change',syncSavedMarkerTheme);
 
@@ -3407,18 +3618,34 @@ languageSelect.addEventListener("change", () => {
 });
 syncSidebar();
 
+function loadStartupDetails() {
+  request("/odczyt-nazw.json").then((readings) => {
+    placeReadings = readings;
+    if (search.value) updateSidebar();
+    if (editedPlace) updatePlaceLabels();
+  }).catch(console.error);
+  if (["en", "pl"].includes(layout.language)) {
+    request("/api/jezyki").then((languages) => {
+      registerLanguages(languages);
+      syncLanguageOptions();
+    }).catch(console.error);
+  }
+}
+
 async function start() {
   updateControls();
   try {
-    const [data, rows, settings, continents, continentShapes, pins, readings, languages] = await Promise.all([
-      request("/mapa.json"), request("/api/odwiedzone"), request("/api/ustawienia"), request("/kontynenty.json"),
+    const settingsRequest = request("/api/ustawienia").then(async (settings) => {
+      layout = { ...layout, ...settings.layout };
+      loadWorldOutlines(currentWorldOutlineLevel()).catch(() => {});
+      if (!["en", "pl"].includes(layout.language)) registerLanguages(await request("/api/jezyki"));
+      return settings;
+    });
+    const [data, rows, settings, continents, continentShapes, pins] = await Promise.all([
+      request("/mapa.json"), request("/api/odwiedzone"), settingsRequest, request("/kontynenty.json"),
       request("/kontynenty-lekkie.json"), request("/api/pinezki"),
-      request("/odczyt-nazw.json").catch(() => ({ byCountry: {}, byName: {} })),
-      request('/api/jezyki'),
     ]);
-    registerLanguages(languages);
     optionalTerritoryMetadata=data.optionalTerritories || [];
-    placeReadings = readings;
     applyZoomRanges(settings);
     places.panstwo = data.panstwo.map(([id, name, path, x, y, code]) =>
       ({ id, name, path: new Path2D(path), x, y, code, category: "panstwo",
@@ -3466,6 +3693,7 @@ async function start() {
       cityContainer.hidden = true;
       canvas.hidden=false;byId('map-loading').hidden=true;
       byId("map-hint").textContent = tr("WebGL jest niedostępny. Wyświetlam lokalny podkład państw.", "WebGL is unavailable. Showing the local country map.");
+      loadStartupDetails();
     }
     scheduleDraw();
   } catch (error) {
@@ -4595,20 +4823,48 @@ function renderVisitColours(section) {
     input.addEventListener('change',()=>saveLayout(key,input.value));
     row.append(text,input);section.append(row);inputs.set(key,input);
   }
+  const pinRow = document.createElement("div");
+  pinRow.className = "settings-visit-colour";
+  const pinLabel = document.createElement("label");
+  pinLabel.htmlFor = "settings-default-pin-colour";
+  pinLabel.textContent = tr("Domyślny kolor pinezki", "Default pin colour");
+  const pinInput = document.createElement("input");
+  pinInput.id = pinLabel.htmlFor;
+  pinInput.type = "color";
+  pinInput.value = layout.pin_default_color || inputs.get("visited_color").value;
+  pinInput.disabled = !ready;
+  pinInput.addEventListener("input", () => {
+    layout.pin_default_color = pinInput.value;
+    syncVisitColours();
+  });
+  pinInput.addEventListener("change", () => saveLayout("pin_default_color", pinInput.value));
+  inputs.get("visited_color").addEventListener("input", () => {
+    if (!layout.pin_default_color) pinInput.value = inputs.get("visited_color").value;
+  });
   const reset=document.createElement('button');reset.type='button';reset.disabled=!ready;
-  reset.className='settings-standard-action';
-  reset.textContent=tr('Przywróć domyślne kolory','Restore default colours');
+  reset.className='colour-reset';
+  reset.title=tr('Przywróć domyślne kolory','Restore default colours');
+  reset.setAttribute('aria-label',reset.title);
+  const resetIcon = document.createElement('span');
+  resetIcon.setAttribute('aria-hidden','true');
+  resetIcon.textContent='↶';
+  reset.append(resetIcon);
   reset.addEventListener('click',()=>{
     for(const [key,colour] of Object.entries(defaultVisitColours)){inputs.get(key).value=colour;saveLayout(key,colour);}
+    saveLayout("pin_default_color", "");
+    pinInput.value = defaultVisitColours.visited_color;
     refreshMapColours();
   });
-  section.append(reset);
+  const controls = document.createElement("div");
+  controls.className = "pin-colour-actions";
+  controls.append(pinInput, reset);
+  pinRow.append(pinLabel, controls);
+  section.append(pinRow);
 }
-function renderSmartSettings(section) {
-  settingsToggle(section,'smart_planned','Przyszła data przyjazdu automatycznie zaznacza Planowane','Automatically mark future arrivals as Planned');
-  const rulesCard=document.createElement('section');rulesCard.className='settings-smart-tags';section.append(rulesCard);
-  section=rulesCard;
-  const heading=document.createElement('h4');heading.textContent=tr('Automatyczne tagi','Automatic tags');section.append(heading);
+function renderSmartSettings(parent) {
+  settingsToggle(parent,'smart_planned','Przyszła data przyjazdu automatycznie zaznacza Planowane','Automatically mark future arrivals as Planned');
+  const section = settingsLayoutGroup(parent, "Automatyczne tagi", "Automatic tags");
+  section.parentElement.classList.add("settings-smart-tags");
   const hint=document.createElement('p');hint.className='settings-section-description';hint.textContent=tr('Dodawaj tagi według daty przyjazdu. Dotyczy tylko nowych miejsc.','Add tags by arrival date. Applies only to new places.');section.append(hint);
   let rules;try {rules=JSON.parse(layout.smart_tag_rules || '[]');}catch {rules=[];}
   let catalog=[];
@@ -4646,6 +4902,7 @@ function renderMainSettings() {
   if (byId("settings-view").hidden) return;
   const container = byId("main-settings-categories");
   const navigation = byId("settings-category-nav");
+  container.dataset.settingsPage = settingsPage;
   container.replaceChildren();
   navigation.replaceChildren();
   mainSettingsMirrors = [];
@@ -4802,6 +5059,29 @@ function renderMainSettings() {
     syncMainSettings();return;
   }
   const notifications = category("notifications", "Powiadomienia", "Notifications", "", "");
+  const visitsPanel=category('visits','Miejsca i wizyty','Places and visits','','');
+  const dateOrderLabel=document.createElement('label'),dateOrderTitle=document.createElement('span'),dateOrderSelect=document.createElement('select');
+  dateOrderTitle.textContent=tr('Format dat','Date format');dateOrderSelect.dataset.layoutSetting='date_order';
+  for(const [value,name] of [['dmy',tr('Dzień/miesiąc/rok','Day/month/year')],['mdy',tr('Miesiąc/dzień/rok (USA)','Month/day/year (US)')]]){const option=document.createElement('option');option.value=value;option.textContent=name;dateOrderSelect.append(option);}
+  dateOrderSelect.value=layout.date_order||'dmy';dateOrderSelect.disabled=!ready;
+  dateOrderSelect.addEventListener('change',()=>{saveLayout('date_order',dateOrderSelect.value);document.dispatchEvent(new Event('atlas-date-format-change'));});
+  dateOrderLabel.append(dateOrderTitle,dateOrderSelect);visitsPanel.append(dateOrderLabel);
+  addSettingDescription(dateOrderLabel,tr('Skrócony zapis dat w aplikacji i dzienniku.','Compact dates throughout the app and journal.'));
+  const autoMarks=settingsToggle(visitsPanel,'hide_auto_marks','Ukryj automatyczne oznaczenia','Hide automatic markings',reloadMapRecords);
+  addSettingDescription(autoMarks.closest('label'),tr('Chowa oznaczenia powiatów, regionów i krajów dodane przez odwiedzone miejscowości. Postęp zostaje zapisany.','Hides counties, regions and countries marked from local visits. Their progress stays saved.'));
+  const challengePins=settingsToggle(visitsPanel,'challenge_pins','Pinezki z wyzwań','Challenge pins',reloadMapRecords);
+  addSettingDescription(challengePins.closest('label'),tr('Pokazuje odwiedzone obiekty z wyzwań jako pinezki na głównej mapie. Nie obejmuje mórz, wysp ani map specjalnych.','Shows visited point-challenge places as pins on the main map. Seas, islands and special maps are excluded.'));
+  const backfill=document.createElement('button');backfill.type='button';backfill.className='settings-standard-action';backfill.textContent=tr('Dodaj zaległe miejsca z wyzwań','Add previous challenge places');
+  backfill.addEventListener('click',async()=>{backfill.disabled=true;try{
+    await layoutQueue;const pins=await request('/api/challenge-pins-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await reloadMapRecords();
+    const count=pins.filter(pin=>pin.source_challenge).length;byId('main-settings-status').textContent=tr('Pinezki z wyzwań na mapie: ','Challenge pins on the map: ')+count;
+  }catch{byId('main-settings-status').textContent=tr('Nie udało się dodać miejsc. Spróbuj ponownie.','Could not add places. Please try again.');}finally{backfill.disabled=false;}});visitsPanel.append(backfill);
+  const ratingLabel=document.createElement('label'),ratingText=document.createElement('span'),ratingSelect=document.createElement('select');
+  ratingText.textContent=tr('Ocena wizyty','Visit rating');
+  for(const [value,pl,en] of [['extra','W funkcjach dodatkowych','In additional functions'],['outside','Zawsze widoczna','Always visible'],['hidden','Ukryta','Hidden']])ratingSelect.add(new Option(tr(pl,en),value));
+  ratingSelect.value=layout.visit_rating||'extra';ratingSelect.disabled=!ready;
+  ratingSelect.addEventListener('change',()=>{saveLayout('visit_rating',ratingSelect.value);syncRatingPlacement();});
+  ratingLabel.append(ratingText,ratingSelect);visitsPanel.append(ratingLabel);
   mirror(notifications, achievementNotificationInput, () => tr("Powiadomienia o osiągnięciach", "Achievement notifications"),
     tr("Pokazuj zdobyte osiągnięcia w prawym górnym rogu.", "Show newly unlocked achievements in the top-right corner."));
   const optimization=category('optimization','Optymalizacja','Optimization','','');

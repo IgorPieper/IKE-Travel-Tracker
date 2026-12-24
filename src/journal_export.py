@@ -37,27 +37,26 @@ def words(model, key):
     return WORDS[key][model["language"] == "en"]
 
 
-def day_label(value, language, uncertain=False):
+def day_label(value, language, uncertain=False, order='dmy'):
     if not value:
         return ""
     try:
         day = date.fromisoformat(value)
     except ValueError:
         return clean(value)
-    month = MONTHS[language][day.month - 1]
-    return ("~" if uncertain else "") + f"{day.day} {month} {day.year}"
+    return ("~" if uncertain else "") + day.strftime('%m/%d/%Y' if order=='mdy' else '%d/%m/%Y')
 
 
 def date_label(entry, model):
     first, last = entry.get("date", ""), entry.get("end", "")
     if first and last and entry.get("uncertain") and entry.get("end_uncertain"):
         return words(model, "undated")
-    first_label = day_label(first, model["language"], entry.get("uncertain", False)) if first else ""
-    last_label = day_label(last, model["language"], entry.get("end_uncertain", False)) if last else ""
+    first_label = day_label(first, model["language"], entry.get("uncertain", False),model.get('date_order','dmy')) if first else ""
+    last_label = day_label(last, model["language"], entry.get("end_uncertain", False),model.get('date_order','dmy')) if last else ""
     if first and last:
         return first_label + (" - " + last_label if last_label != first_label else "")
     if first:
-        return (words(model, "from") + " " if entry.get("kind") == "trip" else "") + day_label(first, model["language"], entry.get("uncertain", False))
+        return first_label
     if last:
         return words(model, "until") + " " + last_label
     return words(model, "undated")

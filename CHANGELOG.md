@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.6 — 2026-12-24
+
+- Search the entire map from any view. Prioritize exact names, merge duplicate results, and suggest countries you have visited for localities and regions. Search opens the place in the sidebar and highlights it on the map.
+- Speed up initial map loading, preserve the camera when focusing an area, and allow selecting a locality at maximum detail. Keep pin clusters stable during zoom and show them in marked and focused views.
+- Hide automatically marked parent areas by default. Add optional main-map pins for point challenges and a backfill action, as well as a configurable default pin colour.
+- Accept common Polish and English date formats in text fields. Use compact dates with an optional US order and count visits with no departure as one day.
+- Give repeat visits independent photos, tags, and attractions. Collapse the editors and allow removing a single repeat from the editor or journal.
+- Show compact place and trip cards with uncropped thumbnails. Trips list their countries alphabetically and keep member visits and details collapsed by default.
+- Inherit visit tags and attractions in trips, apply automatic tags as trip dates are entered, and support trip accommodation. Add frequently visited places and configurable visit rating visibility.
+- Simplify the settings and gallery layouts, improve dark-theme controls, and add the compass icon to the Windows executable.
+
 ## 1.5 — 2026-12-07
 
 - Avoid flashing the fallback projection during startup. Add default-on Horizontal Map Wrapping, with continuous panning, correctly placed pins and preserved Antarctica/focus limits.

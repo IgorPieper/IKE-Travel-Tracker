@@ -76,10 +76,10 @@ def merge_targets(enabled):
 
 @lru_cache(maxsize=1)
 def transfer_shapes():
-    from .atlas import static_bytes
+    from .focus_map import administrative_features
     from shapely.geometry import shape,box
     from shapely.ops import unary_union
-    regions=json.loads(gzip.decompress(static_bytes('rejony.json.gz')))['features']
+    regions = administrative_features()
     ireland=shape(next(f['geometry'] for f in regions if f['properties']['id']=='region:GB:304a7ea100d7'))
     sakhalin=shape(next(f['geometry'] for f in regions if f['properties']['id']=='ne:RUS-2616'))
     islands=list(sakhalin.geoms)
@@ -91,6 +91,8 @@ def transfer_shapes():
 
 
 def active_transfers(enabled):
+    if not any(key in enabled for key in ('united_ireland', 'expanded_japan:northern', 'expanded_japan:all')):
+        return []
     return [value for key,value in transfer_shapes().items() if key in enabled]
 
 
@@ -101,11 +103,14 @@ def origin_groups():
     from .atlas import static_bytes
     from shapely.geometry import shape
     ids=code_ids()
-    raw=json.loads(gzip.decompress(static_bytes('podklad.json.gz')))['features']
-    polygons={f['properties']['country_id']:shape(f['geometry']) for f in raw if f['properties'].get('country_id')}
-    groups=[]
-    for codes,extra in [(('RO','MD'),()),(('IL','PS'),()),(EAC,('optional:east_african_federation',)),
-                        (('GB','IE'),('optional:scotland','optional:sealand'))]:
+    definitions = [(('RO','MD'),()),(('IL','PS'),()),(EAC,('optional:east_african_federation',)),
+                   (('GB','IE'),('optional:scotland','optional:sealand'))]
+    wanted = {ids[code] for codes, _ in definitions for code in codes}
+    raw = json.loads(gzip.decompress(static_bytes('podklad.json.gz')))['features']
+    polygons = {feature['properties']['country_id']: shape(feature['geometry'])
+                for feature in raw if feature['properties'].get('country_id') in wanted}
+    groups = []
+    for codes, extra in definitions:
         members={ids[c] for c in codes}|set(extra)
         candidates=[(id,polygons[id]) for id in members if id in polygons]
         if codes==EAC:
@@ -313,16 +318,19 @@ def svg_path(geometry):
 @lru_cache(maxsize=3)
 def records(enabled):
     from shapely.geometry import shape
-    geometry={f['properties']['country_id']:f['geometry'] for f in geography(enabled)['features']}
+    geometry={f['properties']['country_id']:f['geometry'] for f in geography(enabled, 'overview')['features']}
+    overrides_by_id = by_id()
+    changed = set(merge_targets(enabled).values())
+    changed.update(code_ids()[p['parent']] for p in metadata())
+    changed.update(code_ids()[code] for source, target, _ in active_transfers(enabled) for code in (source, target))
     countries=[]
     for raw in raw_records()['panstwo']:
         if not visible(raw[0],enabled):continue
         row=list(raw)
-        if row[0] in by_id():
-            props=by_id()[row[0]];row[1]=props['name'];row[5]=props['code']
+        if row[0] in overrides_by_id:
+            props=overrides_by_id[row[0]];row[1]=props['name'];row[5]=props['code']
         # Rebuild only affected paths; unchanged shapes keep their compact SVG.
-        if row[0] in geometry and (row[0] in by_id() or row[0] in merge_targets(enabled).values() or
-                any(code_ids()[p['parent']]==row[0] for p in metadata()) or any(row[0] in (code_ids()[s],code_ids()[t]) for s,t,_ in active_transfers(enabled))):
+        if row[0] in geometry and (row[0] in overrides_by_id or row[0] in changed):
             row[2]=svg_path(geometry[row[0]])
         row[1]=profile_name(row[0],enabled) or row[1]
         countries.append(row)
@@ -349,12 +357,12 @@ def records(enabled):
 
 
 def all_records():
-    # Server lookup includes disabled IDs for lossless import and later re-enabling.
+    # Startup only needs country identity. Build geometry for the active profile on demand.
     rows={r[0]:r for r in raw_records()['panstwo']}
-    rows.update({r[0]:r for r in records(tuple(k for k in KEYS if k not in ('united_romania','united_ireland','united_cyprus','east_african_federation')))['panstwo']})
-    p=next(p for p in metadata() if p['key']=='east_african_federation')
-    geometry=next(f['geometry'] for f in definitions() if f['properties']['id']==p['id'])
-    x,y=project(*p['position']);rows[p['id']]=[p['id'],p['name'],svg_path(geometry),x,y,p['code']]
+    for props in metadata():
+        identifier = props['id']
+        x, y = project(*props['position'])
+        rows[identifier] = [identifier, props['name'], '', x, y, props['code']]
     return {**raw_records(),'panstwo':list(rows.values())}
 
 

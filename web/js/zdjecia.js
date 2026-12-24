@@ -161,6 +161,7 @@ function photoPicker(container, owner, value, multiple = false) {
     })();
   });
   render();
+  return () => events.abort();
 }
 
 // Failed photos stay hidden; a later successful load restores a reused image.
