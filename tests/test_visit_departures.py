@@ -87,7 +87,7 @@ class VisitDepartureTests(unittest.TestCase):
             else:
                 from docx import Document
                 text='\n'.join(p.text for p in Document(io.BytesIO(data)).paragraphs)
-            self.assertIn('~6 August 2026',text)
+            self.assertIn('~06/08/2026',text)
             self.assertIn('Undated',text)
 
 if __name__=='__main__': unittest.main()

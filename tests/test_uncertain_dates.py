@@ -90,9 +90,9 @@ class UncertainDateTests(unittest.TestCase):
                             for entry in entries]) for year,entries in value['years']]
         self.assertEqual(ordering(model),ordering(original))
         warsaw=model['years'][0][1][0]['members'][1]
-        self.assertEqual(date_label(warsaw,model),'~4 August 2026')
+        self.assertEqual(date_label(warsaw,model),'~04/08/2026')
         self.assertEqual(warsaw['date'],'2026-08-04')
-        self.assertEqual(date_label(model['years'][1][1][0],model),'~11 May 2024')
+        self.assertEqual(date_label(model['years'][1][1][0],model),'~11/05/2024')
         for format in ('pdf','docx'):
             with self.subTest(format=format):
                 data=build_journal(model,atlas.country_shapes(),format)
@@ -102,8 +102,8 @@ class UncertainDateTests(unittest.TestCase):
                 else:
                     from docx import Document
                     text='\n'.join(p.text for p in Document(io.BytesIO(data)).paragraphs)
-                self.assertIn('~4 August 2026',text)
-                self.assertIn('~11 May 2024',text)
+                self.assertIn('~04/08/2026',text)
+                self.assertIn('~11/05/2024',text)
 
 if __name__=='__main__':
     unittest.main()

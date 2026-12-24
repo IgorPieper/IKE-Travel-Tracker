@@ -55,10 +55,10 @@ class TripDatesTests(unittest.TestCase):
     def test_export_marks_each_endpoint_independently_including_same_day(self):
         model={'language':'en'}
         entry={'kind':'trip','date':'2026-01-01','end':'2026-01-02','uncertain':True,'end_uncertain':False}
-        self.assertEqual(date_label(entry,model),'~1 January 2026 - 2 January 2026')
+        self.assertEqual(date_label(entry,model),'~01/01/2026 - 02/01/2026')
         entry.update(uncertain=False,end_uncertain=True)
-        self.assertEqual(date_label(entry,model),'1 January 2026 - ~2 January 2026')
+        self.assertEqual(date_label(entry,model),'01/01/2026 - ~02/01/2026')
         entry['end']=entry['date']
-        self.assertEqual(date_label(entry,model),'1 January 2026 - ~1 January 2026')
+        self.assertEqual(date_label(entry,model),'01/01/2026 - ~01/01/2026')
 
 if __name__=='__main__': unittest.main()
